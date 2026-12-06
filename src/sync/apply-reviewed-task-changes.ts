@@ -1,4 +1,5 @@
 import type { Task, TaskPriority, TaskStatus } from '../domain/task'
+import type { ActivityTrackableWorkspaceAction } from '../domain/workspace'
 import type { PreviewedTaskChange } from './task-change-preview'
 
 interface ReviewedTaskCommands {
@@ -7,37 +8,60 @@ interface ReviewedTaskCommands {
   changeTaskPriority(taskId: string, priority: TaskPriority): void
 }
 
-/** Validate the full approved batch against current Tasks before issuing any commands. */
+type ReviewedTaskAction = Extract<ActivityTrackableWorkspaceAction,
+  { type: 'task/titleChanged' | 'task/statusChanged' | 'task/priorityChanged' }>
+
+export function planReviewedTaskChanges(
+  tasks: readonly Task[],
+  changes: readonly PreviewedTaskChange[],
+): ReviewedTaskAction[] {
+  const taskById = new Map(tasks.map(task => [task.id, task]))
+  const seen = new Set<string>()
+  return changes.map(change => {
+    const task = taskById.get(change.taskId)
+    if (!task || task.archivedAt !== undefined)
+      throw new Error('Unknown or archived reviewed Task')
+    const { field, after, taskId } = change
+    if (field !== 'title' && field !== 'status' && field !== 'priority')
+      throw new Error('Invalid reviewed Task change')
+    const key = taskId + ':' + field
+    if (seen.has(key)) throw new Error('Duplicate reviewed Task field')
+    seen.add(key)
+    if (task[field] !== change.before)
+      throw new Error('Stale reviewed Task change')
+
+    switch (field) {
+      case 'title':
+        if (typeof after === 'string' && after.trim())
+          return { type: 'task/titleChanged', taskId, title: after }
+        break
+      case 'status':
+        if (after === 'todo' || after === 'doing' || after === 'done')
+          return { type: 'task/statusChanged', taskId, status: after }
+        break
+      case 'priority':
+        if (after === 'low' || after === 'normal' || after === 'high')
+          return { type: 'task/priorityChanged', taskId, priority: after }
+    }
+    throw new Error('Invalid reviewed Task change')
+  })
+}
+
 export function applyReviewedTaskChanges(
   tasks: readonly Task[],
   changes: readonly PreviewedTaskChange[],
   commands: ReviewedTaskCommands,
 ): void {
-  const taskById = new Map(tasks.map(task => [task.id, task]))
-  const seen = new Set<string>()
-  for (const change of changes) {
-    const task = taskById.get(change.taskId)
-    if (!task || task.archivedAt !== undefined)
-      throw new Error('Unknown or archived reviewed Task')
-    if (change.field !== 'title' && change.field !== 'status' && change.field !== 'priority')
-      throw new Error('Invalid reviewed Task change')
-    const key = change.taskId + ':' + change.field
-    if (seen.has(key)) throw new Error('Duplicate reviewed Task field')
-    seen.add(key)
-    if (task[change.field] !== change.before)
-      throw new Error('Stale reviewed Task change')
-    if (typeof change.after !== 'string' ||
-      (change.field === 'title' && !change.after.trim()) ||
-      (change.field === 'status' && !['todo', 'doing', 'done'].includes(change.after)) ||
-      (change.field === 'priority' && !['low', 'normal', 'high'].includes(change.after)))
-      throw new Error('Invalid reviewed Task change')
-  }
-  for (const change of changes) {
-    if (change.field === 'title')
-      commands.renameTask(change.taskId, change.after)
-    else if (change.field === 'status')
-      commands.changeTaskStatus(change.taskId, change.after as TaskStatus)
-    else
-      commands.changeTaskPriority(change.taskId, change.after as TaskPriority)
+  for (const action of planReviewedTaskChanges(tasks, changes)) {
+    switch (action.type) {
+      case 'task/titleChanged':
+        commands.renameTask(action.taskId, action.title)
+        break
+      case 'task/statusChanged':
+        commands.changeTaskStatus(action.taskId, action.status)
+        break
+      case 'task/priorityChanged':
+        commands.changeTaskPriority(action.taskId, action.priority)
+    }
   }
 }
