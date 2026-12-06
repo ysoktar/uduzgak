@@ -1,3 +1,4 @@
+import { useTaskViewPreferences } from './useTaskViewPreferences'
 import { useTaskBulkSelection } from './useTaskBulkSelection'
 import { BoardColumn, BoardStatusActions, BoardStatusFeedback, boardStatusLabel, startBoardDrag, useBoardStatusInteraction } from './BoardStatusInteraction'
 import type { TaskStatusTransition } from './application/task-status-transition'
@@ -5,43 +6,26 @@ import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import { TaskTextEditor, useTaskTextEditing } from './TaskTextEditing'
 import { errorMessage } from './workspace-ui-error'
 import { useCallback, useEffect, useRef, useState } from 'react'
-
 import type { FormEvent } from 'react'
-
 import { GanttViewControls } from './GanttViewControls'
-
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
 import type { TaskGroup } from './domain/task-group'
 import { createTaskViewProjection } from './domain/task-view-projections'
 import { selectVisibleTasks } from './domain/visible-task-selection'
-
-import { createCustomFieldTaskFilter } from './domain/task-filter'
-
-import type { CustomFieldTaskFilter, TaskDueDateFilter } from './domain/task-filter'
-
-import { createCustomFieldTaskSort } from './domain/task-sort'
-
+import type { TaskDueDateFilter } from './domain/task-filter'
 import type { TaskSort } from './domain/task-sort'
-
 import { summarizeTasks } from './domain/task-summary'
 import type { MoveDirection } from './domain/manual-order'
 import type { TaskRelationshipType } from './domain/task-relationship'
 import { summarizeTaskRelationships } from './domain/task-relationship-summary'
-import { createDefaultViewPreferences, applyTaskFilterSet, applyTaskView, deleteTaskFilterSet, deleteTaskView, getTaskFilterSets, getSavedTaskViews, getTaskGroup, getTaskViewMode, saveTaskFilterSet, saveTaskView, switchTaskViewMode, updateTaskViewFilterSort, updateViewPreferences } from './domain/view-preferences'
-
-import type { TaskViewFilterSortState, TaskViewMode, ViewPreferences } from './domain/view-preferences'
-
+import { createDefaultViewPreferences } from './domain/view-preferences'
+import type { TaskViewMode, ViewPreferences } from './domain/view-preferences'
 import { getTaskTrackedMinutes } from './domain/task'
-
 import type { TaskPriority, TaskRecurrenceRule, TaskRecurrenceUnit, TaskStatus } from './domain/task'
-
 import { evaluateCustomFieldFormula } from './domain/custom-field'
-
-import type { CustomFieldDefinition, CustomFieldFormula, CustomFieldType, CustomFieldValue } from './domain/custom-field'
-
+import type { CustomFieldFormula, CustomFieldType, CustomFieldValue } from './domain/custom-field'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
-
 import type { WorkspaceState } from './domain/workspace'
 
 export interface AppProps {
@@ -322,74 +306,14 @@ export function App({
   const [bulkCustomFieldChecked, setBulkCustomFieldChecked] = useState(false)
   const [bulkProjectId, setBulkProjectId] = useState('')
   const [bulkListId, setBulkListId] = useState('')
-  const [customFieldFilterFieldId, setCustomFieldFilterFieldId] = useState(
-    initialViewPreferences.customFieldFilter?.fieldId ?? '',
-  )
-  const [customFieldFilterDraftValues, setCustomFieldFilterDraftValues] =
-    useState<Record<string, string>>(() => {
-      const filter = initialViewPreferences.customFieldFilter
-
-      return filter === undefined
-        ? {}
-        : { [filter.fieldId]: String(filter.value) }
-    })
-  const [viewPreferences, setViewPreferences] = useState<ViewPreferences>(
-    initialViewPreferences,
-  )
-  const {
-    projectView,
-    query: searchQuery,
-    status: statusFilter,
-    priority: priorityFilter,
-    dueDate: dueDateFilter,
-    sort: taskSort,
-    customFieldFilter,
-    customFieldSortFieldId,
-  } = viewPreferences
-  const taskGroup = getTaskGroup(viewPreferences)
-  const taskViewMode = getTaskViewMode(viewPreferences)
-  const savedFilterSets = getTaskFilterSets(viewPreferences)
-  const savedViews = getSavedTaskViews(viewPreferences)
-
-  function syncCustomFieldFilterEditor(preferences: ViewPreferences) {
-    const filter = preferences.customFieldFilter
-    setCustomFieldFilterFieldId(filter?.fieldId ?? '')
-
-    if (filter !== undefined) {
-      setCustomFieldFilterDraftValues((current) => ({
-        ...current,
-        [filter.fieldId]: String(filter.value),
-      }))
-    }
-  }
-
-  function updatePreferences(patch: Partial<ViewPreferences>) {
-    setViewPreferences((current) => {
-      const next = updateViewPreferences(current, patch)
-      onViewPreferencesChange?.(next)
-      return next
-    })
-  }
-
-  function updateFilterSortPreferences(
-    patch: Partial<TaskViewFilterSortState>,
-  ) {
-    setViewPreferences((current) => {
-      const next = updateTaskViewFilterSort(current, patch)
-      onViewPreferencesChange?.(next)
-      return next
-    })
-  }
-
-  function changeTaskViewMode(nextMode: TaskViewMode) {
-    setViewPreferences((current) => {
-      const next = switchTaskViewMode(current, nextMode)
-      syncCustomFieldFilterEditor(next)
-      onViewPreferencesChange?.(next)
-      return next
-    })
-  }
   const [error, setError] = useState<string | null>(null)
+  const customFields = state.customFields ?? []
+  const view = useTaskViewPreferences(initialViewPreferences, customFields, onViewPreferencesChange, setError)
+  const { preferences: viewPreferences, update: updatePreferences, updateFilters: updateFilterSortPreferences,
+    switchView: changeTaskViewMode, group: taskGroup, mode: taskViewMode, savedFilterSets, savedViews } = view
+  const { projectView, query: searchQuery, status: statusFilter, priority: priorityFilter, dueDate: dueDateFilter, sort: taskSort } = viewPreferences
+  const { fields: filterableCustomFields, effectiveFilter: effectiveCustomFieldFilter, controlField: customFieldFilterControlField,
+    controlValue: customFieldFilterControlValue, sortField: activeCustomFieldSortField, effectiveSort: effectiveCustomFieldSort } = view.custom
   const textEditing = useTaskTextEditing({ rename: onRenameTask, describe: onChangeTaskDescription }, setError)
   const [taskReorderResult, setTaskReorderResult] = useState('')
 
@@ -410,77 +334,6 @@ export function App({
   }
 
   const relationships = state.relationships ?? []
-  const customFields = state.customFields ?? []
-  const filterableCustomFields = customFields.filter(
-    (field) => field.type !== 'formula',
-  )
-
-  function resolveCustomFieldFilter(
-    filter: CustomFieldTaskFilter | undefined,
-  ): CustomFieldTaskFilter | undefined {
-    if (filter === undefined) {
-      return undefined
-    }
-
-    const field = filterableCustomFields.find(
-      (candidate) =>
-        candidate.id === filter.fieldId && candidate.type === filter.fieldType,
-    )
-
-    if (!field) {
-      return undefined
-    }
-
-    try {
-      return createCustomFieldTaskFilter(field, filter.value)
-    } catch {
-      return undefined
-    }
-  }
-
-  function changeCustomFieldFilter(
-    field: CustomFieldDefinition,
-    value: unknown,
-  ) {
-    try {
-      const filter = createCustomFieldTaskFilter(field, value)
-      updateFilterSortPreferences({ customFieldFilter: filter })
-      setError(null)
-    } catch (error_) {
-      setError(errorMessage(error_))
-    }
-  }
-
-  function clearCustomFieldFilter() {
-    updateFilterSortPreferences({ customFieldFilter: undefined })
-    setError(null)
-  }
-
-  const effectiveCustomFieldFilter = resolveCustomFieldFilter(customFieldFilter)
-  const selectedCustomFieldFilterField = filterableCustomFields.find(
-    (field) => field.id === customFieldFilterFieldId,
-  )
-  const customFieldFilterIsStale =
-    customFieldFilter !== undefined && effectiveCustomFieldFilter === undefined
-  const customFieldFilterSelectValue = customFieldFilterIsStale
-    ? ''
-    : selectedCustomFieldFilterField?.id ?? ''
-  const customFieldFilterControlField =
-    customFieldFilterSelectValue === ''
-      ? undefined
-      : selectedCustomFieldFilterField
-  const customFieldFilterControlValue = customFieldFilterControlField
-    ? customFieldFilterDraftValues[customFieldFilterControlField.id] ??
-      (effectiveCustomFieldFilter?.fieldId === customFieldFilterControlField.id
-        ? String(effectiveCustomFieldFilter.value)
-        : '')
-    : ''
-  const activeCustomFieldSortField = customFieldSortFieldId
-    ? filterableCustomFields.find((field) => field.id === customFieldSortFieldId)
-    : undefined
-  const effectiveCustomFieldSort = activeCustomFieldSortField
-    ? createCustomFieldTaskSort(activeCustomFieldSortField.id)
-    : undefined
   const people = state.people ?? []
   const tags = state.tags ?? []
   const areas = state.areas ?? []
@@ -746,40 +599,8 @@ export function App({
       <label htmlFor="custom-field-filter">Custom field filter</label>
       <select
         id="custom-field-filter"
-        value={customFieldFilterSelectValue}
-        onChange={(event) => {
-          const fieldId = event.target.value
-          setCustomFieldFilterFieldId(fieldId)
-
-          if (fieldId === '') {
-            clearCustomFieldFilter()
-            return
-          }
-
-          const field = customFields.find(
-            (candidate) => candidate.id === fieldId,
-          )
-
-          if (!field) {
-            clearCustomFieldFilter()
-            return
-          }
-
-          if (field.type === 'checkbox') {
-            setCustomFieldFilterDraftValues((current) => ({
-              ...current,
-              [field.id]: 'false',
-            }))
-            changeCustomFieldFilter(field, false)
-            return
-          }
-
-          setCustomFieldFilterDraftValues((current) => ({
-            ...current,
-            [field.id]: '',
-          }))
-          clearCustomFieldFilter()
-        }}
+        value={customFieldFilterControlField?.id ?? ''}
+        onChange={event => view.custom.selectField(event.target.value)}
       >
         <option value="">No custom field filter</option>
         {filterableCustomFields.map((field) => (
@@ -795,19 +616,7 @@ export function App({
           <select
             aria-label={`Filter custom field ${customFieldFilterControlField.name}`}
             value={customFieldFilterControlValue}
-            onChange={(event) => {
-              const value = event.target.value
-              setCustomFieldFilterDraftValues((current) => ({
-                ...current,
-                [customFieldFilterControlField.id]: value,
-              }))
-
-              if (value === '') {
-                clearCustomFieldFilter()
-              } else {
-                changeCustomFieldFilter(customFieldFilterControlField, value)
-              }
-            }}
+            onChange={event => view.custom.changeFilterValue(customFieldFilterControlField, event.target.value)}
           >
             <option value="">Choose option</option>
             {(customFieldFilterControlField.options ?? []).map((option) => (
@@ -827,18 +636,7 @@ export function App({
                 customFieldFilterControlField.id &&
               effectiveCustomFieldFilter.value === true
             }
-            onChange={(event) => {
-              setCustomFieldFilterDraftValues((current) => ({
-                ...current,
-                [customFieldFilterControlField.id]: String(
-                  event.target.checked,
-                ),
-              }))
-              changeCustomFieldFilter(
-                customFieldFilterControlField,
-                event.target.checked,
-              )
-            }}
+            onChange={event => view.custom.changeFilterValue(customFieldFilterControlField, event.target.checked)}
           />
           Filter custom field {customFieldFilterControlField.name}
         </label>
@@ -855,38 +653,7 @@ export function App({
                   : 'text'
             }
             value={customFieldFilterControlValue}
-            onChange={(event) => {
-              const rawValue = event.target.value
-              setCustomFieldFilterDraftValues((current) => ({
-                ...current,
-                [customFieldFilterControlField.id]: rawValue,
-              }))
-
-              if (rawValue === '' || rawValue.trim() === '') {
-                clearCustomFieldFilter()
-                return
-              }
-
-              if (customFieldFilterControlField.type === 'number') {
-                const numericValue = Number(rawValue)
-
-                if (!Number.isFinite(numericValue)) {
-                  clearCustomFieldFilter()
-                  return
-                }
-
-                changeCustomFieldFilter(
-                  customFieldFilterControlField,
-                  numericValue,
-                )
-                return
-              }
-
-              changeCustomFieldFilter(
-                customFieldFilterControlField,
-                rawValue,
-              )
-            }}
+            onChange={event => view.custom.changeFilterValue(customFieldFilterControlField, event.target.value)}
           />
         </label>
       ) : null}
@@ -992,11 +759,7 @@ export function App({
         <div role="status" aria-label="No matching tasks">
           <p>No tasks match the current filters.</p>
           <button type="button" onClick={() => {
-            setCustomFieldFilterFieldId('')
-            updateFilterSortPreferences({
-              query: '', status: 'all', priority: 'all', dueDate: 'all',
-              customFieldFilter: undefined,
-            })
+            view.clearFilters()
           }}>Clear filters and show tasks</button>
         </div>
       ) : null}
@@ -1496,15 +1259,7 @@ export function App({
       <button
         type="button"
         onClick={() => {
-          try {
-            const next = saveTaskFilterSet(viewPreferences, filterSetName)
-            setViewPreferences(next)
-            onViewPreferencesChange?.(next)
-            setFilterSetName('')
-            setError(null)
-          } catch (error_) {
-            setError(errorMessage(error_))
-          }
+          if (view.saveFilterSet(filterSetName)) {setFilterSetName('')}
         }}
       >
         Save current filters
@@ -1520,40 +1275,14 @@ export function App({
                 <button
                   type="button"
                   aria-label={`Apply saved filter set ${filterSet.name}`}
-                  onClick={() => {
-                    try {
-                      const next = applyTaskFilterSet(
-                        viewPreferences,
-                        filterSet.name,
-                      )
-                      setViewPreferences(next)
-                      syncCustomFieldFilterEditor(next)
-                      onViewPreferencesChange?.(next)
-                      setError(null)
-                    } catch (error_) {
-                      setError(errorMessage(error_))
-                    }
-                  }}
+                  onClick={() => view.applyFilterSet(filterSet.name)}
                 >
                   Apply
                 </button>
                 <button
                   type="button"
                   aria-label={`Delete saved filter set ${filterSet.name}`}
-                  onClick={() => {
-                    try {
-                      const next = deleteTaskFilterSet(
-                        viewPreferences,
-                        filterSet.name,
-                      )
-                      setViewPreferences(next)
-                      syncCustomFieldFilterEditor(next)
-                      onViewPreferencesChange?.(next)
-                      setError(null)
-                    } catch (error_) {
-                      setError(errorMessage(error_))
-                    }
-                  }}
+                  onClick={() => view.deleteFilterSet(filterSet.name)}
                 >
                   Delete
                 </button>
@@ -1572,15 +1301,7 @@ export function App({
       <button
         type="button"
         onClick={() => {
-          try {
-            const next = saveTaskView(viewPreferences, savedViewName)
-            setViewPreferences(next)
-            onViewPreferencesChange?.(next)
-            setSavedViewName('')
-            setError(null)
-          } catch (error_) {
-            setError(errorMessage(error_))
-          }
+          if (view.saveView(savedViewName)) {setSavedViewName('')}
         }}
       >
         Save current view
@@ -1596,39 +1317,14 @@ export function App({
                 <button
                   type="button"
                   aria-label={`Apply saved view ${savedView.name}`}
-                  onClick={() => {
-                    try {
-                      const next = applyTaskView(
-                        viewPreferences,
-                        savedView.name,
-                      )
-                      setViewPreferences(next)
-                      syncCustomFieldFilterEditor(next)
-                      onViewPreferencesChange?.(next)
-                      setError(null)
-                    } catch (error_) {
-                      setError(errorMessage(error_))
-                    }
-                  }}
+                  onClick={() => view.applyView(savedView.name)}
                 >
                   Apply
                 </button>
                 <button
                   type="button"
                   aria-label={`Delete saved view ${savedView.name}`}
-                  onClick={() => {
-                    try {
-                      const next = deleteTaskView(
-                        viewPreferences,
-                        savedView.name,
-                      )
-                      setViewPreferences(next)
-                      onViewPreferencesChange?.(next)
-                      setError(null)
-                    } catch (error_) {
-                      setError(errorMessage(error_))
-                    }
-                  }}
+                  onClick={() => view.deleteView(savedView.name)}
                 >
                   Delete
                 </button>
@@ -1641,14 +1337,7 @@ export function App({
       <button
         type="button"
         onClick={() => {
-          setCustomFieldFilterFieldId('')
-          updateFilterSortPreferences({
-            query: '',
-            status: 'all',
-            priority: 'all',
-            dueDate: 'all',
-            customFieldFilter: undefined,
-          })
+          view.clearFilters()
         }}
       >
         Clear task filters
@@ -2217,8 +1906,7 @@ export function App({
                     <>
                       {searchQuery !== '' || statusFilter !== 'all' || priorityFilter !== 'all' || dueDateFilter !== 'all' || effectiveCustomFieldFilter !== undefined ? (
                         <button type="button" data-testid="board-reset-filters" title="Clear active Board task filters" aria-description="Clear filters while keeping the current view" onClick={() => {
-                          setCustomFieldFilterFieldId('')
-                          updateFilterSortPreferences({ query: '', status: 'all', priority: 'all', dueDate: 'all', customFieldFilter: undefined })
+                          view.clearFilters()
                           board.setMessage('Board filters cleared')
                           taskSearchRef.current?.focus()
                         }}>Show all Board tasks</button>

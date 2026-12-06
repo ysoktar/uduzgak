@@ -14,12 +14,14 @@ import { BrowserApp } from './BrowserApp'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
+  preferenceWrites = 0
 
   getItem(key: string) {
     return this.values.get(key) ?? null
   }
 
   setItem(key: string, value: string) {
+    if (key === 'workspace-app.view-preferences') {this.preferenceWrites++}
     this.values.set(key, value)
   }
 }
@@ -62,6 +64,7 @@ describe('BrowserApp per-view Task filters and sorts', () => {
           now: () => '2026-09-12T06:30:00.000Z',
         }}
       />,
+      { reactStrictMode: true },
     )
 
     await user.type(screen.getByLabelText('Search tasks'), 'list')
@@ -73,7 +76,9 @@ describe('BrowserApp per-view Task filters and sorts', () => {
     )
     await user.selectOptions(screen.getByLabelText('Sort tasks'), 'title')
 
+    const writesBeforeSwitch = storage.preferenceWrites
     await user.selectOptions(screen.getByLabelText('Task view'), 'board')
+    expect(storage.preferenceWrites - writesBeforeSwitch).toBe(1)
     expectActiveFilters('list', 'doing', 'high', 'withDueDate', 'title')
 
     await user.clear(screen.getByLabelText('Search tasks'))
@@ -111,6 +116,7 @@ describe('BrowserApp per-view Task filters and sorts', () => {
           now: () => '2026-09-12T06:31:00.000Z',
         }}
       />,
+      { reactStrictMode: true },
     )
 
     expectActiveFilters('list', 'doing', 'high', 'withDueDate', 'title')
