@@ -89,10 +89,10 @@ export function createTaskGanttScheduleChange(
   const withStart = setTaskStartDate(unscheduled, startDate)
   const scheduled = setTaskDueDate(withStart, dueDate)
 
-  return {
-    startDate: scheduled.startDate!,
-    dueDate: scheduled.dueDate!,
+  if (scheduled.startDate === undefined || scheduled.dueDate === undefined) {
+    throw new Error('Gantt schedule did not retain both dates')
   }
+  return { startDate: scheduled.startDate, dueDate: scheduled.dueDate }
 }
 
 /** Inclusive UTC calendar duration; milestones are zero-duration events. */
@@ -148,30 +148,51 @@ export function createTaskGanttCriticalGraph(
   return { nodes, edges }
 }
 
-/** Stable Kahn order: equal-priority roots retain input Task order. */
+interface LinkedCriticalNode extends TaskGanttCriticalNode {
+  predecessors: Array<LinkedCriticalNode>
+  successors: Array<LinkedCriticalNode>
+  remainingPredecessors: number
+  earliestStart: number
+  earliestFinish: number
+  latestStart: number
+  latestFinish: number
+}
+
+/** Link once; choose the first available root in input order for stable Kahn traversal. */
+function orderCriticalGraph(graph: TaskGanttCriticalGraph) {
+  const nodes: Array<LinkedCriticalNode> = graph.nodes.map(node => ({
+    ...node, predecessors: [], successors: [], remainingPredecessors: 0,
+    earliestStart: 0, earliestFinish: 0, latestStart: 0, latestFinish: 0,
+  }))
+  const byId = new Map(nodes.map(node => [node.taskId, node]))
+  for (const edge of graph.edges) {
+    const source = byId.get(edge.sourceTaskId)
+    const target = byId.get(edge.targetTaskId)
+    if (!source || !target) {throw new Error('Gantt edge references a missing node')}
+    source.successors.push(target)
+    target.predecessors.push(source)
+    target.remainingPredecessors++
+  }
+  const ordered: Array<LinkedCriticalNode> = []
+  while (ordered.length < nodes.length) {
+    const next = nodes.find(node => node.remainingPredecessors === 0)
+    if (!next) {throw new Error('Gantt dependency cycle')}
+    next.remainingPredecessors = -1
+    ordered.push(next)
+    for (const successor of next.successors) {successor.remainingPredecessors--}
+  }
+  return { nodes, ordered }
+}
+
+export function orderTaskGanttCriticalGraph(graph: TaskGanttCriticalGraph): Array<string> {
+  return orderCriticalGraph(graph).ordered.map(node => node.taskId)
+}
+
 export function createTaskGanttCriticalOrder(
   tasks: ReadonlyArray<Task>,
   relationships: ReadonlyArray<TaskRelationship>,
 ): Array<string> {
-  const graph = createTaskGanttCriticalGraph(tasks, relationships)
-  const indegree = new Map(graph.nodes.map((node) => [node.taskId, 0]))
-  for (const edge of graph.edges) {
-    indegree.set(edge.targetTaskId, indegree.get(edge.targetTaskId)! + 1)
-  }
-  const processed = new Set<string>()
-  const ordered: Array<string> = []
-  while (ordered.length < graph.nodes.length) {
-    const next = graph.nodes.find((node) => !processed.has(node.taskId) && indegree.get(node.taskId) === 0)
-    if (!next) {throw new Error('Gantt dependency cycle')}
-    processed.add(next.taskId)
-    ordered.push(next.taskId)
-    for (const edge of graph.edges) {
-      if (edge.sourceTaskId === next.taskId) {
-        indegree.set(edge.targetTaskId, indegree.get(edge.targetTaskId)! - 1)
-      }
-    }
-  }
-  return ordered
+  return orderTaskGanttCriticalGraph(createTaskGanttCriticalGraph(tasks, relationships))
 }
 
 export interface TaskGanttEarliestOffset {
@@ -185,23 +206,19 @@ export function createTaskGanttEarliestOffsets(
   tasks: ReadonlyArray<Task>,
   relationships: ReadonlyArray<TaskRelationship>,
 ): Array<TaskGanttEarliestOffset> {
-  const graph = createTaskGanttCriticalGraph(tasks, relationships)
-  const order = createTaskGanttCriticalOrder(tasks, relationships)
-  const nodeById = new Map(graph.nodes.map((node) => [node.taskId, node]))
-  const offsets = new Map<string, TaskGanttEarliestOffset>()
-  for (const taskId of order) {
-    const predecessors = graph.edges.filter((edge) => edge.targetTaskId === taskId)
-    const earliestStart = predecessors.reduce(
-      (maximum, edge) => Math.max(maximum, offsets.get(edge.sourceTaskId)!.earliestFinish),
-      0,
-    )
-    offsets.set(taskId, {
-      taskId,
-      earliestStart,
-      earliestFinish: earliestStart + nodeById.get(taskId)!.durationDays,
-    })
+  const { nodes } = calculateEarliestOffsets(createTaskGanttCriticalGraph(tasks, relationships))
+  return nodes.map(({ taskId, earliestStart, earliestFinish }) => ({ taskId, earliestStart, earliestFinish }))
+}
+
+function calculateEarliestOffsets(graph: TaskGanttCriticalGraph) {
+  const { ordered, nodes } = orderCriticalGraph(graph)
+  let durationDays = 0
+  for (const node of ordered) {
+    node.earliestStart = node.predecessors.reduce((maximum, predecessor) => Math.max(maximum, predecessor.earliestFinish), 0)
+    node.earliestFinish = node.earliestStart + node.durationDays
+    durationDays = Math.max(durationDays, node.earliestFinish)
   }
-  return graph.nodes.map((node) => offsets.get(node.taskId)!)
+  return { ordered, nodes, durationDays }
 }
 
 export interface TaskGanttCriticalPathRow extends TaskGanttEarliestOffset {
@@ -224,32 +241,22 @@ export function createTaskGanttCriticalPath(
   tasks: ReadonlyArray<Task>,
   relationships: ReadonlyArray<TaskRelationship>,
 ): TaskGanttCriticalPath {
-  const graph = createTaskGanttCriticalGraph(tasks, relationships)
-  const earliest = createTaskGanttEarliestOffsets(tasks, relationships)
-  const durationDays = earliest.reduce((maximum, row) => Math.max(maximum, row.earliestFinish), 0)
-  const earliestById = new Map(earliest.map((row) => [row.taskId, row]))
-  const latestById = new Map<string, { start: number; finish: number }>()
-  const durations = new Map(graph.nodes.map((node) => [node.taskId, node.durationDays]))
-  const order = createTaskGanttCriticalOrder(tasks, relationships)
-  for (const taskId of [...order].reverse()) {
-    const successors = graph.edges.filter((edge) => edge.sourceTaskId === taskId)
-    const latestFinish = successors.length === 0
-      ? durationDays
-      : Math.min(...successors.map((edge) => latestById.get(edge.targetTaskId)!.start))
-    latestById.set(taskId, { start: latestFinish - durations.get(taskId)!, finish: latestFinish })
+  return calculateCriticalPath(createTaskGanttCriticalGraph(tasks, relationships))
+}
+
+function calculateCriticalPath(graph: TaskGanttCriticalGraph): TaskGanttCriticalPath {
+  const { nodes, ordered, durationDays } = calculateEarliestOffsets(graph)
+  for (const node of ordered.reverse()) {
+    node.latestFinish = node.successors.reduce((minimum, successor) => Math.min(minimum, successor.latestStart), durationDays)
+    node.latestStart = node.latestFinish - node.durationDays
   }
-  const rows = graph.nodes.map((node): TaskGanttCriticalPathRow => {
-    const early = earliestById.get(node.taskId)!
-    const late = latestById.get(node.taskId)!
-    const slackDays = late.start - early.earliestStart
+  const rows = nodes.map((node): TaskGanttCriticalPathRow => {
+    const slackDays = node.latestStart - node.earliestStart
     return {
-      ...early,
-      durationDays: node.durationDays,
-      latestStart: late.start,
-      latestFinish: late.finish,
-      slackDays,
-      isCritical: slackDays === 0,
-      isMilestone: node.isMilestone,
+      taskId: node.taskId, durationDays: node.durationDays, isMilestone: node.isMilestone,
+      earliestStart: node.earliestStart, earliestFinish: node.earliestFinish,
+      latestStart: node.latestStart, latestFinish: node.latestFinish,
+      slackDays, isCritical: slackDays === 0,
     }
   })
   return { durationDays, rows, criticalTaskIds: rows.flatMap(row => row.isCritical ? [row.taskId] : []) }
@@ -269,7 +276,9 @@ export function createTaskGanttScheduleConflicts(
   relationships: ReadonlyArray<TaskRelationship>,
 ): Array<TaskGanttScheduleConflict> {
   const scheduled = new Map(
-    tasks.flatMap(task => task.startDate !== undefined && task.dueDate !== undefined ? [[task.id, task] as const] : []),
+    tasks.flatMap(task => task.startDate !== undefined && task.dueDate !== undefined
+      ? [[task.id, { id: task.id, startDate: task.startDate, dueDate: task.dueDate, isMilestone: task.isMilestone }] as const]
+      : []),
   )
   const seen = new Set<string>()
   const conflicts: Array<TaskGanttScheduleConflict> = []
@@ -281,8 +290,8 @@ export function createTaskGanttScheduleConflicts(
     const key = `${source.id}\u0000${target.id}`
     if (seen.has(key)) {continue}
     seen.add(key)
-    const sourceFinishDate = source.dueDate!
-    const targetStartDate = target.startDate!
+    const sourceFinishDate = source.dueDate
+    const targetStartDate = target.startDate
     if (sourceFinishDate < targetStartDate || (source.isMilestone && sourceFinishDate === targetStartDate)) {
       continue
     }
@@ -327,10 +336,13 @@ export function createTaskGanttWorkingGraph(
   const byId = new Map(tasks.map((task) => [task.id, task] as const))
   return {
     edges: projected.edges,
-    nodes: projected.nodes.map((node) => ({
-      ...node,
-      durationDays: countTaskGanttWorkingDays(byId.get(node.taskId)!, nonWorkingDates, workingWeekdays)!,
-    })),
+    nodes: projected.nodes.map(node => {
+      const task = byId.get(node.taskId)
+      if (!task) {throw new Error('Missing scheduled Gantt Task')}
+      const durationDays = countTaskGanttWorkingDays(task, nonWorkingDates, workingWeekdays)
+      if (durationDays === null) {throw new Error('Missing Gantt Task date range')}
+      return { ...node, durationDays }
+    }),
   }
 }
 
@@ -341,39 +353,8 @@ export function createTaskGanttWorkingCriticalPath(
   nonWorkingDates: ReadonlyArray<string> = [],
   workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
 ): TaskGanttCriticalPath {
-  const graph = createTaskGanttWorkingGraph(tasks, relationships, nonWorkingDates, workingWeekdays)
-  const order = createTaskGanttCriticalOrder(tasks, relationships)
-  const durations = new Map(graph.nodes.map((node) => [node.taskId, node.durationDays]))
-  const offsets = new Map<string, TaskGanttEarliestOffset>()
-  for (const taskId of order) {
-    const predecessors = graph.edges.filter((edge) => edge.targetTaskId === taskId)
-    const earliestStart = predecessors.reduce(
-      (maximum, edge) => Math.max(maximum, offsets.get(edge.sourceTaskId)!.earliestFinish), 0,
-    )
-    offsets.set(taskId, { taskId, earliestStart, earliestFinish: earliestStart + durations.get(taskId)! })
-  }
-  const durationDays = [...offsets.values()].reduce((maximum, row) => Math.max(maximum, row.earliestFinish), 0)
-  const latestById = new Map<string, { start: number; finish: number }>()
-  for (const taskId of [...order].reverse()) {
-    const successors = graph.edges.filter((edge) => edge.sourceTaskId === taskId)
-    const latestFinish = successors.length === 0
-      ? durationDays
-      : Math.min(...successors.map((edge) => latestById.get(edge.targetTaskId)!.start))
-    latestById.set(taskId, { start: latestFinish - durations.get(taskId)!, finish: latestFinish })
-  }
-  const rows: Array<TaskGanttCriticalPathRow> = graph.nodes.map((node) => {
-    const early = offsets.get(node.taskId)!
-    const late = latestById.get(node.taskId)!
-    const slackDays = late.start - early.earliestStart
-    return {
-      ...early, durationDays: node.durationDays,
-      latestStart: late.start, latestFinish: late.finish, slackDays,
-      isCritical: slackDays === 0, isMilestone: node.isMilestone,
-    }
-  })
-  return { durationDays, rows, criticalTaskIds: rows.flatMap(row => row.isCritical ? [row.taskId] : []) }
+  return calculateCriticalPath(createTaskGanttWorkingGraph(tasks, relationships, nonWorkingDates, workingWeekdays))
 }
-
 
 /** Normalize user-provided non-working dates without modifying their input order. */
 export function normalizeTaskGanttNonWorkingDates(dates: ReadonlyArray<string>): Array<string> {

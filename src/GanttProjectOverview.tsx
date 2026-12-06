@@ -50,8 +50,7 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
     (ganttWorkingPath?.rows ?? []).map((row) => [row.taskId, row] as const),
   )
   const ganttAnchorDate = tasks
-    .filter((task) => task.startDate !== undefined && task.dueDate !== undefined)
-    .map((task) => task.startDate!)
+    .flatMap(task => task.startDate !== undefined && task.dueDate !== undefined ? [task.startDate] : [])
     .sort()[0]
   const ganttResourceForecast = ganttResourceOverview?.forecast ?? null
   const ganttResourceDatesByTask = new Map((ganttResourceForecast?.rows ?? []).map(row => [row.taskId, row] as const))

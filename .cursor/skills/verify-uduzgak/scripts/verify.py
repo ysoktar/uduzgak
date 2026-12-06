@@ -243,6 +243,25 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_label('Status for Bulk verification task', exact=True)).to_have_value('done')
             expect(page.get_by_label('Status for Retained verification draft', exact=True)).to_have_value('doing')
             snapshot(page, evidence, 'workspace-bulk-visible-only')
+            source = 'Retained verification draft'
+            target = 'Bulk verification task'
+            page.get_by_label(f'Relationship target from {source}', exact=True).select_option(label=f'Target: {target}')
+            page.get_by_role('button', name=f'Add relationship from {source}', exact=True).click()
+            expect(page.get_by_text(f'Blocks {target}', exact=True)).to_be_visible()
+            attachment = page.get_by_label(f'Add attachment for {source}', exact=True)
+            attachment.set_input_files({'name': 'verification.txt', 'mimeType': 'text/plain', 'buffer': b'verify'})
+            page.reload(wait_until='domcontentloaded')
+            expect(page.get_by_text(f'Blocked by {source}', exact=True)).to_be_visible()
+            expect(page.get_by_text('verification.txt', exact=True)).to_be_visible()
+            data = json.loads(stored_workspace(page))['workspace']
+            saved_task = next(task for task in data['tasks'] if task['title'] == source)
+            saved_attachment = saved_task['attachments'][0]
+            assert saved_attachment['name'] == 'verification.txt' and saved_attachment['sizeBytes'] == 6
+            assert set(saved_attachment) == {'id', 'name', 'sizeBytes', 'mediaType', 'addedAt'}
+            page.get_by_role('button', name=f'Delete attachment verification.txt from {source}', exact=True).click()
+            expect(page.get_by_text('verification.txt', exact=True)).to_have_count(0)
+            snapshot(page, evidence, 'workspace-relationship-reload')
+
         elif feature == 'board':
             page.get_by_label('Task view', exact=True).select_option('board')
             page.get_by_role('button', name=f'Move {TASK} to Doing', exact=True).click()

@@ -40,7 +40,7 @@ function attachedWorkspace(title: string) {
 }
 
 describe('BrowserApp Task attachment metadata', () => {
-  it('adds, persists, reloads, and deletes metadata selected from a File input', async () => {
+  it('adds, persists, reloads, and deletes metadata for ordinary and empty files', async () => {
     const storage = new MemoryStore()
     const { project, task } = attachedWorkspace('Attachment task')
     saveWorkspace(storage, { projects: [project], tasks: [task] })
@@ -49,8 +49,9 @@ describe('BrowserApp Task attachment metadata', () => {
     ])
 
     const user = userEvent.setup()
+    let id = 0
     const runtime = {
-      nextId: () => 'attachment-1',
+      nextId: () => `attachment-${++id}`,
       now: () => '2026-09-16T09:00:00.000Z',
     }
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
@@ -78,48 +79,23 @@ describe('BrowserApp Task attachment metadata', () => {
       screen.getByText('Attachment metadata only. File content is not stored.'),
     ).toBeTruthy()
 
+    await user.upload(input, new File([], 'empty.txt'))
+    const empty = loadWorkspace(storage).tasks[0]?.attachments?.[1]
+    expect(empty).toEqual({
+      id: 'attachment-2', name: 'empty.txt', sizeBytes: 0,
+      addedAt: '2026-09-16T09:00:00.000Z',
+    })
+    expect(empty).not.toHaveProperty('path')
+    expect(empty).not.toHaveProperty('content')
+
     first.unmount()
     render(<BrowserApp storage={storage} runtime={runtime} />)
     expect(screen.getByText('report.pdf')).toBeTruthy()
+    expect(screen.getByText('empty.txt')).toBeTruthy()
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Delete attachment report.pdf from Attachment task',
-      }),
-    )
+    await user.click(screen.getByLabelText('Delete attachment report.pdf from Attachment task'))
+    expect(loadWorkspace(storage).tasks[0]?.attachments).toEqual([empty])
+    await user.click(screen.getByLabelText('Delete attachment empty.txt from Attachment task'))
     expect(loadWorkspace(storage).tasks[0]).not.toHaveProperty('attachments')
-  })
-
-  it('stores zero-byte files without inventing a media type, path, or content field', async () => {
-    const storage = new MemoryStore()
-    const { project, task } = attachedWorkspace('Empty attachment')
-    saveWorkspace(storage, { projects: [project], tasks: [task] })
-
-    const user = userEvent.setup()
-    render(
-      <BrowserApp
-        storage={storage}
-        runtime={{
-          nextId: () => 'attachment-empty',
-          now: () => '2026-09-16T09:30:00.000Z',
-        }}
-      />,
-    )
-    expect(screen.getByText('Empty attachment')).toBeTruthy()
-
-    const input = screen.getByLabelText(
-      'Add attachment for Empty attachment',
-    ) as HTMLInputElement
-    await user.upload(input, new File([], 'empty.txt'))
-
-    const attachment = loadWorkspace(storage).tasks[0]?.attachments?.[0]
-    expect(attachment).toEqual({
-      id: 'attachment-empty',
-      name: 'empty.txt',
-      sizeBytes: 0,
-      addedAt: '2026-09-16T09:30:00.000Z',
-    })
-    expect(attachment).not.toHaveProperty('path')
-    expect(attachment).not.toHaveProperty('content')
   })
 })

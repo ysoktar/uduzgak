@@ -4,11 +4,7 @@ import type { Automation } from '../domain/automation'
 
 import { validateGoal } from '../domain/goal'
 
-import type { Goal } from '../domain/goal'
-
 import { validateKnowledgeDocument } from '../domain/knowledge-document'
-
-import type { KnowledgeDocument } from '../domain/knowledge-document'
 
 import { isTaskRelationshipType } from '../domain/task-relationship'
 import type { WorkspaceState } from '../domain/workspace'
@@ -26,7 +22,7 @@ function isValidKnowledgeDocument(value: unknown): boolean {
   }
 
   try {
-    validateKnowledgeDocument(value as unknown as KnowledgeDocument)
+    validateKnowledgeDocument(value)
     return true
   } catch {
     return false
@@ -39,7 +35,7 @@ function isValidGoal(value: unknown): boolean {
   }
 
   try {
-    validateGoal(value as unknown as Goal)
+    validateGoal(value)
     return true
   } catch {
     return false

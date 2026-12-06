@@ -69,6 +69,11 @@ describe('Knowledge document storage validation', () => {
       ),
     ).toThrow('Workspace storage is invalid')
 
+    for (const invalid of [{ ...document, sourceOfTruth: false }, { ...document, content: null }]) {
+      expect(() => loadWorkspace(stored({ projects: [], tasks: [], knowledgeDocuments: [invalid] })))
+        .toThrow('Workspace storage is invalid')
+    }
+
     expect(() =>
       loadWorkspace(
         stored({

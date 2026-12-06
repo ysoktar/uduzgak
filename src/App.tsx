@@ -1,3 +1,7 @@
+import { TaskRecurrenceEditor } from './TaskRecurrenceEditor'
+import type { TaskRecurrenceCommands } from './TaskRecurrenceEditor'
+import { TaskAttachments } from './TaskAttachments'
+import type { TaskAttachmentCommands } from './TaskAttachments'
 import { WorkspaceTemplates } from './WorkspaceTemplates'
 import type { WorkspaceTemplateCommands } from './WorkspaceTemplates'
 import { ProjectCreator, ProjectEditor, ListCreator, ListEditor, TaskCreator, SubtaskCreator, useWorkspaceHierarchyEditing } from './WorkspaceHierarchyEditing'
@@ -28,19 +32,17 @@ import type { TaskDueDateFilter } from './domain/task-filter'
 import type { TaskSort } from './domain/task-sort'
 import { summarizeTasks } from './domain/task-summary'
 import type { MoveDirection } from './domain/manual-order'
-import type { TaskRelationshipType } from './domain/task-relationship'
-import { summarizeTaskRelationships } from './domain/task-relationship-summary'
+import { TaskRelationshipEditor, useTaskRelationshipEditing } from './TaskRelationshipEditing'
+import type { TaskRelationshipCommands } from './TaskRelationshipEditing'
 import { createDefaultViewPreferences } from './domain/view-preferences'
 import type { TaskViewMode, ViewPreferences } from './domain/view-preferences'
-import type { TaskAttachmentInput, TaskPriority, TaskRecurrenceRule, TaskRecurrenceUnit, TaskStatus } from './domain/task'
+import type { TaskPriority, TaskStatus } from './domain/task'
 import type { CustomFieldFormula, CustomFieldType } from './domain/custom-field'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
-export interface AppProps extends WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands {
+export interface AppProps extends TaskRecurrenceCommands, TaskAttachmentCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands {
   state?: WorkspaceState
-  onCreateTaskRelationship?: (type: TaskRelationshipType, sourceTaskId: string, targetTaskId: string) => void | boolean
-  onDeleteTaskRelationship?: (relationshipId: string) => void | boolean
   onCreateCustomField?: (name: string, type: CustomFieldType) => void | boolean
   onRenameCustomField?: (fieldId: string, name: string) => void | boolean
   onChangeCustomFieldType?: (fieldId: string, nextType: CustomFieldType) => void | boolean
@@ -83,12 +85,6 @@ export interface AppProps extends WorkspaceTemplateCommands, WorkspaceHierarchyC
   onMoveTaskBefore?: (taskId: string, targetTaskId: string) => void | boolean
   onMoveTaskAfter?: (taskId: string, targetTaskId: string) => void | boolean
   onChangeTaskStatus?: (taskId: string, status: TaskStatus) => TaskStatusTransition | undefined
-  onChangeTaskRecurrence?: (taskId: string, recurrence: TaskRecurrenceRule | null) => void | boolean
-  onAddTaskAttachment?: (
-    taskId: string,
-    input: TaskAttachmentInput,
-  ) => void | boolean
-  onDeleteTaskAttachment?: (taskId: string, attachmentId: string) => void | boolean
   onChangeTaskPriority?: (taskId: string, priority: TaskPriority) => void | boolean
   onChangeTaskStartDate?: (taskId: string, startDate: string | null) => void | boolean
   onChangeTaskDueDate?: (taskId: string, dueDate: string | null) => void | boolean
@@ -239,12 +235,6 @@ export function App({
     return () => document.removeEventListener('keydown', handleTaskSearchShortcut)
   }, [focusTaskSearch])
   const [showProjects, setShowProjects] = useState(true)
-  const [relationshipTypes, setRelationshipTypes] = useState<
-    Record<string, TaskRelationshipType>
-  >({})
-  const [relationshipTargets, setRelationshipTargets] = useState<
-    Record<string, string>
-  >({})
   const [filterSetName, setFilterSetName] = useState('')
   const [savedViewName, setSavedViewName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -285,6 +275,7 @@ export function App({
       task.archivedAt === undefined &&
       activeProjectIds.has(task.projectId),
   )
+  const relationshipEditing = useTaskRelationshipEditing(state.tasks, activeTasks, relationships, { onCreateTaskRelationship, onDeleteTaskRelationship }, setError)
   const board = useBoardStatusInteraction(activeTasks, onChangeTaskStatus)
   const archivedTasks = state.tasks.filter(
     (task) =>
@@ -1224,23 +1215,6 @@ export function App({
                     const immediateSubtaskCount = activeTasks.filter(
                       (candidate) => candidate.parentTaskId === task.id,
                     ).length
-                    const relationshipType =
-                      relationshipTypes[task.id] ?? 'blocks'
-                    const relationshipTarget =
-                      relationshipTargets[task.id] ?? ''
-                    const taskRelationships = relationships.filter(
-                      (relationship) =>
-                        relationship.sourceTaskId === task.id ||
-                        relationship.targetTaskId === task.id,
-                    )
-                    const relationshipSummary =
-                      summarizeTaskRelationships(task.id, taskRelationships)
-                    const hasAdditionalRelationshipCounts =
-                      relationshipSummary.duplicates > 0 ||
-                      relationshipSummary.duplicatedBy > 0 ||
-                      relationshipSummary.references > 0 ||
-                      relationshipSummary.referencedBy > 0
-
                     return (
                       <li
                         key={task.id}
@@ -1293,162 +1267,7 @@ export function App({
                             ? 'subtask'
                             : 'subtasks'}
                         </span>
-                        {onCreateTaskRelationship &&
-                        activeTasks.length > 1 ? (
-                          <section>
-                            <h4>Relationships for {task.title}</h4>
-                            <span
-                              aria-label={`Relationship summary for ${task.title}`}
-                            >
-                              {`Blocks ${relationshipSummary.blocks}; Blocked by ${relationshipSummary.blockedBy}; Related ${relationshipSummary.related}${
-                                hasAdditionalRelationshipCounts
-                                  ? `; Duplicates ${relationshipSummary.duplicates}; Duplicated by ${relationshipSummary.duplicatedBy}; References ${relationshipSummary.references}; Referenced by ${relationshipSummary.referencedBy}`
-                                  : ''
-                              }`}
-                            </span>
-                            <form
-                              onSubmit={(event) => {
-                                event.preventDefault()
-
-                                try {
-                                  if (onCreateTaskRelationship(
-                                    relationshipType,
-                                    task.id,
-                                    relationshipTarget,
-                                  ) === false) {return}
-                                  setRelationshipTargets((current) => ({
-                                    ...current,
-                                    [task.id]: '',
-                                  }))
-                                  setError(null)
-                                } catch (error_) {
-                                  setError(errorMessage(error_))
-                                }
-                              }}
-                            >
-                              <label
-                                htmlFor={`relationship-type-${task.id}`}
-                              >
-                                Relationship type from {task.title}
-                              </label>
-                              <select
-                                id={`relationship-type-${task.id}`}
-                                value={relationshipType}
-                                onChange={(event) =>
-                                  setRelationshipTypes((current) => ({
-                                    ...current,
-                                    [task.id]:
-                                      event.target
-                                        .value as TaskRelationshipType,
-                                  }))
-                                }
-                              >
-                                <option value="blocks">Blocks</option>
-                                <option value="related">Related</option>
-                                <option value="duplicates">Duplicates</option>
-                                <option value="references">References</option>
-                              </select>
-                              <label
-                                htmlFor={`relationship-target-${task.id}`}
-                              >
-                                Relationship target from {task.title}
-                              </label>
-                              <select
-                                id={`relationship-target-${task.id}`}
-                                value={relationshipTarget}
-                                onChange={(event) =>
-                                  setRelationshipTargets((current) => ({
-                                    ...current,
-                                    [task.id]: event.target.value,
-                                  }))
-                                }
-                              >
-                                <option value="">Select task</option>
-                                {activeTasks
-                                  .filter(
-                                    (candidate) =>
-                                      candidate.id !== task.id,
-                                  )
-                                  .map((candidate) => (
-                                    <option
-                                      key={candidate.id}
-                                      value={candidate.id}
-                                    >
-                                      Target: {candidate.title}
-                                    </option>
-                                  ))}
-                              </select>
-                              <button type="submit">
-                                Add relationship from {task.title}
-                              </button>
-                            </form>
-
-                            {taskRelationships.length > 0 ? (
-                              <ul>
-                                {taskRelationships.map((relationship) => {
-                                  const source = state.tasks.find(
-                                    (candidate) =>
-                                      candidate.id ===
-                                      relationship.sourceTaskId,
-                                  )
-                                  const target = state.tasks.find(
-                                    (candidate) =>
-                                      candidate.id ===
-                                      relationship.targetTaskId,
-                                  )
-                                  const isSource =
-                                    relationship.sourceTaskId === task.id
-                                  let label: string
-
-                                  switch (relationship.type) {
-                                    case 'related':
-                                      label = `Related to ${
-                                        isSource
-                                          ? target?.title
-                                          : source?.title
-                                      }`
-                                      break
-                                    case 'blocks':
-                                      label = isSource
-                                        ? `Blocks ${target?.title}`
-                                        : `Blocked by ${source?.title}`
-                                      break
-                                    case 'duplicates':
-                                      label = isSource
-                                        ? `Duplicates ${target?.title}`
-                                        : `Duplicated by ${source?.title}`
-                                      break
-                                    case 'references':
-                                      label = isSource
-                                        ? `References ${target?.title}`
-                                        : `Referenced by ${source?.title}`
-                                      break
-                                  }
-
-                                  return (
-                                    <li key={relationship.id}>
-                                      <span>{label}</span>
-                                      {onDeleteTaskRelationship &&
-                                      relationship.sourceTaskId ===
-                                        task.id ? (
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            onDeleteTaskRelationship(
-                                              relationship.id,
-                                            )
-                                          }
-                                        >
-                                          Delete relationship {relationship.id}
-                                        </button>
-                                      ) : null}
-                                    </li>
-                                  )
-                                })}
-                              </ul>
-                            ) : null}
-                          </section>
-                        ) : null}
+                        <TaskRelationshipEditor task={task} editing={relationshipEditing} />
 
                         <TaskCustomFieldEditor task={task} fields={customFields} editing={customFieldEditing} />
                         {people.length > 0 &&
@@ -1625,67 +1444,7 @@ export function App({
 
                         <TaskTimeEditor task={task} editing={taskTimeEditing} />
 
-                        {onAddTaskAttachment && onDeleteTaskAttachment ? (
-                          <>
-                            <label htmlFor={`task-attachment-${task.id}`}>
-                              Add attachment for {task.title}
-                            </label>
-                            <input
-                              id={`task-attachment-${task.id}`}
-                              type="file"
-                              onChange={(event) => {
-                                const input = event.currentTarget
-                                const file = input.files?.[0]
-
-                                if (!file) {
-                                  return
-                                }
-
-                                try {
-                                  const attachment: TaskAttachmentInput = {
-                                    name: file.name, sizeBytes: file.size,
-                                  }
-                                  if (file.type) {attachment.mediaType = file.type}
-                                  if (onAddTaskAttachment(task.id, attachment) === false) {return}
-                                  input.value = ''
-                                  setError(null)
-                                } catch (error_) {
-                                  setError(errorMessage(error_))
-                                }
-                              }}
-                            />
-                            {task.attachments?.length ? (
-                              <ul aria-label={`Attachments for ${task.title}`}>
-                                {task.attachments.map((attachment) => (
-                                  <li key={attachment.id}>
-                                    <span>{attachment.name}</span>{' '}
-                                    <span>{attachment.sizeBytes} bytes</span>
-                                    {attachment.mediaType ? (
-                                      <> <span>{attachment.mediaType}</span></>
-                                    ) : null}
-                                    <button
-                                      type="button"
-                                      aria-label={`Delete attachment ${attachment.name} from ${task.title}`}
-                                      onClick={() => {
-                                        try {
-                                          if (onDeleteTaskAttachment(
-                                            task.id,
-                                            attachment.id,
-                                          ) === false) {return}
-                                          setError(null)
-                                        } catch (error_) {
-                                          setError(errorMessage(error_))
-                                        }
-                                      }}
-                                    >
-                                      Delete attachment
-                                    </button>
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : null}
-                          </>
-                        ) : null}
+                        <TaskAttachments task={task} onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment} reportError={setError} />
 
                         {onChangeTaskStartDate ? (
                           <>
@@ -1725,67 +1484,7 @@ export function App({
                           </>
                         ) : null}
 
-                        {onChangeTaskRecurrence ? (
-                          <>
-                            <label htmlFor={`task-recurrence-${task.id}`}>
-                              Recurrence for {task.title}
-                            </label>
-                            <select
-                              id={`task-recurrence-${task.id}`}
-                              value={task.recurrence?.unit ?? ''}
-                              onChange={(event) => {
-                                try {
-                                  const unit = event.target.value as
-                                    | TaskRecurrenceUnit
-                                    | ''
-                                  if (onChangeTaskRecurrence(
-                                    task.id,
-                                    unit === ''
-                                      ? null
-                                      : {
-                                          unit,
-                                          interval: task.recurrence?.interval ?? 1,
-                                        },
-                                  ) === false) {return}
-                                  setError(null)
-                                } catch (error_) {
-                                  setError(errorMessage(error_))
-                                }
-                              }}
-                            >
-                              <option value="">No recurrence</option>
-                              <option value="day">Daily</option>
-                              <option value="week">Weekly</option>
-                              <option value="month">Monthly</option>
-                            </select>
-
-                            {task.recurrence ? (
-                              <>
-                                <label htmlFor={`task-recurrence-interval-${task.id}`}>
-                                  Recurrence interval for {task.title}
-                                </label>
-                                <input
-                                  id={`task-recurrence-interval-${task.id}`}
-                                  type="number"
-                                  min="1"
-                                  step="1"
-                                  value={task.recurrence.interval}
-                                  onChange={(event) => {
-                                    try {
-                                      if (onChangeTaskRecurrence(task.id, {
-                                        unit: task.recurrence!.unit,
-                                        interval: Number(event.target.value),
-                                      }) === false) {return}
-                                      setError(null)
-                                    } catch (error_) {
-                                      setError(errorMessage(error_))
-                                    }
-                                  }}
-                                />
-                              </>
-                            ) : null}
-                          </>
-                        ) : null}
+                        <TaskRecurrenceEditor task={task} onChangeTaskRecurrence={onChangeTaskRecurrence} reportError={setError} />
 
                         {onChangeTaskList ? (
                           <>

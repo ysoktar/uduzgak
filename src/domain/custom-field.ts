@@ -127,7 +127,7 @@ function normalizeFormulaOperator(
 export function configureCustomFieldFormula(
   field: CustomFieldDefinition,
   formula: CustomFieldFormula,
-): CustomFieldDefinition {
+): CustomFieldDefinition & { formula: CustomFieldFormula } {
   requireFormulaField(field)
 
   return {
@@ -294,7 +294,7 @@ export function validateCustomFieldFormulaDependencies(
     }
 
     const normalized = configureCustomFieldFormula(field, field.formula)
-      .formula!
+      .formula
 
     visitState.set(field.id, 'visiting')
 

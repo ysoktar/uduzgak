@@ -3,7 +3,7 @@ function hex(bytes: Uint8Array): string {
 }
 function fromHex(value: string): Uint8Array {
   if (!/^[a-f0-9]{64}$/.test(value)) {throw new Error('Invalid relay secret')}
-  return Uint8Array.from(value.match(/../g)!.map(part => Number.parseInt(part, 16)))
+  return Uint8Array.from({ length: 32 }, (_, index) => Number.parseInt(value.slice(index * 2, index * 2 + 2), 16))
 }
 export function createRelayInvitation() {
   const random = new Uint8Array(64)
