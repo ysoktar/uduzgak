@@ -44,3 +44,14 @@ it('TDD 861: unknown Task IDs fail closed rather than creating Tasks',async()=>{
   .rejects.toThrow('Unknown Task in remote preview')
  expect(task.title).toBe('Original')
 })
+
+it('rejects stale previews on source failure or a wrong key even after successful caching', async () => {
+ const f = await fixture()
+ const preview = (secret = f.secret) => previewRemoteRoom(f.inbox, f.backend, f.client, f.roomId, secret, [task])
+ expect(await preview()).toHaveLength(1)
+ f.client.download.mockResolvedValue([])
+ await expect(preview(createRelayInvitation().secret)).rejects.toThrow('Invalid sealed relay change')
+ expect(await preview()).toHaveLength(1)
+ f.client.download.mockRejectedValue(new Error('offline'))
+ await expect(preview()).rejects.toThrow('offline')
+})

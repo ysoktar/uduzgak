@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { createRelayInvitation } from '../p2p/relay-crypto'
 import { createDurableChangeOutbox } from '../persistence/durable-change-outbox'
 import { createEncryptedInbox } from '../persistence/encrypted-inbox'
-import { loadDurableRegisters } from './durable-register-snapshot'
+import { refreshRoomRegisterCache } from './authenticated-room-register-cache'
 import { enqueueLocalRegisterChange, exchangeRegisterRoom } from './register-replication'
 import type { RegisterChange } from './convergent-registers'
 function storage() {
@@ -12,6 +12,9 @@ function storage() {
 function device(){
   const backend=storage()
   return {backend,outbox:createDurableChangeOutbox(backend),inbox:createEncryptedInbox(backend)}
+}
+async function snapshot(d: ReturnType<typeof device>, room: string, secret: string) {
+  return (await refreshRoomRegisterCache(d.inbox, d.backend, room, secret, async () => undefined)).snapshot
 }
 function relay(){
   const data=new Map<string,Uint8Array>()
@@ -45,8 +48,8 @@ it('TDD 844: two offline replicas exchange independent changes and converge afte
   await exchangeRegisterRoom(a,remote,roomId,secret)
   await exchangeRegisterRoom(b,remote,roomId,secret)
   await exchangeRegisterRoom(a,remote,roomId,secret)
-  expect(await loadDurableRegisters(a.backend,roomId)).toEqual(await loadDurableRegisters(b.backend,roomId))
-  expect((await loadDurableRegisters(a.backend,roomId))['task-1']).toEqual({title:'alpha',status:'doing'})
+  expect(await snapshot(a,roomId,secret)).toEqual(await snapshot(b,roomId,secret))
+  expect((await snapshot(a,roomId,secret))['task-1']).toEqual({title:'alpha',status:'doing'})
 })
 it('TDD 845: wrong room encryption key retains received packets without applying them',async()=>{
   const {roomId,secret}=createRelayInvitation(),a=device(),b=device(),remote=relay()
@@ -55,7 +58,7 @@ it('TDD 845: wrong room encryption key retains received packets without applying
   await expect(exchangeRegisterRoom(b,remote,roomId,createRelayInvitation().secret))
     .rejects.toThrow('Invalid sealed relay change')
   expect(await b.inbox.pending(roomId)).toHaveLength(1)
-  expect(await loadDurableRegisters(b.backend,roomId)).toEqual({})
+  expect((await b.backend.keys()).some(key => key.startsWith('register-packet:'))).toBe(false)
 })
 it('TDD 846: concurrent edits converge deterministically and retransmissions remain idempotent',async()=>{
   const {roomId,secret}=createRelayInvitation(),a=device(),b=device(),remote=relay()
@@ -65,6 +68,6 @@ it('TDD 846: concurrent edits converge deterministically and retransmissions rem
   await exchangeRegisterRoom(b,remote,roomId,secret)
   await exchangeRegisterRoom(a,remote,roomId,secret)
   await exchangeRegisterRoom(b,remote,roomId,secret)
-  expect((await loadDurableRegisters(a.backend,roomId))['task-1'].title).toBe('beta')
-  expect(await loadDurableRegisters(a.backend,roomId)).toEqual(await loadDurableRegisters(b.backend,roomId))
+  expect((await snapshot(a,roomId,secret))['task-1'].title).toBe('beta')
+  expect(await snapshot(a,roomId,secret)).toEqual(await snapshot(b,roomId,secret))
 })

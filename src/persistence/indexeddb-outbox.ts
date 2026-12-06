@@ -28,6 +28,10 @@ export function createIndexedDbOutboxBackend(
     })
   }
   return {
+    withRoomLock: (room, operation) => {
+      if (!globalThis.navigator?.locks) {throw new Error('Room cache locking unavailable')}
+      return navigator.locks.request(`uduzgak-room-register:${room}`, operation)
+    },
     get: key => execute('readonly', store => store.get(key)),
     set: async (key,value) => { await execute('readwrite',store => store.put(value,key)) },
     delete: async key => { await execute('readwrite',store => store.delete(key)) },

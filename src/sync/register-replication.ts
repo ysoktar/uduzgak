@@ -3,7 +3,7 @@ import type { createEncryptedInbox } from '../persistence/encrypted-inbox'
 import { prepareRoomChange } from '../persistence/room-change-envelope'
 import { syncEncryptedRoom } from '../persistence/sync-encrypted-room'
 import { mergeRegisterChanges, type RegisterChange } from './convergent-registers'
-import { consumeRegisterInbox } from './consume-register-inbox'
+import { refreshRoomRegisterCache } from './authenticated-room-register-cache'
 
 type Outbox = ReturnType<typeof createDurableChangeOutbox>
 type Inbox = ReturnType<typeof createEncryptedInbox>
@@ -28,7 +28,9 @@ export async function exchangeRegisterRoom(
   services: { outbox: Outbox; inbox: Inbox; backend: ChangeOutboxBackend },
   transport: Transport, room: string, secret: string,
 ): Promise<{ uploaded: number; remaining: number; received: number; pending: number; applied: number }> {
-  const transferred = await syncEncryptedRoom({ outbox: services.outbox, inbox: services.inbox, transport }, room)
-  const consumed = await consumeRegisterInbox(services.inbox, services.backend, room, secret)
-  return { ...transferred, applied: consumed.applied, pending: consumed.pending }
+  const { transferred, applied, pending } = await refreshRoomRegisterCache(
+    services.inbox, services.backend, room, secret,
+    () => syncEncryptedRoom({ outbox: services.outbox, inbox: services.inbox, transport }, room),
+  )
+  return { ...transferred, applied, pending }
 }

@@ -3,6 +3,7 @@ export interface ChangeOutboxBackend {
   set(key: string, value: unknown): Promise<void>
   delete(key: string): Promise<void>
   keys(): Promise<string[]>
+  withRoomLock?<T>(room: string, operation: () => Promise<T>): Promise<T>
 }
 const roomPattern = /^[a-f0-9]{64}$/
 const idPattern = /^[a-f0-9]{32}$/

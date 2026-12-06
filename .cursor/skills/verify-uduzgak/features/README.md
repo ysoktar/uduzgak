@@ -1,0 +1,14 @@
+# uduzgak verification feature map
+
+Run the corresponding `--feature` value from the repository root, using `scripts/verify.py` from this skill. Each journey builds its fixture through the UI in a fresh context, and the harness retains evidence in the printed directory.
+
+| Feature | Journey | Observable proof |
+| --- | --- | --- |
+| [Workspace](workspace.md) | `workspace` | Project and Task persist across reload |
+| [Board](board.md) | `board` | Real status movement and Undo |
+| [Search](search.md) | `search` | Filtered visibility, reset, unchanged Workspace |
+| [Backup](backup.md) | `backup` | Exported file restores in a separate context |
+| [Local encrypted staging](staging.md) | `staging` | Staged encrypted changes, queue count, no upload |
+| [Remote preview](remote-preview.md) | `remote-preview` | Ciphertext-only cache, reload, wrong key and offline rejection |
+
+Run `--feature all` to execute the mapped journeys. This is intentional verification, not a new mandatory CI workflow. Maintain the map as user-facing behavior changes.
