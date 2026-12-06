@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createProject } from './project'
 import { createTask } from './task'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 const project = createProject({
   id: 'project-1',

@@ -14,13 +14,13 @@ export interface TaskGanttResourceRow {
   earliestFinish: number
   durationDays: number
   resourceWaitDays: number
-  assigneeIds: string[]
+  assigneeIds: Array<string>
 }
 
 export interface TaskGanttResourcePlan {
-  rows: TaskGanttResourceRow[]
+  rows: Array<TaskGanttResourceRow>
   durationDays: number
-  waitingTaskIds: string[]
+  waitingTaskIds: Array<string>
 }
 
 /**
@@ -30,10 +30,10 @@ export interface TaskGanttResourcePlan {
  * This is not a persisted schedule or an optimal resource-leveling algorithm.
  */
 export function createTaskGanttResourcePlan(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
-  nonWorkingDates: readonly string[] = [],
-  workingWeekdays: readonly number[] = [1, 2, 3, 4, 5],
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
+  nonWorkingDates: ReadonlyArray<string> = [],
+  workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
 ): TaskGanttResourcePlan {
   normalizeTaskGanttNonWorkingDates(nonWorkingDates)
   normalizeTaskGanttWorkingWeekdays(workingWeekdays)
@@ -43,7 +43,7 @@ export function createTaskGanttResourcePlan(
   const durations = new Map(graph.nodes.map(node => [node.taskId, node.durationDays]))
   const endByTask = new Map<string, number>()
   const availableByPerson = new Map<string, number>()
-  const rows: TaskGanttResourceRow[] = []
+  const rows: Array<TaskGanttResourceRow> = []
   for (const taskId of order) {
     const task = byId.get(taskId)!
     const predecessors = graph.edges.filter(edge => edge.targetTaskId === taskId)
@@ -62,7 +62,7 @@ export function createTaskGanttResourcePlan(
   }
   return {
     rows,
-    waitingTaskIds: rows.filter(row => row.resourceWaitDays > 0).map(row => row.taskId),
+    waitingTaskIds: rows.flatMap(row => row.resourceWaitDays > 0 ? [row.taskId] : []),
     durationDays: rows.reduce((latest, row) => Math.max(latest, row.earliestFinish), 0),
   }
 }
@@ -76,12 +76,12 @@ export interface TaskGanttResourceDateRow {
 
 /** Non-persistent forecast: convert logical resource slots to working-date labels. */
 export function createTaskGanttResourceDateProjection(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
   anchor: string,
-  nonWorkingDates: readonly string[] = [],
-  workingWeekdays: readonly number[] = [1, 2, 3, 4, 5],
-): { rows: TaskGanttResourceDateRow[]; completionDate: string | null; calendarWindow: { startDate: string; finishDate: string; calendarDays: number } | null } {
+  nonWorkingDates: ReadonlyArray<string> = [],
+  workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
+): { rows: Array<TaskGanttResourceDateRow>; completionDate: string | null; calendarWindow: { startDate: string; finishDate: string; calendarDays: number } | null } {
   const firstWorkingDate = shiftTaskGanttWorkingDate(anchor, 0, nonWorkingDates, workingWeekdays)
   // Preserve Task working-day effort; excluded calendar dates shift the forecast rather than erase effort.
   const plan = createTaskGanttResourcePlan(tasks, relationships, [], workingWeekdays)

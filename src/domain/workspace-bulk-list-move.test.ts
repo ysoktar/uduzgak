@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { createProject } from './project'
 import { createTask } from './task'
 import { createTaskList } from './task-list'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 describe('Workspace bulk Task List movement', () => {
   it('assigns only compatible Lists atomically and allows explicit cross-Project List clearing', () => {

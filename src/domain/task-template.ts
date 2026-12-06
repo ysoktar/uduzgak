@@ -1,4 +1,7 @@
-import { createChecklistItem, type ChecklistItem } from './checklist'
+import { createChecklistItem } from './checklist'
+
+import type { ChecklistItem } from './checklist'
+
 import type { Task, TaskPriority, TaskStatus } from './task'
 
 export interface TaskTemplateChecklistItem {
@@ -14,7 +17,7 @@ export interface TaskTemplateTask {
   description?: string
   estimateMinutes?: number
   parentTaskKey?: string
-  checklist?: TaskTemplateChecklistItem[]
+  checklist?: Array<TaskTemplateChecklistItem>
 }
 
 export interface TaskTemplate {
@@ -22,7 +25,7 @@ export interface TaskTemplate {
   name: string
   createdAt: string
   rootTaskKey: string
-  tasks: TaskTemplateTask[]
+  tasks: Array<TaskTemplateTask>
 }
 
 export interface CreateTaskTemplateInput {
@@ -30,7 +33,7 @@ export interface CreateTaskTemplateInput {
   name: string
   now: string
   rootTask: Task
-  tasks: Task[]
+  tasks: Array<Task>
 }
 
 export interface InstantiateTaskTemplateInput {
@@ -42,7 +45,7 @@ export interface InstantiateTaskTemplateInput {
 
 export interface TaskTemplateInstance {
   rootTask: Task
-  tasks: Task[]
+  tasks: Array<Task>
 }
 
 export function createTaskTemplate(input: CreateTaskTemplateInput): TaskTemplate {

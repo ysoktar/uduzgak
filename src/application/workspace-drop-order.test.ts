@@ -25,6 +25,6 @@ it('reorders Task siblings using one persisted Workspace command', () => {
     moveTaskBefore?: (sourceId: string, targetId: string) => void
   }).moveTaskBefore
   expect(typeof rearrange).toBe('function')
-  rearrange!(a.id, c.id)
+  rearrange(a.id, c.id)
   expect(store.getState().tasks.map((task) => task.id)).toEqual([b.id, a.id, c.id])
 })

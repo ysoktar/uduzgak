@@ -7,18 +7,8 @@ export interface TaskSummary {
   done: number
 }
 
-export function summarizeTasks(tasks: Task[]): TaskSummary {
-  return tasks.reduce<TaskSummary>(
-    (summary, task) => ({
-      ...summary,
-      total: summary.total + 1,
-      [task.status]: summary[task.status] + 1,
-    }),
-    {
-      total: 0,
-      todo: 0,
-      doing: 0,
-      done: 0,
-    },
-  )
+export function summarizeTasks(tasks: Array<Task>): TaskSummary {
+  const summary: TaskSummary = { total: tasks.length, todo: 0, doing: 0, done: 0 }
+  for (const task of tasks) {summary[task.status]++}
+  return summary
 }

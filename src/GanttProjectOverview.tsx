@@ -15,8 +15,8 @@ import { createTaskGanttOverviewSelection } from './domain/task-gantt-overview-s
 
 export function GanttProjectOverview({ projectName, tasks, relationships, gantt, onChangeTaskMilestone, onCaptureTaskGanttBaseline }: {
   projectName: string
-  tasks: Task[]
-  relationships: TaskRelationship[]
+  tasks: Array<Task>
+  relationships: Array<TaskRelationship>
   gantt: GanttInteraction
   onChangeTaskMilestone?: (taskId: string, isMilestone: boolean) => void
   onCaptureTaskGanttBaseline?: (taskId: string) => void
@@ -66,8 +66,8 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
   const { items: ganttOverviewItems, edges: ganttOverviewEdges } = createTaskGanttOverviewSelection(
     ganttItems,
     ganttDependencyEdges,
-    new Set([...ganttCriticalRows.values()].filter(row => row.isCritical).map(row => row.taskId)),
-    new Set([...ganttWorkingRows.values()].filter(row => row.isCritical).map(row => row.taskId)),
+    new Set([...ganttCriticalRows.values()].flatMap(row => row.isCritical ? [row.taskId] : [])),
+    new Set([...ganttWorkingRows.values()].flatMap(row => row.isCritical ? [row.taskId] : [])),
     ganttOverviewCriticalOnly,
     ganttOverviewWorkingCriticalOnly,
   )

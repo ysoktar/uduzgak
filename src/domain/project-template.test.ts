@@ -30,14 +30,14 @@ type CreateProjectTemplateFn = (input: {
   name: string
   now: string
   project: Project
-  lists: TaskList[]
-  tasks: Task[]
+  lists: Array<TaskList>
+  tasks: Array<Task>
 }) => ProjectTemplateShape
 
 type InstantiateProjectTemplateFn = (
   template: ProjectTemplateShape,
   input: { now: string; nextId(): string },
-) => { project: Project; lists: TaskList[]; tasks: Task[] }
+) => { project: Project; lists: Array<TaskList>; tasks: Array<Task> }
 
 describe('project template lifecycle', () => {
   it('snapshots reusable project structure and instantiates it with fresh identities', () => {
@@ -48,7 +48,7 @@ describe('project template lifecycle', () => {
       areaId: 'area-1',
       createdAt: '2026-09-04T20:40:00.000Z',
     }
-    const lists: TaskList[] = [
+    const lists: Array<TaskList> = [
       {
         id: 'list-experiments',
         projectId: project.id,
@@ -62,7 +62,7 @@ describe('project template lifecycle', () => {
         createdAt: '2026-09-04T20:42:00.000Z',
       },
     ]
-    const tasks: Task[] = [
+    const tasks: Array<Task> = [
       {
         id: 'task-root',
         projectId: project.id,

@@ -46,8 +46,8 @@ describe('Date custom field domain', () => {
     const normalize = normalizeDateValue()
     expect(normalize).toBeTypeOf('function')
 
-    expect(normalize!(' 2028-02-29 ')).toBe('2028-02-29')
-    expect(normalize!('2026-09-13')).toBe('2026-09-13')
+    expect(normalize(' 2028-02-29 ')).toBe('2028-02-29')
+    expect(normalize('2026-09-13')).toBe('2026-09-13')
   })
 
   it('rejects malformed and impossible calendar dates', () => {
@@ -62,7 +62,7 @@ describe('Date custom field domain', () => {
       'not-a-date',
       20_260_913,
     ]) {
-      expect(() => normalize!(value)).toThrow(
+      expect(() => normalize(value)).toThrow(
         'Date custom field value must use YYYY-MM-DD',
       )
     }

@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { createGoal, validateGoal } from './goal'
 import { createProject } from './project'
 import { createTask } from './task'
-import { emptyWorkspace, workspaceReducer, type WorkspaceState } from './workspace'
+import { emptyWorkspace, workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 function initialWorkspace(): WorkspaceState {
   const project = createProject({ id: 'project-1', name: 'Launch', now: '2026-09-28T12:00:00.000Z' })

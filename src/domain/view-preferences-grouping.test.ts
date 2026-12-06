@@ -17,7 +17,7 @@ describe('view preference task grouping', () => {
 
     const next = viewPreferenceDomain.updateViewPreferences(current, {
       group: 'priority',
-    } as Partial<ViewPreferences>)
+    })
 
     expect(getTaskGroup(next)).toBe('priority')
     expect(current).toEqual(viewPreferenceDomain.createDefaultViewPreferences())

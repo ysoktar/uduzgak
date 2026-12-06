@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { WorkspaceState } from '../domain/workspace'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -90,7 +88,7 @@ describe('Date custom field workspace storage', () => {
       ...base,
       customFields: [
         {
-          ...base.customFields![0]!,
+          ...base.customFields![0],
           options: [{ id: 'option-invalid', name: 'Invalid' }],
         },
       ],
@@ -111,7 +109,7 @@ describe('Date custom field workspace storage', () => {
     ]) {
       const workspace = validWorkspace()
       workspace.tasks[0] = {
-        ...workspace.tasks[0]!,
+        ...workspace.tasks[0],
         customFieldValues: {
           'field-review-date': value,
         },

@@ -31,7 +31,7 @@ export interface VersionedDocumentMigrationResult {
   fromVersion: number
   toVersion: number
   migrated: boolean
-  appliedVersions: number[]
+  appliedVersions: Array<number>
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -71,7 +71,7 @@ export function migrateVersionedDocument(
 
   const fromVersion = value.version
   let document = value as VersionedDocument
-  const appliedVersions: number[] = []
+  const appliedVersions: Array<number> = []
 
   while (document.version < currentVersion) {
     const sourceVersion = document.version

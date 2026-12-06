@@ -3,19 +3,19 @@ import type { Task } from './domain/task'
 import type { ShareableTaskField } from './sync/stage-task-fields'
 
 export interface ManualTaskSharePanelProps {
-  tasks: readonly Task[]
-  onStage: (task: Task, fields: readonly ShareableTaskField[]) => Promise<readonly string[]>
+  tasks: ReadonlyArray<Task>
+  onStage: (task: Task, fields: ReadonlyArray<ShareableTaskField>) => Promise<ReadonlyArray<string>>
 }
 
 /** Explicit local-only staging. No automatic upload, credential storage or Workspace edits. */
 export function ManualTaskSharePanel({ tasks, onStage }: ManualTaskSharePanelProps) {
   const [taskId, setTaskId] = useState('')
-  const [selected, setSelected] = useState<ShareableTaskField[]>(['title'])
+  const [selected, setSelected] = useState<Array<ShareableTaskField>>(['title'])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const [count, setCount] = useState<number | null>(null)
   const task = tasks.find(item => item.id === taskId && item.archivedAt === undefined)
-  const fields: readonly ShareableTaskField[] = ['title', 'status', 'priority']
+  const fields: ReadonlyArray<ShareableTaskField> = ['title', 'status', 'priority']
   const canStage = !!task && selected.length > 0 && !busy
   function toggle(field: ShareableTaskField, checked: boolean) {
     setSelected(current => checked ? [...current, field] : current.filter(item => item !== field))

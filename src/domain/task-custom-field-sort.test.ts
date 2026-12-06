@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  addCustomFieldOption,
-  createCustomField,
-  type CustomFieldDefinition,
-} from './custom-field'
+import { addCustomFieldOption, createCustomField } from './custom-field'
+
+import type { CustomFieldDefinition } from './custom-field'
+
 import { createTask } from './task'
 import * as taskSortDomain from './task-sort'
 

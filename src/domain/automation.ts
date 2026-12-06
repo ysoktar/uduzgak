@@ -36,14 +36,14 @@ export type AutomationAction =
 
 export interface Automation extends AutomationIdentity {
   trigger: AutomationTrigger
-  conditions: AutomationCondition[]
-  actions: AutomationAction[]
+  conditions: Array<AutomationCondition>
+  actions: Array<AutomationAction>
 }
 
 export interface CreateAutomationInput extends CreateAutomationIdentityInput {
   trigger: AutomationTrigger
-  conditions?: AutomationCondition[]
-  actions?: AutomationAction[]
+  conditions?: Array<AutomationCondition>
+  actions?: Array<AutomationAction>
 }
 
 function normalizeReference(value: unknown, message: string): string {
@@ -259,7 +259,7 @@ export function setAutomationTrigger(
 
 export function setAutomationConditions(
   automation: Automation,
-  conditions: AutomationCondition[],
+  conditions: Array<AutomationCondition>,
 ): Automation {
   validateAutomation(automation)
 
@@ -275,7 +275,7 @@ export function setAutomationConditions(
 
 export function setAutomationActions(
   automation: Automation,
-  actions: AutomationAction[],
+  actions: Array<AutomationAction>,
 ): Automation {
   validateAutomation(automation)
 

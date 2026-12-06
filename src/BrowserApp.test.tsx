@@ -13,11 +13,10 @@ import { createTaskList } from './domain/task-list'
 import { createTag } from './domain/tag'
 import { createDefaultViewPreferences } from './domain/view-preferences'
 import { emptyWorkspace } from './domain/workspace'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
+
 import {
   loadViewPreferences,
   saveViewPreferences,

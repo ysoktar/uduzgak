@@ -7,11 +7,9 @@ import { describe, expect, it } from 'vitest'
 import { BrowserApp } from './BrowserApp'
 import { createProject } from './domain/project'
 import { createTask } from './domain/task'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()

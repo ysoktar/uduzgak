@@ -1,7 +1,9 @@
 import type { ChangeOutboxBackend } from '../persistence/durable-change-outbox'
 import type { createEncryptedInbox } from '../persistence/encrypted-inbox'
 import { openRoomChange } from '../persistence/room-change-envelope'
-import { mergeRegisterChanges, materializeRegisters, parseRegisterChange, type RegisterChange } from './convergent-registers'
+import { mergeRegisterChanges, materializeRegisters, parseRegisterChange } from './convergent-registers'
+
+import type { RegisterChange } from './convergent-registers'
 
 type Inbox = ReturnType<typeof createEncryptedInbox>
 type Packet = { id: string; ciphertext: Uint8Array }
@@ -42,7 +44,7 @@ export async function refreshRoomRegisterCache<T>(
   async function refresh() {
     const keys = await backend.keys()
     const cached = new Map<string, Packet>()
-    const cachedChanges: RegisterChange[] = []
+    const cachedChanges: Array<RegisterChange> = []
     for (const key of keys.filter(key => key.startsWith(prefix))) {
       const packet = storedPacket(key.slice(prefix.length), await backend.get(key))
       cachedChanges.push(await decode(room, secret, packet))
@@ -52,7 +54,7 @@ export async function refreshRoomRegisterCache<T>(
     // A known Room must authenticate before starting another transfer.
     const transferred = await transfer()
     const pending = await inbox.pending(room)
-    const incoming: RegisterChange[] = []
+    const incoming: Array<RegisterChange> = []
     for (const packet of pending) {
       const saved = cached.get(packet.id)
       if (saved && !samePacket(saved, packet)) {throw new Error('Change ID conflict')}

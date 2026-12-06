@@ -6,13 +6,10 @@ import { describe, expect, it } from 'vitest'
 
 import { createWorkspaceCommands } from './application/workspace-commands'
 import { createWorkspaceStore } from './application/workspace-store'
-import {
-  createDefaultViewPreferences,
-  getTaskFilterSets,
-  saveTaskFilterSet,
-  updateViewPreferences,
-  type ViewPreferences,
-} from './domain/view-preferences'
+import { createDefaultViewPreferences, getTaskFilterSets, saveTaskFilterSet, updateViewPreferences } from './domain/view-preferences'
+
+import type { ViewPreferences } from './domain/view-preferences'
+
 import type { KeyValueStore } from './persistence/workspace-storage'
 import { WorkspaceRoot } from './WorkspaceRoot'
 

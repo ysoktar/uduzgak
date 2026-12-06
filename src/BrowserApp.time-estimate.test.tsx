@@ -12,11 +12,9 @@ import {
   setTaskRecurrence,
   setTaskTimeEstimate,
 } from './domain/task'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -119,7 +117,7 @@ describe('BrowserApp Task time estimates', () => {
     )
     const estimates = screen.getAllByLabelText(
       'Time estimate (minutes) for Recurring estimate',
-    ) as HTMLInputElement[]
+    ) as Array<HTMLInputElement>
     expect(estimates.map((input) => input.value)).toEqual(['30', '30'])
   })
 

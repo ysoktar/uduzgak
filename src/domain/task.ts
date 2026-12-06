@@ -38,15 +38,15 @@ export interface Task {
   ganttBaseline?: { startDate: string; dueDate: string; capturedAt: string }
   recurrence?: TaskRecurrenceRule
   estimateMinutes?: number
-  timeEntries?: TaskTimeEntry[]
+  timeEntries?: Array<TaskTimeEntry>
   timerStartedAt?: string
-  attachments?: TaskAttachment[]
+  attachments?: Array<TaskAttachment>
   description?: string
   listId?: string
   parentTaskId?: string
-  checklist?: ChecklistItem[]
-  tagIds?: string[]
-  assigneeIds?: string[]
+  checklist?: Array<ChecklistItem>
+  tagIds?: Array<string>
+  assigneeIds?: Array<string>
   customFieldValues?: Record<string, CustomFieldValue>
 }
 

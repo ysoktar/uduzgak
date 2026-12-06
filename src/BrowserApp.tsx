@@ -1,34 +1,36 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 
-import {
-  createWorkspaceCommands,
-  type WorkspaceRuntime,
-} from './application/workspace-commands'
+import { createWorkspaceCommands } from './application/workspace-commands'
+
+import type { WorkspaceRuntime } from './application/workspace-commands'
+
 import { createWorkspaceStore } from './application/workspace-store'
-import {
-  createDefaultViewPreferences,
-  updateViewPreferences,
-  type ViewPreferences,
-} from './domain/view-preferences'
+import { createDefaultViewPreferences, updateViewPreferences } from './domain/view-preferences'
+
+import type { ViewPreferences } from './domain/view-preferences'
+
 import {
   loadViewPreferences,
   saveViewPreferences,
 } from './persistence/view-preferences-storage'
-import { saveWorkspace, type KeyValueStore } from './persistence/workspace-storage'
+import { saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
+
 import {
   createWorkspaceBackupDocument,
   createWorkspaceBackupFilename,
   importWorkspaceBackup,
   serializeWorkspaceBackup,
 } from './persistence/workspace-backup'
-import {
-  downloadBackupText,
-  type BackupDownloadHandler,
-} from './browser/backup-download'
-import {
-  readBackupFileText,
-  type BackupFileReader,
-} from './browser/backup-file'
+import { downloadBackupText } from './browser/backup-download'
+
+import type { BackupDownloadHandler } from './browser/backup-download'
+
+import { readBackupFileText } from './browser/backup-file'
+
+import type { BackupFileReader } from './browser/backup-file'
+
 import { emptyWorkspace } from './domain/workspace'
 import { WorkspaceRoot } from './WorkspaceRoot'
 import { WorkspaceDataToolbar } from './WorkspaceDataToolbar'
@@ -40,13 +42,19 @@ import { createDurableChangeOutbox } from './persistence/durable-change-outbox'
 import { inspectEncryptedRoomOutbox } from './sync/inspect-encrypted-room-outbox'
 import { createEncryptedInbox } from './persistence/encrypted-inbox'
 import { ManualRoomTaskStaging } from './ManualRoomTaskStaging'
-import { ManualEncryptedUploadPanel, type ManualEncryptedUploadSettings } from './ManualEncryptedUploadPanel'
+import { ManualEncryptedUploadPanel } from './ManualEncryptedUploadPanel'
+
+import type { ManualEncryptedUploadSettings } from './ManualEncryptedUploadPanel'
+
 import { flushEncryptedOutbox } from './persistence/flush-encrypted-outbox'
 import { createIndexedDbRoomClockReservation } from './persistence/indexeddb-room-clock'
 import { stageSelectedTaskFields } from './sync/stage-selected-task-fields'
 import type { Task } from './domain/task'
 import type { ShareableTaskField } from './sync/stage-task-fields'
-import { createOptionalRoomTransport, type OptionalRoomTransport } from './persistence/optional-room-transport'
+import { createOptionalRoomTransport } from './persistence/optional-room-transport'
+
+import type { OptionalRoomTransport } from './persistence/optional-room-transport'
+
 import { previewRemoteRoom } from './sync/manual-room-preview'
 
 export interface BrowserAppProps {
@@ -59,8 +67,8 @@ export interface BrowserAppProps {
   stageEncryptedTask?: (
     settings: { room: string; secret: string },
     task: Task,
-    fields: readonly ShareableTaskField[],
-  ) => Promise<readonly string[]>
+    fields: ReadonlyArray<ShareableTaskField>,
+  ) => Promise<ReadonlyArray<string>>
 }
 
 const subscribeEmpty = () => () => undefined

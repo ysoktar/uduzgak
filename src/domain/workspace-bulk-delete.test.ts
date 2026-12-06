@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { createProject } from './project'
 import { createSubtask, createTask } from './task'
 import { createTaskRelationship } from './task-relationship'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 describe('Workspace bulk Task delete', () => {
   it('deletes selected roots with their subtrees and cleans relationships atomically', () => {

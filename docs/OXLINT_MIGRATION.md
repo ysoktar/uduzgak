@@ -10,10 +10,10 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `no-useless-assignment` | 1 | Enabled |
 | `prefer-object-has-own` | 1 | Enabled |
 | `preserve-caught-error` | 1 | Enabled |
-| `import/consistent-type-specifier-style` | 250 | Temporary exception |
+| `import/consistent-type-specifier-style` | 250 | Enabled |
 | `import/no-namespace` | 50 | Temporary exception |
-| `oxc/no-accumulating-spread` | 7 | Temporary exception |
-| `quality/no-array-filter-map` | 8 | Temporary exception |
+| `oxc/no-accumulating-spread` | 7 | Enabled |
+| `quality/no-array-filter-map` | 8 | Enabled |
 | `quality/no-chained-type-assertions` | 37 | Temporary exception |
 | `quality/no-conditional-empty-object-spread` | 15 | Temporary exception |
 | `quality/no-known-value-widening` | 11 | Temporary exception |
@@ -21,7 +21,7 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `quality/no-unknown-returns` | 8 | Temporary exception |
 | `quality/no-unsafe-dictionary-type` | 11 | Temporary exception |
 | `react-hooks/exhaustive-deps` | 1 | Enabled |
-| `typescript/array-type` | 385 | Temporary exception |
+| `typescript/array-type` | 385 | Enabled |
 | `typescript/no-misused-promises` | 3 | Temporary exception |
 | `typescript/no-non-null-assertion` | 39 | Temporary exception |
 | `typescript/no-unnecessary-type-assertion` | 256 | Temporary exception |
@@ -37,4 +37,4 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `unicorn/prefer-string-replace-all` | 1 | Enabled |
 | `unicorn/prefer-structured-clone` | 1 | Enabled |
 
-15 of the 32 originally failing rules are enabled. The other 17 are temporary exceptions, not evidence of compliance. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.
+19 of the 32 originally failing rules are enabled. The other 13 are temporary exceptions, not evidence of compliance. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.

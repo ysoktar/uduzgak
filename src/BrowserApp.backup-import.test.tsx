@@ -15,11 +15,10 @@ import {
   createWorkspaceBackupDocument,
   serializeWorkspaceBackup,
 } from './persistence/workspace-backup'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
+
 import { BrowserApp } from './BrowserApp'
 
 class MemoryStore implements KeyValueStore {

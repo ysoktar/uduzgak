@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { createTaskTemplate, instantiateTaskTemplate } from './task'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 const sourceTask = {
   id: 'task-source',

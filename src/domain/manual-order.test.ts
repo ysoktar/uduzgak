@@ -11,11 +11,11 @@ function moveItemWithinGroup() {
   return (
     manualOrderDomain as typeof manualOrderDomain & {
       moveItemWithinGroup?: (
-        items: Item[],
+        items: Array<Item>,
         itemId: string,
         direction: 'up' | 'down',
         isPeer: (candidate: Item, target: Item) => boolean,
-      ) => Item[]
+      ) => Array<Item>
     }
   ).moveItemWithinGroup
 }

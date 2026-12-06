@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+
+import type { FormEvent } from 'react'
 
 import type { KnowledgeDocument, KnowledgeDocumentKind } from './domain/knowledge-document'
 import type { WorkspaceState } from './domain/workspace'
@@ -54,7 +56,7 @@ function KnowledgeEditor({ document, state, onRename, onContentChange, onKindCha
   )
 }
 
-function KnowledgeSection({ title, documents, state, props }: { title: string; documents: KnowledgeDocument[]; state: WorkspaceState; props: KnowledgePanelProps }) {
+function KnowledgeSection({ title, documents, state, props }: { title: string; documents: Array<KnowledgeDocument>; state: WorkspaceState; props: KnowledgePanelProps }) {
   return (
     <section aria-label={title}>
       <h3>{title}</h3>

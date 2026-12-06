@@ -30,7 +30,7 @@ function evaluator() {
       evaluateCustomFieldFormula?: (
         fieldId: string,
         task: Task,
-        fields: Field[],
+        fields: Array<Field>,
       ) => number | null
     }
   ).evaluateCustomFieldFormula
@@ -88,7 +88,7 @@ describe('Formula custom field evaluation', () => {
       }
 
       expect(
-        evaluate!(formula.id, task({
+        evaluate(formula.id, task({
           [numberLeft.id]: 7,
           [numberRight.id]: 3,
         }), [numberLeft, numberRight, formula]),
@@ -124,7 +124,7 @@ describe('Formula custom field evaluation', () => {
     }
 
     expect(
-      evaluate!(total.id, task({
+      evaluate(total.id, task({
         [numberLeft.id]: 4,
         [numberRight.id]: 2,
       }), [numberLeft, numberRight, subtotal, total]),
@@ -175,27 +175,27 @@ describe('Formula custom field evaluation', () => {
       },
     }
 
-    expect(evaluate!(unconfigured.id, task(), [unconfigured])).toBeNull()
+    expect(evaluate(unconfigured.id, task(), [unconfigured])).toBeNull()
     expect(
-      evaluate!(divide.id, task({
+      evaluate(divide.id, task({
         [numberLeft.id]: 4,
         [numberRight.id]: 0,
       }), [numberLeft, numberRight, divide]),
     ).toBeNull()
     expect(
-      evaluate!(overflow.id, task({
+      evaluate(overflow.id, task({
         [numberLeft.id]: Number.MAX_VALUE,
         [numberRight.id]: 2,
       }), [numberLeft, numberRight, overflow]),
     ).toBeNull()
     expect(
-      evaluate!(missingField.id, task({ [numberRight.id]: 2 }), [
+      evaluate(missingField.id, task({ [numberRight.id]: 2 }), [
         numberRight,
         missingField,
       ]),
     ).toBeNull()
     expect(
-      evaluate!(divide.id, task({ [numberLeft.id]: 4 }), [
+      evaluate(divide.id, task({ [numberLeft.id]: 4 }), [
         numberLeft,
         numberRight,
         divide,
@@ -231,7 +231,7 @@ describe('Formula custom field evaluation', () => {
     }
 
     expect(
-      evaluate!(first.id, task({ [numberRight.id]: 1 }), [
+      evaluate(first.id, task({ [numberRight.id]: 1 }), [
         numberRight,
         first,
         second,

@@ -1,4 +1,7 @@
-import { validateAutomation, type Automation, type AutomationCondition } from './automation'
+import { validateAutomation } from './automation'
+
+import type { Automation, AutomationCondition } from './automation'
+
 import type { WorkspaceState } from './workspace'
 
 type WorkspaceTask = WorkspaceState['tasks'][number]

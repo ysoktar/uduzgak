@@ -78,12 +78,12 @@ describe('Formula custom field definitions', () => {
       createdAt: '2026-09-13T09:00:00.000Z',
     }
 
-    const configured = configure!(field, {
+    const configured = configure(field, {
       leftFieldId: ' field-left ',
       operator: '+',
       rightFieldId: ' field-right ',
     })
-    const cleared = clear!(configured)
+    const cleared = clear(configured)
 
     expect(configured.formula).toEqual({
       leftFieldId: 'field-left',
@@ -114,26 +114,26 @@ describe('Formula custom field definitions', () => {
     }
 
     expect(() =>
-      configure!(formula, {
+      configure(formula, {
         leftFieldId: '   ',
         operator: '+',
         rightFieldId: 'field-right',
       }),
     ).toThrow('Formula operand field is required')
     expect(() =>
-      configure!(formula, {
+      configure(formula, {
         leftFieldId: 'field-left',
         operator: '%' as FormulaOperator,
         rightFieldId: 'field-right',
       }),
     ).toThrow('Formula operator is invalid')
     expect(() =>
-      configure!(numberField, {
+      configure(numberField, {
         leftFieldId: 'field-left',
         operator: '+',
         rightFieldId: 'field-right',
       }),
     ).toThrow('Custom field must be Formula')
-    expect(() => clear!(numberField)).toThrow('Custom field must be Formula')
+    expect(() => clear(numberField)).toThrow('Custom field must be Formula')
   })
 })

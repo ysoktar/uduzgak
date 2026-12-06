@@ -1,4 +1,7 @@
-import { createNextRecurringTaskOccurrence, type TaskStatus } from '../domain/task'
+import { createNextRecurringTaskOccurrence } from '../domain/task'
+
+import type { TaskStatus } from '../domain/task'
+
 import type { WorkspaceRuntime } from './workspace-command-contract'
 import type { WorkspaceStore } from './workspace-store'
 import type { TrackedWorkspaceEdit } from './tracked-workspace-edit'

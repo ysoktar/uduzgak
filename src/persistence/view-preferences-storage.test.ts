@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  createDefaultViewPreferences,
-  getTaskViewMode,
-  type ViewPreferences,
-} from '../domain/view-preferences'
+import { createDefaultViewPreferences, getTaskViewMode } from '../domain/view-preferences'
+
+import type { ViewPreferences } from '../domain/view-preferences'
+
 import type { KeyValueStore } from './workspace-storage'
 import {
   loadViewPreferences,

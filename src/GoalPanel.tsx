@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+
+import type { FormEvent } from 'react'
 
 import type { Goal, GoalTargetType } from './domain/goal'
 import { summarizeGoalProgress } from './domain/goal-progress'

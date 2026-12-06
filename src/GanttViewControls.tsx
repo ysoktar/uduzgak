@@ -6,7 +6,7 @@ export interface GanttViewControlsProps {
   sundayThursday: boolean
   workingCriticalOnly: boolean
   nonWorkingDateDraft: string
-  nonWorkingDates: readonly string[]
+  nonWorkingDates: ReadonlyArray<string>
   onToggleCritical: () => void
   onToggleLogicalOffsets: () => void
   onToggleWorkingDays: () => void

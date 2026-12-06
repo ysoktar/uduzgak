@@ -18,10 +18,10 @@ interface GanttInteractionOptions {
   updatePreferences: (patch: Partial<ViewPreferences>) => void
   onError: (error: string | null) => void
   onChangeSchedule?: (taskId: string, startDate: string, dueDate: string) => void | boolean
-  visibleProjects: Project[]
-  visibleTasks: Task[]
-  relationships: TaskRelationship[]
-  onSelect: (ids: string[]) => void
+  visibleProjects: Array<Project>
+  visibleTasks: Array<Task>
+  relationships: Array<TaskRelationship>
+  onSelect: (ids: Array<string>) => void
 }
 
 export function useGanttInteraction({

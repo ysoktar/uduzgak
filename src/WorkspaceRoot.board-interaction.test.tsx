@@ -57,13 +57,13 @@ it('moves through all quick status transitions, announces and focuses each, and 
     ['Move Alpha notes to Doing', 'doing', 'Doing'],
     ['Move Alpha notes to To do', 'todo', 'To do'],
   ]) {
-    const button = action(name!)
+    const button = action(name)
     expect(within(screen.getByRole('group', { name: 'Board status actions for Alpha notes' })).getAllByRole('button')).toHaveLength(2)
     fireEvent.click(button, { detail: 0 })
     expect(status()).toBe(next)
     expect(feedback().textContent).toContain('Moved Alpha notes to ' + label)
     expect(document.activeElement).toBe(selector())
-    expect(column(label!).textContent).toContain('1 task')
+    expect(column(label).textContent).toContain('1 task')
   }
   expect(undo()?.getAttribute('title')).toContain('Alpha notes to Doing')
   fireEvent.click(undo()!, { detail: 0 })

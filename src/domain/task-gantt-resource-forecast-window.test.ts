@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest'
-import { createTask, type Task } from './task'
+import { createTask } from './task'
+
+import type { Task } from './task'
+
 import { createTaskGanttResourceDateProjection } from './task-gantt-resource-plan'
 
 function task(id: string, person: string, milestone = false): Task {

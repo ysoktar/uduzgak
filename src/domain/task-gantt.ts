@@ -1,4 +1,7 @@
-import { setTaskDueDate, setTaskStartDate, type Task } from './task'
+import { setTaskDueDate, setTaskStartDate } from './task'
+
+import type { Task } from './task'
+
 import type { TaskRelationship } from './task-relationship'
 
 export interface TaskGanttItem {
@@ -8,7 +11,7 @@ export interface TaskGanttItem {
   isScheduled: boolean
 }
 
-export function createTaskGanttItems(tasks: Task[]): TaskGanttItem[] {
+export function createTaskGanttItems(tasks: Array<Task>): Array<TaskGanttItem> {
   return tasks.map((task) => ({
     task,
     startDate: task.startDate ?? null,
@@ -38,11 +41,11 @@ export interface TaskGanttDependencyEdge {
 }
 
 export function createTaskGanttDependencyEdges(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
-): TaskGanttDependencyEdge[] {
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
+): Array<TaskGanttDependencyEdge> {
   const taskById = new Map(tasks.map((task) => [task.id, task]))
-  const edges: TaskGanttDependencyEdge[] = []
+  const edges: Array<TaskGanttDependencyEdge> = []
 
   for (const relationship of relationships) {
     if (relationship.type !== 'blocks') {
@@ -111,16 +114,16 @@ export interface TaskGanttCriticalNode {
 }
 
 export interface TaskGanttCriticalGraph {
-  nodes: TaskGanttCriticalNode[]
+  nodes: Array<TaskGanttCriticalNode>
   edges: Array<{ sourceTaskId: string; targetTaskId: string }>
 }
 
 /** Projected graph includes only scheduled input Tasks and their `blocks` edges. */
 export function createTaskGanttCriticalGraph(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
 ): TaskGanttCriticalGraph {
-  const nodes: TaskGanttCriticalNode[] = []
+  const nodes: Array<TaskGanttCriticalNode> = []
   const ids = new Set<string>()
   for (const task of tasks) {
     if (ids.has(task.id)) {throw new Error('Duplicate Gantt Task ID')}
@@ -147,16 +150,16 @@ export function createTaskGanttCriticalGraph(
 
 /** Stable Kahn order: equal-priority roots retain input Task order. */
 export function createTaskGanttCriticalOrder(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
-): string[] {
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
+): Array<string> {
   const graph = createTaskGanttCriticalGraph(tasks, relationships)
   const indegree = new Map(graph.nodes.map((node) => [node.taskId, 0]))
   for (const edge of graph.edges) {
     indegree.set(edge.targetTaskId, indegree.get(edge.targetTaskId)! + 1)
   }
   const processed = new Set<string>()
-  const ordered: string[] = []
+  const ordered: Array<string> = []
   while (ordered.length < graph.nodes.length) {
     const next = graph.nodes.find((node) => !processed.has(node.taskId) && indegree.get(node.taskId) === 0)
     if (!next) {throw new Error('Gantt dependency cycle')}
@@ -179,9 +182,9 @@ export interface TaskGanttEarliestOffset {
 
 /** Offsets measure logical finish-to-start dependencies, not wall-clock dates. */
 export function createTaskGanttEarliestOffsets(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
-): TaskGanttEarliestOffset[] {
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
+): Array<TaskGanttEarliestOffset> {
   const graph = createTaskGanttCriticalGraph(tasks, relationships)
   const order = createTaskGanttCriticalOrder(tasks, relationships)
   const nodeById = new Map(graph.nodes.map((node) => [node.taskId, node]))
@@ -212,14 +215,14 @@ export interface TaskGanttCriticalPathRow extends TaskGanttEarliestOffset {
 
 export interface TaskGanttCriticalPath {
   durationDays: number
-  rows: TaskGanttCriticalPathRow[]
-  criticalTaskIds: string[]
+  rows: Array<TaskGanttCriticalPathRow>
+  criticalTaskIds: Array<string>
 }
 
 /** Pure dependency-duration analysis; deliberately ignores resource limits and calendar gaps. */
 export function createTaskGanttCriticalPath(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
 ): TaskGanttCriticalPath {
   const graph = createTaskGanttCriticalGraph(tasks, relationships)
   const earliest = createTaskGanttEarliestOffsets(tasks, relationships)
@@ -249,7 +252,7 @@ export function createTaskGanttCriticalPath(
       isMilestone: node.isMilestone,
     }
   })
-  return { durationDays, rows, criticalTaskIds: rows.filter((row) => row.isCritical).map((row) => row.taskId) }
+  return { durationDays, rows, criticalTaskIds: rows.flatMap(row => row.isCritical ? [row.taskId] : []) }
 }
 
 export interface TaskGanttScheduleConflict {
@@ -262,15 +265,14 @@ export interface TaskGanttScheduleConflict {
 /** A Finish-to-Start link requires the successor to begin after an ordinary Task finishes.
  * A zero-day milestone may hand off to its successor on the same calendar date. */
 export function createTaskGanttScheduleConflicts(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
-): TaskGanttScheduleConflict[] {
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
+): Array<TaskGanttScheduleConflict> {
   const scheduled = new Map(
-    tasks.filter((task) => task.startDate !== undefined && task.dueDate !== undefined)
-      .map((task) => [task.id, task] as const),
+    tasks.flatMap(task => task.startDate !== undefined && task.dueDate !== undefined ? [[task.id, task] as const] : []),
   )
   const seen = new Set<string>()
-  const conflicts: TaskGanttScheduleConflict[] = []
+  const conflicts: Array<TaskGanttScheduleConflict> = []
   for (const relationship of relationships) {
     if (relationship.type !== 'blocks') {continue}
     const source = scheduled.get(relationship.sourceTaskId)
@@ -292,8 +294,8 @@ export function createTaskGanttScheduleConflicts(
 /** Inclusive Monday-Friday UTC duration; milestones remain zero-day events. */
 export function countTaskGanttWorkingDays(
   task: Task,
-  nonWorkingDates: readonly string[] = [],
-  workingWeekdays: readonly number[] = [1, 2, 3, 4, 5],
+  nonWorkingDates: ReadonlyArray<string> = [],
+  workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
 ): number | null {
   const exceptions = new Set(normalizeTaskGanttNonWorkingDates(nonWorkingDates))
   const workingDays = new Set(normalizeTaskGanttWorkingWeekdays(workingWeekdays))
@@ -316,10 +318,10 @@ export function countTaskGanttWorkingDays(
 
 /** Scheduled `blocks` graph with logical durations measured in working days. */
 export function createTaskGanttWorkingGraph(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
-  nonWorkingDates: readonly string[] = [],
-  workingWeekdays: readonly number[] = [1, 2, 3, 4, 5],
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
+  nonWorkingDates: ReadonlyArray<string> = [],
+  workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
 ): TaskGanttCriticalGraph {
   const projected = createTaskGanttCriticalGraph(tasks, relationships)
   const byId = new Map(tasks.map((task) => [task.id, task] as const))
@@ -334,10 +336,10 @@ export function createTaskGanttWorkingGraph(
 
 /** Logical critical path using Monday-Friday Task durations, optionally excluding dates. */
 export function createTaskGanttWorkingCriticalPath(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
-  nonWorkingDates: readonly string[] = [],
-  workingWeekdays: readonly number[] = [1, 2, 3, 4, 5],
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
+  nonWorkingDates: ReadonlyArray<string> = [],
+  workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
 ): TaskGanttCriticalPath {
   const graph = createTaskGanttWorkingGraph(tasks, relationships, nonWorkingDates, workingWeekdays)
   const order = createTaskGanttCriticalOrder(tasks, relationships)
@@ -359,7 +361,7 @@ export function createTaskGanttWorkingCriticalPath(
       : Math.min(...successors.map((edge) => latestById.get(edge.targetTaskId)!.start))
     latestById.set(taskId, { start: latestFinish - durations.get(taskId)!, finish: latestFinish })
   }
-  const rows: TaskGanttCriticalPathRow[] = graph.nodes.map((node) => {
+  const rows: Array<TaskGanttCriticalPathRow> = graph.nodes.map((node) => {
     const early = offsets.get(node.taskId)!
     const late = latestById.get(node.taskId)!
     const slackDays = late.start - early.earliestStart
@@ -369,12 +371,12 @@ export function createTaskGanttWorkingCriticalPath(
       isCritical: slackDays === 0, isMilestone: node.isMilestone,
     }
   })
-  return { durationDays, rows, criticalTaskIds: rows.filter((row) => row.isCritical).map((row) => row.taskId) }
+  return { durationDays, rows, criticalTaskIds: rows.flatMap(row => row.isCritical ? [row.taskId] : []) }
 }
 
 
 /** Normalize user-provided non-working dates without modifying their input order. */
-export function normalizeTaskGanttNonWorkingDates(dates: readonly string[]): string[] {
+export function normalizeTaskGanttNonWorkingDates(dates: ReadonlyArray<string>): Array<string> {
   const unique = new Set<string>()
   for (const day of dates) {
     const parsed = Date.parse(`${day}T00:00:00.000Z`)
@@ -389,7 +391,7 @@ export function normalizeTaskGanttNonWorkingDates(dates: readonly string[]): str
 
 
 /** UTC weekday numbers: Sunday=0 through Saturday=6. At least one working day is required. */
-export function normalizeTaskGanttWorkingWeekdays(weekdays: readonly number[]): number[] {
+export function normalizeTaskGanttWorkingWeekdays(weekdays: ReadonlyArray<number>): Array<number> {
   if (weekdays.length === 0 || weekdays.some((day) => !Number.isInteger(day) || day < 0 || day > 6)) {
     throw new Error('Invalid Gantt working weekdays')
   }
@@ -401,8 +403,8 @@ export function normalizeTaskGanttWorkingWeekdays(weekdays: readonly number[]): 
 export function shiftTaskGanttWorkingDate(
   anchor: string,
   workingOffset: number,
-  nonWorkingDates: readonly string[] = [],
-  workingWeekdays: readonly number[] = [1, 2, 3, 4, 5],
+  nonWorkingDates: ReadonlyArray<string> = [],
+  workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
 ): string {
   const instant = Date.parse(`${anchor}T00:00:00.000Z`)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(anchor) || !Number.isFinite(instant) ||
@@ -439,12 +441,12 @@ export interface TaskGanttWorkingDateRow {
 
 /** Derived logical working-day dates, anchored independently from stored schedules. */
 export function createTaskGanttWorkingDateProjection(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
   anchor: string,
-  nonWorkingDates: readonly string[] = [],
-  workingWeekdays: readonly number[] = [1, 2, 3, 4, 5],
-): { rows: TaskGanttWorkingDateRow[] } {
+  nonWorkingDates: ReadonlyArray<string> = [],
+  workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
+): { rows: Array<TaskGanttWorkingDateRow> } {
   const path = createTaskGanttWorkingCriticalPath(tasks, relationships, nonWorkingDates, workingWeekdays)
   const firstWorkingDate = shiftTaskGanttWorkingDate(anchor, 0, nonWorkingDates, workingWeekdays)
   const projectDate = (offset: number) =>

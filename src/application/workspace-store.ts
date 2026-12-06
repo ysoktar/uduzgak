@@ -1,13 +1,10 @@
-import {
-  type WorkspaceAction,
-  type WorkspaceState,
-  workspaceReducer,
-} from '../domain/workspace'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from '../persistence/workspace-storage'
+import { workspaceReducer } from '../domain/workspace'
+
+import type { WorkspaceAction, WorkspaceState } from '../domain/workspace'
+
+import { loadWorkspace, saveWorkspace } from '../persistence/workspace-storage'
+
+import type { KeyValueStore } from '../persistence/workspace-storage'
 
 export interface WorkspaceStore {
   getState(): WorkspaceState

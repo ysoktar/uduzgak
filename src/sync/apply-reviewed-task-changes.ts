@@ -12,9 +12,9 @@ type ReviewedTaskAction = Extract<ActivityTrackableWorkspaceAction,
   { type: 'task/titleChanged' | 'task/statusChanged' | 'task/priorityChanged' }>
 
 export function planReviewedTaskChanges(
-  tasks: readonly Task[],
-  changes: readonly PreviewedTaskChange[],
-): ReviewedTaskAction[] {
+  tasks: ReadonlyArray<Task>,
+  changes: ReadonlyArray<PreviewedTaskChange>,
+): Array<ReviewedTaskAction> {
   const taskById = new Map(tasks.map(task => [task.id, task]))
   const seen = new Set<string>()
   return changes.map(change => {
@@ -48,8 +48,8 @@ export function planReviewedTaskChanges(
 }
 
 export function applyReviewedTaskChanges(
-  tasks: readonly Task[],
-  changes: readonly PreviewedTaskChange[],
+  tasks: ReadonlyArray<Task>,
+  changes: ReadonlyArray<PreviewedTaskChange>,
   commands: ReviewedTaskCommands,
 ): void {
   for (const action of planReviewedTaskChanges(tasks, changes)) {

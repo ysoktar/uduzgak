@@ -1,6 +1,12 @@
 import type { CustomFieldTaskFilter, TaskDueDateFilter } from './task-filter'
-import { createTaskFilterSet, type TaskFilterSet } from './task-filter-set'
-import { createSavedTaskView, type SavedTaskView } from './saved-task-view'
+import { createTaskFilterSet } from './task-filter-set'
+
+import type { TaskFilterSet } from './task-filter-set'
+
+import { createSavedTaskView } from './saved-task-view'
+
+import type { SavedTaskView } from './saved-task-view'
+
 import type { TaskSort } from './task-sort'
 import type { TaskGroup } from './task-group'
 import type { TaskPriority, TaskStatus } from './task'
@@ -30,13 +36,13 @@ export interface ViewPreferences {
   sort: TaskSort
   viewMode?: TaskViewMode
   group?: TaskGroup
-  savedFilterSets?: TaskFilterSet[]
-  savedViews?: SavedTaskView[]
+  savedFilterSets?: Array<TaskFilterSet>
+  savedViews?: Array<SavedTaskView>
   filterSortByView?: TaskViewFilterSortByView
   customFieldFilter?: CustomFieldTaskFilter
   customFieldSortFieldId?: string
   ganttWorkingWeek?: 'mon-fri' | 'sun-thu'
-  ganttNonWorkingDates?: string[]
+  ganttNonWorkingDates?: Array<string>
 }
 
 export function createDefaultViewPreferences(): ViewPreferences {
@@ -202,7 +208,7 @@ export function getTaskViewMode(
 
 export function getTaskFilterSets(
   preferences: ViewPreferences,
-): TaskFilterSet[] {
+): Array<TaskFilterSet> {
   return preferences.savedFilterSets ?? []
 }
 
@@ -286,7 +292,7 @@ export function deleteTaskFilterSet(
 
 export function getSavedTaskViews(
   preferences: ViewPreferences,
-): SavedTaskView[] {
+): Array<SavedTaskView> {
   return preferences.savedViews ?? []
 }
 

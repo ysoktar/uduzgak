@@ -1,15 +1,20 @@
 import type { Task } from './task'
 import type { CustomFieldDefinition } from './custom-field'
-import { filterTasks, type TaskFilter } from './task-filter'
-import { sortTasks, type CustomFieldTaskSort, type TaskSort } from './task-sort'
+import { filterTasks } from './task-filter'
+
+import type { TaskFilter } from './task-filter'
+
+import { sortTasks } from './task-sort'
+
+import type { CustomFieldTaskSort, TaskSort } from './task-sort'
 
 /** Apply Task visibility rules once, before ordering, without changing source data. */
 export function selectVisibleTasks(
-  tasks: Task[],
+  tasks: Array<Task>,
   filter: TaskFilter,
   sort: TaskSort,
-  customFields: CustomFieldDefinition[] = [],
+  customFields: Array<CustomFieldDefinition> = [],
   customFieldSort?: CustomFieldTaskSort,
-): Task[] {
+): Array<Task> {
   return sortTasks(filterTasks(tasks, filter, customFields), sort, customFields, customFieldSort)
 }

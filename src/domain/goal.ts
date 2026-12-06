@@ -85,7 +85,7 @@ export function createGoalTarget(
 export interface Goal extends GoalTargetDefinition {
   targetValue: number
   currentValue: number
-  linkedTaskIds?: string[]
+  linkedTaskIds?: Array<string>
 }
 
 export interface CreateGoalInput extends CreateGoalTargetInput {

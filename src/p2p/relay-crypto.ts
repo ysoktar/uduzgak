@@ -28,7 +28,7 @@ export async function openRelayChange(secret: string, sealed: Uint8Array): Promi
     return new Uint8Array(await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: sealed.slice(1, 13) as BufferSource },
       key,
-      sealed.slice(13) as BufferSource,
+      sealed.slice(13),
     ))
   } catch {
     throw new Error('Invalid sealed relay change')

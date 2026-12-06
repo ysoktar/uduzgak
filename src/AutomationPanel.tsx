@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+
+import type { FormEvent } from 'react'
 
 import type { WorkspaceCommands } from './application/workspace-commands'
 import type {
@@ -9,7 +11,7 @@ import type {
 } from './domain/automation'
 import type { WorkspaceState } from './domain/workspace'
 
-const triggerKinds: AutomationTrigger['kind'][] = [
+const triggerKinds: Array<AutomationTrigger['kind']> = [
   'task.created',
   'task.statusChanged',
   'task.priorityChanged',
@@ -30,14 +32,14 @@ const triggerLabels: Record<AutomationTrigger['kind'], string> = {
 type ConditionKind = AutomationCondition['kind']
 type ActionKind = AutomationAction['kind']
 
-const conditionKinds: ConditionKind[] = [
+const conditionKinds: Array<ConditionKind> = [
   'project',
   'status',
   'priority',
   'dueDate.present',
   'tag',
 ]
-const actionKinds: ActionKind[] = [
+const actionKinds: Array<ActionKind> = [
   'status.set',
   'priority.set',
   'project.move',
@@ -315,8 +317,8 @@ function AutomationEditor({
   onRename(name: string): void
   onEnabledChange(enabled: boolean): void
   onTriggerChange(trigger: AutomationTrigger): void
-  onConditionsChange(conditions: AutomationCondition[]): void
-  onActionsChange(actions: AutomationAction[]): void
+  onConditionsChange(conditions: Array<AutomationCondition>): void
+  onActionsChange(actions: Array<AutomationAction>): void
   onDelete(): void
 }) {
   const [nameDraft, setNameDraft] = useState(automation.name)

@@ -1,4 +1,7 @@
-import { useState, type DragEvent } from 'react'
+import { useState } from 'react'
+
+import type { DragEvent } from 'react'
+
 import type { TaskStatusTransition } from './application/task-status-transition'
 import type { Task, TaskStatus } from './domain/task'
 import { errorMessage } from './workspace-ui-error'
@@ -21,7 +24,7 @@ function focusStatus(taskId: string) {
   document.getElementById(`task-status-${taskId}`)?.focus()
 }
 
-export function useBoardStatusInteraction(tasks: Task[], changeStatus?: ChangeStatus) {
+export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: ChangeStatus) {
   const [message, setMessage] = useState('')
   const [pendingUndo, setPendingUndo] = useState<PendingUndo | null>(null)
   const undo = pendingUndo?.reversal.available() ? pendingUndo : null
@@ -118,7 +121,7 @@ export function BoardStatusFeedback({ interaction, showUndo }: {
 }
 
 export function BoardStatusActions({ task, interaction }: { task: Task; interaction: Interaction }) {
-  const quickTransitions: TaskStatus[] = task.status === 'todo'
+  const quickTransitions: Array<TaskStatus> = task.status === 'todo'
     ? ['doing', 'done']
     : task.status === 'doing' ? ['done', 'todo'] : ['doing', 'todo']
 

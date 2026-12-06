@@ -1,25 +1,8 @@
 import { moveItemWithinGroup, moveItemBeforePeer, moveItemAfterPeer } from './manual-order'
-import {
-  addTaskAttachment,
-  addTaskTrackedMinutes,
-  archiveTask,
-  deleteTaskAttachment,
-  deleteTaskTimeEntry,
-  moveTaskToProject,
-  renameTask,
-  restoreTask,
-  setTaskDescription,
-  setTaskList,
-  setTaskDueDate,
-  setTaskRecurrence,
-  setTaskTimeEstimate,
-  startTaskTimer,
-  stopTaskTimer,
-  setTaskStartDate,
-  setTaskMilestone,
-  captureTaskGanttBaseline,
-  type Task,
-} from './task'
+import { addTaskAttachment, addTaskTrackedMinutes, archiveTask, deleteTaskAttachment, deleteTaskTimeEntry, moveTaskToProject, renameTask, restoreTask, setTaskDescription, setTaskList, setTaskDueDate, setTaskRecurrence, setTaskTimeEstimate, startTaskTimer, stopTaskTimer, setTaskStartDate, setTaskMilestone, captureTaskGanttBaseline } from './task'
+
+import type { Task } from './task'
+
 import type { WorkspaceState, WorkspaceBaseAction } from './workspace-model'
 import { collectTaskSubtreeIds } from './workspace-reducer-helpers'
 

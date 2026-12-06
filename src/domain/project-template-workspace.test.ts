@@ -7,7 +7,9 @@ import {
 } from './project'
 import { createTaskList } from './task-list'
 import { createTask } from './task'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 describe('workspace project templates', () => {
   it('stores, instantiates, and deletes a reusable template without changing its source project', () => {

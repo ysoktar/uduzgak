@@ -2,7 +2,7 @@ import type { Goal } from './goal'
 import type { TaskRelationship } from './task-relationship'
 import type { Task } from './task'
 
-export function collectTaskSubtreeIds(tasks: Task[], rootTaskId: string): Set<string> {
+export function collectTaskSubtreeIds(tasks: Array<Task>, rootTaskId: string): Set<string> {
   const taskIds = new Set([rootTaskId])
   let changed = true
 
@@ -25,11 +25,11 @@ export function collectTaskSubtreeIds(tasks: Task[], rootTaskId: string): Set<st
 }
 
 export function createsDependencyCycle(
-  relationships: TaskRelationship[],
+  relationships: Array<TaskRelationship>,
   sourceTaskId: string,
   targetTaskId: string,
 ): boolean {
-  const adjacency = new Map<string, string[]>()
+  const adjacency = new Map<string, Array<string>>()
 
   for (const relationship of relationships) {
     if (relationship.type !== 'blocks') {
@@ -64,9 +64,9 @@ export function createsDependencyCycle(
 
 
 export function removeGoalTaskLinksForDeletedTasks(
-  goals: Goal[] | undefined,
+  goals: Array<Goal> | undefined,
   deletedTaskIds: Set<string>,
-): Goal[] | undefined {
+): Array<Goal> | undefined {
   if (goals === undefined) {
     return undefined
   }

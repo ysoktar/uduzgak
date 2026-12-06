@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { createProject } from '../domain/project'
 import { createWorkspaceStore } from './workspace-store'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from '../persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from '../persistence/workspace-storage'
+
+import type { KeyValueStore } from '../persistence/workspace-storage'
+
 import { createWorkspaceCommands } from './workspace-commands'
 
 class MemoryStore implements KeyValueStore {

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createProject } from './project'
 import { archiveTask, createSubtask, createTask } from './task'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 describe('Workspace bulk Task restore', () => {
   it('restores selected roots and their subtrees once without mutating the input Workspace', () => {

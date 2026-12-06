@@ -4,7 +4,7 @@ import type { Task } from './task'
 import type { TaskList } from './task-list'
 import { createTaskTableRows } from './task-table'
 
-const tasks: Task[] = [
+const tasks: Array<Task> = [
   {
     id: 'task-beta',
     projectId: 'project-1',
@@ -35,7 +35,7 @@ const tasks: Task[] = [
   },
 ]
 
-const lists: TaskList[] = [
+const lists: Array<TaskList> = [
   {
     id: 'list-lab',
     projectId: 'project-1',

@@ -2,13 +2,16 @@ import { expect, it, vi } from 'vitest'
 import { createProject } from '../domain/project'
 import { createDefaultViewPreferences, updateViewPreferences } from '../domain/view-preferences'
 import { saveViewPreferences } from './view-preferences-storage'
-import { saveWorkspace, type KeyValueStore } from './workspace-storage'
+import { saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
+
 import { parseWorkspaceBackup } from './workspace-backup'
 import { seedLocalFirstReplica } from './local-first-replica-seed'
 
 class MemoryStore implements KeyValueStore {
   readonly data = new Map<string, string>()
-  readonly writes: string[] = []
+  readonly writes: Array<string> = []
   getItem(key: string) { return this.data.get(key) ?? null }
   setItem(key: string, value: string) { this.writes.push(key); this.data.set(key, value) }
 }
@@ -27,13 +30,13 @@ function source() {
 
 it('TDD 717: replica seed retains current Workspace entities', async () => {
   const storage = source()
-  const published: string[] = []
+  const published: Array<string> = []
   await seedLocalFirstReplica(storage, now, async doc => { published.push(doc) })
   expect(parseWorkspaceBackup(published[0]).workspace.projects[0].name).toBe('Local project')
 })
 
 it('TDD 718: replica seed retains saved view preferences', async () => {
-  const published: string[] = []
+  const published: Array<string> = []
   await seedLocalFirstReplica(source(), now, async doc => { published.push(doc) })
   expect(parseWorkspaceBackup(published[0]).viewPreferences.projectView).toBe('p1')
 })

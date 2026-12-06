@@ -96,13 +96,13 @@ describe('Attachment workspace storage', () => {
   it('keeps legacy version-1 Tasks without attachments valid', () => {
     const storage = new MemoryStorage()
     const state = base()
-    delete state.tasks[0]!.attachments
+    delete state.tasks[0].attachments
     saveWorkspace(storage, state)
     expect(loadWorkspace(storage)).toEqual(state)
   })
 
   it('rejects malformed live attachment metadata and attachments inside templates', () => {
-    const invalidDocuments: unknown[] = []
+    const invalidDocuments: Array<unknown> = []
 
     for (const invalidAttachment of [
       {

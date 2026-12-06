@@ -1,17 +1,14 @@
 import { assertWorkspaceShape } from './workspace-storage-shapes'
-import {
-  normalizeDateCustomFieldValue,
-  validateCustomFieldFormulaDependencies,
-  type CustomFieldDefinition,
-} from '../domain/custom-field'
+import { normalizeDateCustomFieldValue, validateCustomFieldFormulaDependencies } from '../domain/custom-field'
+
 import type { TaskRelationshipType } from '../domain/task-relationship'
-import { emptyWorkspace, type WorkspaceState } from '../domain/workspace'
-import {
-  migrateVersionedDocument,
-  VersionedDocumentMigrationError,
-  type VersionedDocumentMigrationResult,
-  type VersionedDocumentMigrations,
-} from './versioned-document'
+import { emptyWorkspace } from '../domain/workspace'
+
+import type { WorkspaceState } from '../domain/workspace'
+
+import { migrateVersionedDocument, VersionedDocumentMigrationError } from './versioned-document'
+
+import type { VersionedDocumentMigrationResult, VersionedDocumentMigrations } from './versioned-document'
 
 const STORAGE_KEY = 'workspace-app.workspace'
 const STORAGE_VERSION = 1
@@ -183,7 +180,7 @@ export function loadWorkspace(store: KeyValueStore): WorkspaceState {
 
   try {
     validateCustomFieldFormulaDependencies(
-      customFields as CustomFieldDefinition[],
+      customFields,
     )
   } catch {
     invalidStorage()
@@ -258,7 +255,7 @@ export function loadWorkspace(store: KeyValueStore): WorkspaceState {
 
   if (
     goals.some((goal) =>
-      ((goal as { linkedTaskIds?: string[] }).linkedTaskIds ?? []).some(
+      ((goal as { linkedTaskIds?: Array<string> }).linkedTaskIds ?? []).some(
         (taskId) => !taskIds.has(taskId),
       ),
     )
@@ -312,7 +309,7 @@ export function loadWorkspace(store: KeyValueStore): WorkspaceState {
 
   if (
     workspace.tasks.some((task) => {
-      const assignedTagIds = (task as { tagIds?: string[] }).tagIds
+      const assignedTagIds = (task as { tagIds?: Array<string> }).tagIds
 
       if (assignedTagIds === undefined) {
         return false
@@ -331,7 +328,7 @@ export function loadWorkspace(store: KeyValueStore): WorkspaceState {
 
   if (
     workspace.tasks.some((task) => {
-      const assigneeIds = (task as { assigneeIds?: string[] })
+      const assigneeIds = (task as { assigneeIds?: Array<string> })
         .assigneeIds
 
       if (assigneeIds === undefined) {
@@ -452,7 +449,7 @@ export function loadWorkspace(store: KeyValueStore): WorkspaceState {
     relationshipKeys.add(key)
   }
 
-  const dependencyAdjacency = new Map<string, string[]>()
+  const dependencyAdjacency = new Map<string, Array<string>>()
   for (const relationshipValue of relationships) {
     const relationship = relationshipValue as {
       type: TaskRelationshipType
@@ -548,7 +545,7 @@ export function loadWorkspace(store: KeyValueStore): WorkspaceState {
     }
   }
 
-  return workspace as unknown as WorkspaceState
+  return workspace
 }
 
 export function saveWorkspace(

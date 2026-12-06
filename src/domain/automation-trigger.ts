@@ -1,4 +1,7 @@
-import { validateAutomation, type Automation, type AutomationTrigger } from './automation'
+import { validateAutomation } from './automation'
+
+import type { Automation, AutomationTrigger } from './automation'
+
 import type { TaskActivityEntry } from './task-activity'
 
 export interface AutomationTriggerMatch {
@@ -46,10 +49,10 @@ export function matchAutomationTrigger(
 }
 
 export function matchAutomationTriggers(
-  automations: Automation[],
-  entries: TaskActivityEntry[],
-): AutomationTriggerMatch[] {
-  const matches: AutomationTriggerMatch[] = []
+  automations: Array<Automation>,
+  entries: Array<TaskActivityEntry>,
+): Array<AutomationTriggerMatch> {
+  const matches: Array<AutomationTriggerMatch> = []
 
   for (const entry of entries) {
     for (const automation of automations) {

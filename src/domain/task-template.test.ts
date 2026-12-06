@@ -24,7 +24,7 @@ type CreateTaskTemplateFn = (input: {
   name: string
   now: string
   rootTask: Task
-  tasks: Task[]
+  tasks: Array<Task>
 }) => TaskTemplateShape
 
 type InstantiateTaskTemplateFn = (
@@ -35,7 +35,7 @@ type InstantiateTaskTemplateFn = (
     now: string
     nextId(): string
   },
-) => { rootTask: Task; tasks: Task[] }
+) => { rootTask: Task; tasks: Array<Task> }
 
 describe('task template lifecycle', () => {
   it('snapshots an active task subtree and instantiates it with fresh identities and selected placement', () => {

@@ -1,17 +1,13 @@
-import {
-  applyAutomationAction,
-  createAutomationExecutionContext,
-  workspaceActionForAutomationAction,
-  type AutomationExecutionContext,
-} from '../domain/automation-action'
+import { applyAutomationAction, createAutomationExecutionContext, workspaceActionForAutomationAction } from '../domain/automation-action'
+
+import type { AutomationExecutionContext } from '../domain/automation-action'
+
 import { matchesAutomationConditions } from '../domain/automation-condition'
 import { matchAutomationTriggers } from '../domain/automation-trigger'
 import { deriveTaskActivityEntries } from '../domain/task-activity'
-import {
-  workspaceReducer,
-  type ActivityTrackableWorkspaceAction,
-  type WorkspaceState,
-} from '../domain/workspace'
+import { workspaceReducer } from '../domain/workspace'
+
+import type { ActivityTrackableWorkspaceAction, WorkspaceState } from '../domain/workspace'
 
 export interface ExecuteAutomationTransactionInput {
   action: ActivityTrackableWorkspaceAction

@@ -2,9 +2,18 @@ import type { Task, TaskStatus } from './task'
 import type { TaskList } from './task-list'
 import { createTaskBoardColumns } from './task-board'
 import { createTaskCalendarSections } from './task-calendar'
-import { groupTasks, type TaskGroup } from './task-group'
-import { createTaskTableRows, type TaskTableRow } from './task-table'
-import { createTaskTimelineItems, type TaskTimelineItem } from './task-timeline'
+import { groupTasks } from './task-group'
+
+import type { TaskGroup } from './task-group'
+
+import { createTaskTableRows } from './task-table'
+
+import type { TaskTableRow } from './task-table'
+
+import { createTaskTimelineItems } from './task-timeline'
+
+import type { TaskTimelineItem } from './task-timeline'
+
 import type { TaskViewMode } from './view-preferences'
 
 type TaskEntry =
@@ -14,19 +23,19 @@ type TaskEntry =
   | { type: 'board-column'; key: TaskStatus; count: number }
 
 type TaskViewProjection =
-  | { mode: 'table'; entries: TaskEntry[]; rows: TaskTableRow[] }
-  | { mode: 'timeline'; entries: TaskEntry[]; items: TaskTimelineItem[] }
-  | { mode: Exclude<TaskViewMode, 'table' | 'timeline'>; entries: TaskEntry[] }
+  | { mode: 'table'; entries: Array<TaskEntry>; rows: Array<TaskTableRow> }
+  | { mode: 'timeline'; entries: Array<TaskEntry>; items: Array<TaskTimelineItem> }
+  | { mode: Exclude<TaskViewMode, 'table' | 'timeline'>; entries: Array<TaskEntry> }
 
-function taskEntries(tasks: Task[]): TaskEntry[] {
+function taskEntries(tasks: Array<Task>): Array<TaskEntry> {
   return tasks.map(task => ({ type: 'task', task }))
 }
 
 /** Project only the active view from the same filtered, ordered tasks. */
 export function createTaskViewProjection(
   mode: TaskViewMode,
-  tasks: Task[],
-  lists: TaskList[],
+  tasks: Array<Task>,
+  lists: Array<TaskList>,
   group: TaskGroup,
 ): TaskViewProjection {
   switch (mode) {

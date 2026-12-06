@@ -9,7 +9,7 @@ import { commitReviewedTaskChanges } from './commit-reviewed-task-changes'
 const now = '2026-11-02T11:00:00.000Z'
 const project = createProject({ id: 'project', name: 'Project', now })
 const task = createTask({ id: 'task', projectId: project.id, title: 'Draft', now })
-function fixture(automations: ReturnType<typeof createAutomation>[] = []) {
+function fixture(automations: Array<ReturnType<typeof createAutomation>> = []) {
   const data = new Map<string, string>()
   const storage = {
     getItem: (key: string) => data.get(key) ?? null,

@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { createGoal } from './goal'
 import { createProject } from './project'
 import { createTask } from './task'
-import { emptyWorkspace, workspaceReducer, type WorkspaceState } from './workspace'
+import { emptyWorkspace, workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 function link(state: WorkspaceState, goalId: string, taskId: string): WorkspaceState {
   return workspaceReducer(state, { type: 'goal/taskLinked', goalId, taskId } as never)

@@ -10,7 +10,7 @@ export interface ManualRoomPreviewSettings {
 }
 
 export interface ManualRoomSyncPanelProps {
-  onPreview: (settings: ManualRoomPreviewSettings) => Promise<PreviewedTaskChange[]>
+  onPreview: (settings: ManualRoomPreviewSettings) => Promise<Array<PreviewedTaskChange>>
 }
 
 export function ManualRoomSyncPanel({ onPreview }: ManualRoomSyncPanelProps) {
@@ -19,7 +19,7 @@ export function ManualRoomSyncPanel({ onPreview }: ManualRoomSyncPanelProps) {
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
-  const [changes, setChanges] = useState<PreviewedTaskChange[] | null>(null)
+  const [changes, setChanges] = useState<Array<PreviewedTaskChange> | null>(null)
   const revision = useRef(0)
   const { serverUrl, room, secret, token } = settings
   let origin: string | undefined

@@ -49,9 +49,9 @@ describe('Custom Field type migration', () => {
       },
     })
 
-    const toText = migrate!(select, 'text')
-    const toSelect = migrate!(formula, 'select')
-    const toFormula = migrate!(select, 'formula')
+    const toText = migrate(select, 'text')
+    const toSelect = migrate(formula, 'select')
+    const toFormula = migrate(select, 'formula')
 
     expect(toText).toEqual({
       id: 'field-1',
@@ -85,7 +85,7 @@ describe('Custom Field type migration', () => {
     const migrate = migrationHelper()
     expect(migrate).toBeTypeOf('function')
 
-    const samples: CustomFieldDefinition[] = [
+    const samples: Array<CustomFieldDefinition> = [
       field('text'),
       field('number'),
       field('checkbox'),
@@ -101,7 +101,7 @@ describe('Custom Field type migration', () => {
     ]
 
     for (const sample of samples) {
-      expect(migrate!(sample, sample.type)).toBe(sample)
+      expect(migrate(sample, sample.type)).toBe(sample)
     }
   })
 })

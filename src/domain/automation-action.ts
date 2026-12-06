@@ -1,9 +1,7 @@
 import type { AutomationAction } from './automation'
-import {
-  workspaceReducer,
-  type ActivityTrackableWorkspaceAction,
-  type WorkspaceState,
-} from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { ActivityTrackableWorkspaceAction, WorkspaceState } from './workspace'
 
 export interface CreateAutomationExecutionContextInput {
   occurredAt: string

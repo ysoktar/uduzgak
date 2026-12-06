@@ -1,21 +1,20 @@
-import {
-  validateAutomation,
-  type Automation,
-} from '../domain/automation'
-import { validateGoal, type Goal } from '../domain/goal'
-import {
-  validateKnowledgeDocument,
-  type KnowledgeDocument,
-} from '../domain/knowledge-document'
+import { validateAutomation } from '../domain/automation'
+
+import type { Automation } from '../domain/automation'
+
+import { validateGoal } from '../domain/goal'
+
+import type { Goal } from '../domain/goal'
+
+import { validateKnowledgeDocument } from '../domain/knowledge-document'
+
+import type { KnowledgeDocument } from '../domain/knowledge-document'
+
 import { isTaskRelationshipType } from '../domain/task-relationship'
 import type { WorkspaceState } from '../domain/workspace'
-import {
-  setTaskDueDate,
-  setTaskRecurrence,
-  setTaskStartDate,
-  type Task,
-  type TaskRecurrenceRule,
-} from '../domain/task'
+import { setTaskDueDate, setTaskRecurrence, setTaskStartDate } from '../domain/task'
+
+import type { Task, TaskRecurrenceRule } from '../domain/task'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -110,7 +109,7 @@ function isIsoInstant(value: unknown): value is string {
 
 function hasOnlyKeys(
   value: Record<string, unknown>,
-  keys: readonly string[],
+  keys: ReadonlyArray<string>,
 ): boolean {
   const allowed = new Set(keys)
   return Object.keys(value).every((key) => allowed.has(key))
@@ -338,13 +337,13 @@ function isValidTaskTemplate(value: unknown): boolean {
 
   if (
     taskKeys.size !== tasks.length ||
-    !taskKeys.has(value.rootTaskKey as string)
+    !taskKeys.has(value.rootTaskKey)
   ) {
     return false
   }
 
   const tasksByKey = new Map(tasks.map((task) => [task.key, task]))
-  const root = tasksByKey.get(value.rootTaskKey as string)
+  const root = tasksByKey.get(value.rootTaskKey)
 
   if (root?.parentTaskKey !== undefined) {
     return false
@@ -590,7 +589,7 @@ function isValidCustomField(value: unknown): boolean {
     return false
   }
 
-  const options = value.options as unknown[]
+  const options = value.options as Array<unknown>
 
   if (
     !options.every(

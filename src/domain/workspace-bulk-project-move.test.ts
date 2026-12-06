@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { createProject } from './project'
 import { createSubtask, createTask } from './task'
 import { createTaskList } from './task-list'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 describe('Workspace bulk Task Project movement', () => {
   it('moves selected roots with their subtrees and clears Lists when the Project changes', () => {

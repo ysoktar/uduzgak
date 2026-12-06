@@ -35,7 +35,7 @@ describe('Task attachment metadata', () => {
     expect(domain.deleteTaskAttachment).toBeTypeOf('function')
 
     const source = task()
-    const attached = domain.addTaskAttachment!(source, {
+    const attached = domain.addTaskAttachment(source, {
       id: ' attachment-1 ',
       name: ' report.pdf ',
       sizeBytes: 0,
@@ -54,7 +54,7 @@ describe('Task attachment metadata', () => {
     ])
     expect(source).not.toHaveProperty('attachments')
 
-    const withoutAttachment = domain.deleteTaskAttachment!(
+    const withoutAttachment = domain.deleteTaskAttachment(
       attached,
       'attachment-1',
     )
@@ -70,7 +70,7 @@ describe('Task attachment metadata', () => {
     const source = task()
 
     expect(() =>
-      domain.addTaskAttachment!(source, {
+      domain.addTaskAttachment(source, {
         id: '   ',
         name: 'report.pdf',
         sizeBytes: 1,
@@ -79,7 +79,7 @@ describe('Task attachment metadata', () => {
     ).toThrow('Task attachment ID is required')
 
     expect(() =>
-      domain.addTaskAttachment!(source, {
+      domain.addTaskAttachment(source, {
         id: 'attachment-1',
         name: '   ',
         sizeBytes: 1,
@@ -89,7 +89,7 @@ describe('Task attachment metadata', () => {
 
     for (const sizeBytes of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(() =>
-        domain.addTaskAttachment!(source, {
+        domain.addTaskAttachment(source, {
           id: 'attachment-invalid',
           name: 'report.pdf',
           sizeBytes,
@@ -99,7 +99,7 @@ describe('Task attachment metadata', () => {
     }
 
     expect(() =>
-      domain.addTaskAttachment!(source, {
+      domain.addTaskAttachment(source, {
         id: 'attachment-1',
         name: 'report.pdf',
         sizeBytes: 1,
@@ -107,7 +107,7 @@ describe('Task attachment metadata', () => {
       }),
     ).toThrow('Task attachment timestamp must be an ISO instant')
 
-    const attached = domain.addTaskAttachment!(source, {
+    const attached = domain.addTaskAttachment(source, {
       id: 'attachment-1',
       name: 'report.pdf',
       sizeBytes: 1,
@@ -117,7 +117,7 @@ describe('Task attachment metadata', () => {
     expect(attached.attachments?.[0]).not.toHaveProperty('mediaType')
 
     expect(() =>
-      domain.addTaskAttachment!(attached, {
+      domain.addTaskAttachment(attached, {
         id: 'attachment-1',
         name: 'other.pdf',
         sizeBytes: 2,
@@ -126,7 +126,7 @@ describe('Task attachment metadata', () => {
     ).toThrow('Task attachment ID must be unique')
 
     expect(() =>
-      domain.deleteTaskAttachment!(attached, 'missing'),
+      domain.deleteTaskAttachment(attached, 'missing'),
     ).toThrow('Task attachment does not exist')
   })
 })

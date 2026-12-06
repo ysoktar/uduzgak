@@ -33,7 +33,7 @@ describe('Task time tracking', () => {
     expect(domain.getTaskTrackedMinutes).toBeTypeOf('function')
 
     const source = task()
-    const withEntry = domain.addTaskTrackedMinutes!(source, {
+    const withEntry = domain.addTaskTrackedMinutes(source, {
       id: 'entry-1',
       minutes: 30,
       now: '2026-09-15T10:00:00.000Z',
@@ -46,16 +46,16 @@ describe('Task time tracking', () => {
         recordedAt: '2026-09-15T10:00:00.000Z',
       },
     ])
-    expect(domain.getTaskTrackedMinutes!(withEntry)).toBe(30)
+    expect(domain.getTaskTrackedMinutes(withEntry)).toBe(30)
     expect(source).not.toHaveProperty('timeEntries')
 
-    const withoutEntry = domain.deleteTaskTimeEntry!(withEntry, 'entry-1')
+    const withoutEntry = domain.deleteTaskTimeEntry(withEntry, 'entry-1')
     expect(withoutEntry).not.toHaveProperty('timeEntries')
     expect(withEntry.timeEntries).toHaveLength(1)
 
     for (const minutes of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(() =>
-        domain.addTaskTrackedMinutes!(source, {
+        domain.addTaskTrackedMinutes(source, {
           id: 'entry-invalid',
           minutes,
           now: '2026-09-15T10:00:00.000Z',
@@ -64,7 +64,7 @@ describe('Task time tracking', () => {
     }
 
     expect(() =>
-      domain.addTaskTrackedMinutes!(withEntry, {
+      domain.addTaskTrackedMinutes(withEntry, {
         id: 'entry-1',
         minutes: 10,
         now: '2026-09-15T11:00:00.000Z',
@@ -78,14 +78,14 @@ describe('Task time tracking', () => {
     expect(domain.stopTaskTimer).toBeTypeOf('function')
 
     const source = task()
-    const started = domain.startTaskTimer!(source, '2026-09-15T10:00:00.000Z')
+    const started = domain.startTaskTimer(source, '2026-09-15T10:00:00.000Z')
     expect(started.timerStartedAt).toBe('2026-09-15T10:00:00.000Z')
     expect(source).not.toHaveProperty('timerStartedAt')
     expect(() =>
-      domain.startTaskTimer!(started, '2026-09-15T10:05:00.000Z'),
+      domain.startTaskTimer(started, '2026-09-15T10:05:00.000Z'),
     ).toThrow('Task timer is already running')
 
-    const stopped = domain.stopTaskTimer!(started, {
+    const stopped = domain.stopTaskTimer(started, {
       id: 'entry-timer',
       stoppedAt: '2026-09-15T10:45:00.000Z',
     })
@@ -99,13 +99,13 @@ describe('Task time tracking', () => {
     ])
 
     expect(() =>
-      domain.stopTaskTimer!(source, {
+      domain.stopTaskTimer(source, {
         id: 'entry-missing',
         stoppedAt: '2026-09-15T10:45:00.000Z',
       }),
     ).toThrow('Task timer is not running')
     expect(() =>
-      domain.stopTaskTimer!(started, {
+      domain.stopTaskTimer(started, {
         id: 'entry-zero',
         stoppedAt: '2026-09-15T10:00:00.000Z',
       }),

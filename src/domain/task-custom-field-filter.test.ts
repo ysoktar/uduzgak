@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  addCustomFieldOption,
-  createCustomField,
-  type CustomFieldDefinition,
-} from './custom-field'
+import { addCustomFieldOption, createCustomField } from './custom-field'
+
+import type { CustomFieldDefinition } from './custom-field'
+
 import { createTask } from './task'
 import * as taskFilterDomain from './task-filter'
 
@@ -159,7 +158,7 @@ describe('Custom Field Task filtering', () => {
     })
     const tasks = [alpha, beta, missing]
 
-    const cases: Array<[CustomFieldDefinition, unknown, string[]]> = [
+    const cases: Array<[CustomFieldDefinition, unknown, Array<string>]> = [
       [text, 'CAMERA', ['task-alpha']],
       [number, 2, ['task-beta']],
       [checkbox, false, ['task-beta']],

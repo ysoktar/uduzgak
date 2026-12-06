@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { createAutomation, type Automation } from './automation'
+import { createAutomation } from './automation'
+
+import type { Automation } from './automation'
+
 import * as automationTrigger from './automation-trigger'
 import type { TaskActivityEntry, TaskActivityEvent } from './task-activity'
 
@@ -18,8 +21,8 @@ const { matchAutomationTrigger } = automationTrigger
 
 const batchMatcher = (automationTrigger as {
   matchAutomationTriggers?: (
-    automations: Automation[],
-    entries: TaskActivityEntry[],
+    automations: Array<Automation>,
+    entries: Array<TaskActivityEntry>,
   ) => unknown
 }).matchAutomationTriggers
 

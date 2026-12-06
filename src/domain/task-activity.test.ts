@@ -18,7 +18,7 @@ type ActivityDomain = {
     after: unknown,
     action: unknown,
     occurredAt: string,
-  ) => ActivityEntry[]
+  ) => Array<ActivityEntry>
   describeTaskActivityEntry?: (
     entry: ActivityEntry,
   ) => string
@@ -114,7 +114,7 @@ describe('Task activity history domain', () => {
       },
     ])
 
-    expect(describe(entries[0]!)).toBe(
+    expect(describe(entries[0])).toBe(
       'Renamed “Prepare slides” to “Prepare demo”',
     )
   })

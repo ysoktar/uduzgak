@@ -2,11 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { createProject } from '../domain/project'
 import { createTask } from '../domain/task'
-import {
-  workspaceReducer,
-  type WorkspaceAction,
-  type WorkspaceState,
-} from '../domain/workspace'
+import { workspaceReducer } from '../domain/workspace'
+
+import type { WorkspaceAction, WorkspaceState } from '../domain/workspace'
+
 import { createWorkspaceCommands } from './workspace-commands'
 import type { WorkspaceStore } from './workspace-store'
 

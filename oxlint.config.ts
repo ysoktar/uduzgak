@@ -8,22 +8,18 @@ export default defineConfig({
   // Legacy violations are tracked in docs/OXLINT_MIGRATION.md.
   // Re-enable one rule at a time, preserving behavioral coverage.
   rules: {
-    '@nkzw/no-instanceof': 'off',
-    'import/consistent-type-specifier-style': 'off',
-    'import/no-namespace': 'off',
-    'oxc/no-accumulating-spread': 'off',
-    'quality/no-array-filter-map': 'off',
-    'quality/no-chained-type-assertions': 'off',
+    'typescript/no-unnecessary-type-assertion': 'off',
     'quality/no-conditional-empty-object-spread': 'off',
     'quality/no-known-value-widening': 'off',
+    'unicorn/consistent-function-scoping': 'off',
+    'typescript/no-misused-promises': 'off',
+    '@nkzw/no-instanceof': 'off',
+    'import/no-namespace': 'off',
+    'quality/no-chained-type-assertions': 'off',
     'quality/no-unknown-returns': 'off',
     'quality/no-unsafe-dictionary-type': 'off',
-    'typescript/array-type': 'off',
-    'typescript/no-misused-promises': 'off',
     'typescript/no-non-null-assertion': 'off',
-    'typescript/no-unnecessary-type-assertion': 'off',
     'typescript/no-unsafe-type-assertion': 'off',
     'typescript/unbound-method': 'off',
-    'unicorn/consistent-function-scoping': 'off',
   },
 })

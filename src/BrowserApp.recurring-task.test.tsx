@@ -7,11 +7,9 @@ import { describe, expect, it } from 'vitest'
 import { BrowserApp } from './BrowserApp'
 import { createProject } from './domain/project'
 import { createTask } from './domain/task'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -101,7 +99,7 @@ describe('BrowserApp recurring Tasks', () => {
     expect(nextIdCalls).toBe(1)
     expect(nowCalls).toBe(1)
 
-    const statuses = screen.getAllByLabelText('Status for Monthly report') as HTMLSelectElement[]
+    const statuses = screen.getAllByLabelText('Status for Monthly report') as Array<HTMLSelectElement>
     expect(statuses.map((control) => control.value).sort()).toEqual(['done', 'todo'])
 
     rendered.unmount()

@@ -12,7 +12,7 @@ type SelectField = {
   name: string
   type: 'select'
   createdAt: string
-  options: SelectOption[]
+  options: Array<SelectOption>
 }
 
 type AnyField = SelectField | {
@@ -85,12 +85,12 @@ describe('Select custom field options', () => {
       options: [],
     }
 
-    const withDraft = add!(field, {
+    const withDraft = add(field, {
       id: 'option-draft',
       name: '  Draft  ',
     })
-    const renamed = rename!(withDraft, 'option-draft', '  Review  ')
-    const removed = remove!(renamed, 'option-draft')
+    const renamed = rename(withDraft, 'option-draft', '  Review  ')
+    const removed = remove(renamed, 'option-draft')
 
     expect(withDraft.options).toEqual([
       { id: 'option-draft', name: 'Draft' },
@@ -123,19 +123,19 @@ describe('Select custom field options', () => {
       createdAt: '2026-09-13T08:00:00.000Z',
     }
 
-    expect(() => add!(field, { id: 'option-2', name: '   ' })).toThrow(
+    expect(() => add(field, { id: 'option-2', name: '   ' })).toThrow(
       'Custom field option name is required',
     )
     expect(() =>
-      add!(field, { id: 'option-1', name: 'Duplicate' }),
+      add(field, { id: 'option-1', name: 'Duplicate' }),
     ).toThrow('Custom field option id already exists')
     expect(() =>
-      add!(textField, { id: 'option-2', name: 'Draft' }),
+      add(textField, { id: 'option-2', name: 'Draft' }),
     ).toThrow('Custom field must be Select')
-    expect(() => rename!(field, 'missing', 'Review')).toThrow(
+    expect(() => rename(field, 'missing', 'Review')).toThrow(
       'Custom field option not found',
     )
-    expect(() => remove!(field, 'missing')).toThrow(
+    expect(() => remove(field, 'missing')).toThrow(
       'Custom field option not found',
     )
   })

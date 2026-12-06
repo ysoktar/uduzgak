@@ -1,9 +1,13 @@
+import { useTaskBulkSelection } from './useTaskBulkSelection'
 import { BoardColumn, BoardStatusActions, BoardStatusFeedback, boardStatusLabel, startBoardDrag, useBoardStatusInteraction } from './BoardStatusInteraction'
 import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import { TaskTextEditor, useTaskTextEditing } from './TaskTextEditing'
 import { errorMessage } from './workspace-ui-error'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import type { FormEvent } from 'react'
+
 import { GanttViewControls } from './GanttViewControls'
 
 import { useGanttInteraction } from './GanttInteraction'
@@ -12,57 +16,33 @@ import type { TaskGroup } from './domain/task-group'
 import { createTaskViewProjection } from './domain/task-view-projections'
 import { selectVisibleTasks } from './domain/visible-task-selection'
 
-import {
-  createCustomFieldTaskFilter,
-  type CustomFieldTaskFilter,
-  type TaskDueDateFilter,
-} from './domain/task-filter'
-import {
-  createCustomFieldTaskSort,
-  type TaskSort,
-} from './domain/task-sort'
+import { createCustomFieldTaskFilter } from './domain/task-filter'
+
+import type { CustomFieldTaskFilter, TaskDueDateFilter } from './domain/task-filter'
+
+import { createCustomFieldTaskSort } from './domain/task-sort'
+
+import type { TaskSort } from './domain/task-sort'
+
 import { summarizeTasks } from './domain/task-summary'
 import type { MoveDirection } from './domain/manual-order'
 import type { TaskRelationshipType } from './domain/task-relationship'
 import { summarizeTaskRelationships } from './domain/task-relationship-summary'
-import {
-  createDefaultViewPreferences,
-  applyTaskFilterSet,
-  applyTaskView,
-  deleteTaskFilterSet,
-  deleteTaskView,
-  getTaskFilterSets,
-  getSavedTaskViews,
-  getTaskGroup,
-  getTaskViewMode,
-  saveTaskFilterSet,
-  saveTaskView,
-  switchTaskViewMode,
-  updateTaskViewFilterSort,
-  updateViewPreferences,
-  type TaskViewFilterSortState,
-  type TaskViewMode,
-  type ViewPreferences,
-} from './domain/view-preferences'
-import {
-  getTaskTrackedMinutes,
-  type TaskPriority,
-  type TaskRecurrenceRule,
-  type TaskRecurrenceUnit,
-  type TaskStatus,
-} from './domain/task'
-import {
-  evaluateCustomFieldFormula,
-  type CustomFieldDefinition,
-  type CustomFieldFormula,
-  type CustomFieldType,
-  type CustomFieldValue,
-} from './domain/custom-field'
-import {
-  describeTaskActivityEntry,
-  emptyWorkspace,
-  type WorkspaceState,
-} from './domain/workspace'
+import { createDefaultViewPreferences, applyTaskFilterSet, applyTaskView, deleteTaskFilterSet, deleteTaskView, getTaskFilterSets, getSavedTaskViews, getTaskGroup, getTaskViewMode, saveTaskFilterSet, saveTaskView, switchTaskViewMode, updateTaskViewFilterSort, updateViewPreferences } from './domain/view-preferences'
+
+import type { TaskViewFilterSortState, TaskViewMode, ViewPreferences } from './domain/view-preferences'
+
+import { getTaskTrackedMinutes } from './domain/task'
+
+import type { TaskPriority, TaskRecurrenceRule, TaskRecurrenceUnit, TaskStatus } from './domain/task'
+
+import { evaluateCustomFieldFormula } from './domain/custom-field'
+
+import type { CustomFieldDefinition, CustomFieldFormula, CustomFieldType, CustomFieldValue } from './domain/custom-field'
+
+import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
+
+import type { WorkspaceState } from './domain/workspace'
 
 export interface AppProps {
   state?: WorkspaceState
@@ -77,17 +57,17 @@ export interface AppProps {
   onRenameCustomFieldOption?: (fieldId: string, optionId: string, name: string) => void | boolean
   onDeleteCustomFieldOption?: (fieldId: string, optionId: string) => void | boolean
   onChangeTaskCustomFieldValue?: (taskId: string, fieldId: string, value: CustomFieldValue | null) => void | boolean
-  onChangeTasksCustomFieldValue?: (taskIds: string[], fieldId: string, value: CustomFieldValue | null) => void | boolean
+  onChangeTasksCustomFieldValue?: (taskIds: Array<string>, fieldId: string, value: CustomFieldValue | null) => void | boolean
   onCreatePerson?: (name: string) => void | boolean
   onRenamePerson?: (personId: string, name: string) => void | boolean
   onDeletePerson?: (personId: string) => void | boolean
   onChangeTaskAssignee?: (taskId: string, personId: string, assigned: boolean) => void | boolean
-  onChangeTasksAssignee?: (taskIds: string[], personId: string, assigned: boolean) => void | boolean
+  onChangeTasksAssignee?: (taskIds: Array<string>, personId: string, assigned: boolean) => void | boolean
   onCreateTag?: (name: string) => void | boolean
   onRenameTag?: (tagId: string, name: string) => void | boolean
   onDeleteTag?: (tagId: string) => void | boolean
   onChangeTaskTag?: (taskId: string, tagId: string, assigned: boolean) => void | boolean
-  onChangeTasksTag?: (taskIds: string[], tagId: string, assigned: boolean) => void | boolean
+  onChangeTasksTag?: (taskIds: Array<string>, tagId: string, assigned: boolean) => void | boolean
   onCreateArea?: (name: string) => void | boolean
   onRenameArea?: (areaId: string, name: string) => void | boolean
   onDeleteArea?: (areaId: string) => void | boolean
@@ -100,7 +80,7 @@ export interface AppProps {
   onMoveTaskListBefore?: (listId: string, targetListId: string) => void | boolean
   onMoveTaskListAfter?: (listId: string, targetListId: string) => void | boolean
   onChangeTaskList?: (taskId: string, listId: string | null) => void | boolean
-  onChangeTasksList?: (taskIds: string[], listId: string | null) => void | boolean
+  onChangeTasksList?: (taskIds: Array<string>, listId: string | null) => void | boolean
   onAddChecklistItem?: (taskId: string, text: string) => void | boolean
   onRenameChecklistItem?: (taskId: string, itemId: string, text: string) => void | boolean
   onChangeChecklistItemCompleted?: (taskId: string, itemId: string, completed: boolean) => void | boolean
@@ -125,11 +105,11 @@ export interface AppProps {
   onDuplicateTask?: (taskId: string) => void | boolean
   onArchiveTask?: (taskId: string) => void | boolean
   onRestoreTask?: (taskId: string) => void | boolean
-  onRestoreTasks?: (taskIds: string[]) => void | boolean
+  onRestoreTasks?: (taskIds: Array<string>) => void | boolean
   onDeleteProject?: (projectId: string) => void | boolean
   onRenameTask?: (taskId: string, title: string) => void | boolean
   onDeleteTask?: (taskId: string) => void | boolean
-  onDeleteTasks?: (taskIds: string[]) => void | boolean
+  onDeleteTasks?: (taskIds: Array<string>) => void | boolean
   onMoveTask?: (taskId: string, direction: MoveDirection) => void | boolean
   onMoveTaskBefore?: (taskId: string, targetTaskId: string) => void | boolean
   onMoveTaskAfter?: (taskId: string, targetTaskId: string) => void | boolean
@@ -145,20 +125,20 @@ export interface AppProps {
     input: { name: string; sizeBytes: number; mediaType?: string },
   ) => void | boolean
   onDeleteTaskAttachment?: (taskId: string, attachmentId: string) => void | boolean
-  onChangeTasksStatus?: (taskIds: string[], status: TaskStatus) => void | boolean
+  onChangeTasksStatus?: (taskIds: Array<string>, status: TaskStatus) => void | boolean
   onChangeTaskPriority?: (taskId: string, priority: TaskPriority) => void | boolean
-  onChangeTasksPriority?: (taskIds: string[], priority: TaskPriority) => void | boolean
-  onArchiveTasks?: (taskIds: string[]) => void | boolean
+  onChangeTasksPriority?: (taskIds: Array<string>, priority: TaskPriority) => void | boolean
+  onArchiveTasks?: (taskIds: Array<string>) => void | boolean
   onChangeTaskStartDate?: (taskId: string, startDate: string | null) => void | boolean
-  onChangeTasksStartDate?: (taskIds: string[], startDate: string | null) => void | boolean
+  onChangeTasksStartDate?: (taskIds: Array<string>, startDate: string | null) => void | boolean
   onChangeTaskDueDate?: (taskId: string, dueDate: string | null) => void | boolean
-  onChangeTasksDueDate?: (taskIds: string[], dueDate: string | null) => void | boolean
+  onChangeTasksDueDate?: (taskIds: Array<string>, dueDate: string | null) => void | boolean
   onChangeTaskMilestone?: (taskId: string, isMilestone: boolean) => void | boolean
   onCaptureTaskGanttBaseline?: (taskId: string) => void | boolean
   onChangeTaskGanttSchedule?: (taskId: string, startDate: string, dueDate: string) => void | boolean
   onChangeTaskDescription?: (taskId: string, description: string | null) => void | boolean
   onChangeTaskProject?: (taskId: string, projectId: string) => void | boolean
-  onChangeTasksProject?: (taskIds: string[], projectId: string) => void | boolean
+  onChangeTasksProject?: (taskIds: Array<string>, projectId: string) => void | boolean
   initialViewPreferences?: ViewPreferences
   onViewPreferencesChange?: (preferences: ViewPreferences) => void
 }
@@ -331,10 +311,6 @@ export function App({
   const [taskTemplateLists, setTaskTemplateLists] = useState<Record<string, string>>({})
   const [filterSetName, setFilterSetName] = useState('')
   const [savedViewName, setSavedViewName] = useState('')
-  const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([])
-  const [selectedArchivedTaskIds, setSelectedArchivedTaskIds] = useState<string[]>([])
-  const [bulkDeletePending, setBulkDeletePending] = useState(false)
-  const [bulkSelectionMode, setBulkSelectionMode] = useState(false)
   const [bulkStatus, setBulkStatus] = useState<TaskStatus>('todo')
   const [bulkPriority, setBulkPriority] = useState<TaskPriority>('normal')
   const [bulkStartDate, setBulkStartDate] = useState('')
@@ -542,14 +518,6 @@ export function App({
     return parent?.archivedAt === undefined
   })
   const archivedTaskRootIds = archivedTaskRoots.map((task) => task.id)
-  const archivedTaskRootIdSet = new Set(archivedTaskRootIds)
-  const selectedVisibleArchivedTaskIds = selectedArchivedTaskIds.filter((taskId) =>
-    archivedTaskRootIdSet.has(taskId),
-  )
-  const selectedVisibleArchivedTaskIdSet = new Set(selectedVisibleArchivedTaskIds)
-  const allArchivedTaskRootsSelected =
-    archivedTaskRootIds.length > 0 &&
-    archivedTaskRootIds.every((taskId) => selectedVisibleArchivedTaskIdSet.has(taskId))
   const workspaceSummary = summarizeTasks(activeTasks)
   const projectLabel = activeProjects.length === 1 ? 'project' : 'projects'
   const taskLabel = workspaceSummary.total === 1 ? 'task' : 'tasks'
@@ -578,14 +546,25 @@ export function App({
     effectiveCustomFieldSort,
   )
   const visibleTaskIds = visibleTasks.map(task => task.id)
-  const visibleTaskIdSet = new Set(visibleTaskIds)
-  const selectedVisibleTaskIds = selectedTaskIds.filter((taskId) =>
-    visibleTaskIdSet.has(taskId),
-  )
-  const selectedVisibleTaskIdSet = new Set(selectedVisibleTaskIds)
-  const allVisibleTasksSelected =
-    visibleTaskIds.length > 0 &&
-    visibleTaskIds.every((taskId) => selectedVisibleTaskIdSet.has(taskId))
+  const bulk = useTaskBulkSelection(visibleTaskIds, archivedTaskRootIds, setError)
+  const {
+    selected: selectedVisibleTaskIds,
+    selectedSet: selectedVisibleTaskIdSet,
+    visibleSet: visibleTaskIdSet,
+    allSelected: allVisibleTasksSelected,
+    change: changeVisibleTaskSelection,
+    changeAll: changeAllVisibleTaskSelection,
+    run: runBulkAction,
+  } = bulk.active
+  const {
+    selected: selectedVisibleArchivedTaskIds,
+    selectedSet: selectedVisibleArchivedTaskIdSet,
+    allSelected: allArchivedTaskRootsSelected,
+    change: changeArchivedTaskSelection,
+    changeAll: changeAllArchivedTaskSelection,
+    run: runArchivedBulkAction,
+  } = bulk.archived
+  const { enabled: bulkSelectionMode, deletePending: bulkDeletePending, setDeletePending: setBulkDeletePending } = bulk
   const selectedVisibleProjectIds = [
     ...new Set(
       activeTasks
@@ -613,51 +592,6 @@ export function App({
     editableBulkCustomFields.find((field) => field.id === bulkCustomFieldId) ??
     null
 
-  function changeVisibleTaskSelection(taskId: string, selected: boolean) {
-    if (selected) {
-      setBulkSelectionMode(true)
-    }
-
-    setSelectedTaskIds((current) => {
-      if (selected) {
-        return current.includes(taskId) ? current : [...current, taskId]
-      }
-
-      return current.filter((candidate) => candidate !== taskId)
-    })
-  }
-
-  function changeAllVisibleTaskSelection(selected: boolean) {
-    if (selected) {
-      setBulkSelectionMode(true)
-    }
-
-    setSelectedTaskIds((current) => {
-      const next = new Set(current)
-
-      for (const taskId of visibleTaskIds) {
-        if (selected) {
-          next.add(taskId)
-        } else {
-          next.delete(taskId)
-        }
-      }
-
-      return [...next]
-    })
-  }
-
-  function runBulkAction(action: () => void | boolean) {
-    try {
-      if (action() === false) {return}
-      setSelectedTaskIds([])
-      setBulkDeletePending(false)
-      setError(null)
-    } catch (error_) {
-      setError(errorMessage(error_))
-    }
-  }
-
   const gantt = useGanttInteraction({
     preferences: viewPreferences,
     updatePreferences,
@@ -666,37 +600,8 @@ export function App({
     visibleProjects,
     visibleTasks: activeTasks.filter(task => visibleTaskIdSet.has(task.id)),
     relationships,
-    onSelect(taskIds) {
-      if (taskIds.length === 0) {return}
-      setBulkSelectionMode(true)
-      setSelectedTaskIds(taskIds)
-      setBulkDeletePending(false)
-    },
+    onSelect: bulk.select,
   })
-
-  function changeArchivedTaskSelection(taskId: string, selected: boolean) {
-    setSelectedArchivedTaskIds((current) => {
-      if (selected) {
-        return current.includes(taskId) ? current : [...current, taskId]
-      }
-
-      return current.filter((candidate) => candidate !== taskId)
-    })
-  }
-
-  function changeAllArchivedTaskSelection(selected: boolean) {
-    setSelectedArchivedTaskIds(selected ? [...archivedTaskRootIds] : [])
-  }
-
-  function runArchivedBulkAction(action: () => void | boolean) {
-    try {
-      if (action() === false) {return}
-      setSelectedArchivedTaskIds([])
-      setError(null)
-    } catch (error_) {
-      setError(errorMessage(error_))
-    }
-  }
 
   return (
     <>
@@ -1115,11 +1020,7 @@ export function App({
       {bulkSelectionMode ? (
         <button
           type="button"
-          onClick={() => {
-            setSelectedTaskIds([])
-            setBulkDeletePending(false)
-            setBulkSelectionMode(false)
-          }}
+          onClick={bulk.exit}
         >
           Exit bulk selection mode
         </button>

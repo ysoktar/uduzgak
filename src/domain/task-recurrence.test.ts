@@ -51,8 +51,8 @@ describe('Task recurrence rules', () => {
 
     expect(recurring?.recurrence).toEqual({ unit: 'month', interval: 2 })
     expect(source).not.toHaveProperty('recurrence')
-    expect(setRecurrence?.(recurring!, null)).toEqual(source)
-    expect(taskDomain.setTaskDueDate(recurring!, null)).not.toHaveProperty('recurrence')
+    expect(setRecurrence?.(recurring, null)).toEqual(source)
+    expect(taskDomain.setTaskDueDate(recurring, null)).not.toHaveProperty('recurrence')
 
     const withoutDueDate = taskDomain.createTask({
       id: 'task-2',

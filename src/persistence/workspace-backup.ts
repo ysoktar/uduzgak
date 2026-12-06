@@ -4,11 +4,9 @@ import {
   loadViewPreferences,
   saveViewPreferences,
 } from './view-preferences-storage'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 export const WORKSPACE_BACKUP_VERSION = 1 as const
 
@@ -25,7 +23,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function hasOnlyKeys(
   value: Record<string, unknown>,
-  keys: readonly string[],
+  keys: ReadonlyArray<string>,
 ): boolean {
   const allowed = new Set(keys)
   return Object.keys(value).every((key) => allowed.has(key))

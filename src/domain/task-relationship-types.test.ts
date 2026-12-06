@@ -6,7 +6,7 @@ describe('task relationship runtime types', () => {
   it('exposes the supported relationship types and rejects unknown values', () => {
     const registry = (
       relationshipDomain as typeof relationshipDomain & {
-        TASK_RELATIONSHIP_TYPES?: readonly string[]
+        TASK_RELATIONSHIP_TYPES?: ReadonlyArray<string>
       }
     ).TASK_RELATIONSHIP_TYPES
     const guard = (

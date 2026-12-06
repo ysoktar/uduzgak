@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { createWorkspaceCommands } from './application/workspace-commands'
 import { createWorkspaceStore } from './application/workspace-store'
 import { createDefaultViewPreferences, updateViewPreferences } from './domain/view-preferences'
-import { loadWorkspace, type KeyValueStore } from './persistence/workspace-storage'
+import { loadWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
+
 import { WorkspaceRoot } from './WorkspaceRoot'
 
 class MemoryStore implements KeyValueStore {

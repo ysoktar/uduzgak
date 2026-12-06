@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  workspaceReducer,
-  type WorkspaceState,
-} from '../domain/workspace'
+import { workspaceReducer } from '../domain/workspace'
+
+import type { WorkspaceState } from '../domain/workspace'
+
 import { createTask } from '../domain/task'
 import { createWorkspaceCommands } from './workspace-commands'
 import type { WorkspaceStore } from './workspace-store'

@@ -11,7 +11,7 @@ import type { ShareableTaskField } from './sync/stage-task-fields'
 const room = 'a'.repeat(64)
 const secret = 'b'.repeat(64)
 const task = createTask({ id: 'task-1', projectId: 'project-1', title: 'Private', now: '2026-11-02T00:00:00.000Z' })
-function fixture(onStage: (settings: {room: string; secret: string}, task: Task, fields: readonly ShareableTaskField[]) => Promise<readonly string[]>) {
+function fixture(onStage: (settings: {room: string; secret: string}, task: Task, fields: ReadonlyArray<ShareableTaskField>) => Promise<ReadonlyArray<string>>) {
   const data = new Map<string,string>()
   const storage = {
     getItem: (key: string) => data.get(key) ?? null,

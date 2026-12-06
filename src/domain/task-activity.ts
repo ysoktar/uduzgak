@@ -64,40 +64,40 @@ export interface TaskActivityEntry {
 }
 
 export interface TaskActivityWorkspaceSnapshot {
-  projects: TaskActivityProjectSnapshot[]
-  lists?: TaskActivityListSnapshot[]
-  tasks: TaskActivityTaskSnapshot[]
-  activity?: TaskActivityEntry[]
+  projects: Array<TaskActivityProjectSnapshot>
+  lists?: Array<TaskActivityListSnapshot>
+  tasks: Array<TaskActivityTaskSnapshot>
+  activity?: Array<TaskActivityEntry>
 }
 
 export type TaskActivityAction =
   | { type: 'task/added'; task: TaskActivityTaskSnapshot }
   | { type: 'task/titleChanged'; taskId: string; title: string }
   | { type: 'task/statusChanged'; taskId: string; status: TaskActivityStatus }
-  | { type: 'task/statusChangedBulk'; taskIds: string[]; status: TaskActivityStatus }
+  | { type: 'task/statusChangedBulk'; taskIds: Array<string>; status: TaskActivityStatus }
   | { type: 'task/priorityChanged'; taskId: string; priority: TaskActivityPriority }
-  | { type: 'task/priorityChangedBulk'; taskIds: string[]; priority: TaskActivityPriority }
+  | { type: 'task/priorityChangedBulk'; taskIds: Array<string>; priority: TaskActivityPriority }
   | { type: 'task/startDateChanged'; taskId: string; startDate: string | null }
-  | { type: 'task/startDateChangedBulk'; taskIds: string[]; startDate: string | null }
+  | { type: 'task/startDateChangedBulk'; taskIds: Array<string>; startDate: string | null }
   | { type: 'task/dueDateChanged'; taskId: string; dueDate: string | null }
-  | { type: 'task/dueDateChangedBulk'; taskIds: string[]; dueDate: string | null }
+  | { type: 'task/dueDateChangedBulk'; taskIds: Array<string>; dueDate: string | null }
   | { type: 'task/projectChanged'; taskId: string; projectId: string }
-  | { type: 'task/projectChangedBulk'; taskIds: string[]; projectId: string }
+  | { type: 'task/projectChangedBulk'; taskIds: Array<string>; projectId: string }
   | { type: 'task/listChanged'; taskId: string; listId: string | null }
-  | { type: 'task/listChangedBulk'; taskIds: string[]; listId: string | null }
+  | { type: 'task/listChangedBulk'; taskIds: Array<string>; listId: string | null }
   | { type: 'task/archived'; taskId: string; archivedAt: string }
-  | { type: 'task/archivedBulk'; taskIds: string[]; archivedAt: string }
+  | { type: 'task/archivedBulk'; taskIds: Array<string>; archivedAt: string }
   | { type: 'task/restored'; taskId: string }
-  | { type: 'task/restoredBulk'; taskIds: string[] }
+  | { type: 'task/restoredBulk'; taskIds: Array<string> }
   | { type: 'task/deleted'; taskId: string }
-  | { type: 'task/deletedBulk'; taskIds: string[] }
+  | { type: 'task/deletedBulk'; taskIds: Array<string> }
   | { type: 'task/recurringCompleted'; taskId: string; occurrence: TaskActivityTaskSnapshot }
-  | { type: 'taskTemplate/instantiated'; tasks: TaskActivityTaskSnapshot[] }
+  | { type: 'taskTemplate/instantiated'; tasks: Array<TaskActivityTaskSnapshot> }
   | {
       type: 'projectTemplate/instantiated'
       project: TaskActivityProjectSnapshot
-      lists: TaskActivityListSnapshot[]
-      tasks: TaskActivityTaskSnapshot[]
+      lists: Array<TaskActivityListSnapshot>
+      tasks: Array<TaskActivityTaskSnapshot>
     }
   | { type: 'project/deleted'; projectId: string }
 
@@ -134,10 +134,10 @@ export function deriveTaskActivityEntries(
   after: TaskActivityWorkspaceSnapshot,
   action: TaskActivityAction,
   occurredAt: string,
-): TaskActivityEntry[] {
+): Array<TaskActivityEntry> {
   assertCanonicalInstant(occurredAt)
 
-  const entries: TaskActivityEntry[] = []
+  const entries: Array<TaskActivityEntry> = []
   let sequence = (before.activity?.length ?? 0) + 1
 
   function append(task: TaskActivityTaskSnapshot, event: TaskActivityEvent) {

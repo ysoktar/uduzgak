@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { GanttViewControls, type GanttViewControlsProps } from './GanttViewControls'
+import { GanttViewControls } from './GanttViewControls'
+
+import type { GanttViewControlsProps } from './GanttViewControls'
 
 function props(overrides: Partial<GanttViewControlsProps> = {}): GanttViewControlsProps {
   return {

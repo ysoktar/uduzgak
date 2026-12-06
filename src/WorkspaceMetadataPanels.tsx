@@ -1,4 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+
+import type { FormEvent } from 'react'
+
 import type { AppProps } from './App'
 import type { CustomFieldType, CustomFieldFormulaOperator } from './domain/custom-field'
 import type { WorkspaceState } from './domain/workspace'

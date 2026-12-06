@@ -33,8 +33,8 @@ function compare(a: RegisterChange, b: RegisterChange): number {
 }
 /** Immutable set-union of uniquely identified register operations. */
 export function mergeRegisterChanges(
-  left: readonly RegisterChange[], right: readonly RegisterChange[],
-): RegisterChange[] {
+  left: ReadonlyArray<RegisterChange>, right: ReadonlyArray<RegisterChange>,
+): Array<RegisterChange> {
   const seen = new Map<string, RegisterChange>()
   for (const input of [...left, ...right]) {
     const change = parseRegisterChange(input)
@@ -47,7 +47,7 @@ export function mergeRegisterChanges(
 }
 /** Experimental scalar-register CRDT: nested values and Workspace replay are not yet supported. */
 export function materializeRegisters(
-  changes: readonly RegisterChange[],
+  changes: ReadonlyArray<RegisterChange>,
 ): Record<string, Record<string, string | number | boolean | null>> {
   const byEntity = new Map<string, Map<string, RegisterChange>>()
   for (const change of mergeRegisterChanges(changes, [])) {

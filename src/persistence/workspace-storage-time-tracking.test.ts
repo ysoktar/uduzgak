@@ -89,14 +89,14 @@ describe('Time-tracking workspace storage', () => {
   it('keeps legacy version-1 Tasks without time tracking valid', () => {
     const storage = new MemoryStorage()
     const state = base()
-    delete state.tasks[0]!.timeEntries
-    delete state.tasks[0]!.timerStartedAt
+    delete state.tasks[0].timeEntries
+    delete state.tasks[0].timerStartedAt
     saveWorkspace(storage, state)
     expect(loadWorkspace(storage)).toEqual(state)
   })
 
   it('rejects malformed live tracking data and tracking data inside templates', () => {
-    const invalidDocuments: unknown[] = []
+    const invalidDocuments: Array<unknown> = []
 
     for (const invalidEntry of [
       {
