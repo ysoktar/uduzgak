@@ -27,7 +27,8 @@ it('TDD 780: separately provisioned rooms never share access credentials', () =>
 })
 it('TDD 781: configurations survive JSON serialization without unexpected fields', () => {
  const room = createRoomProvisioning()
- expect(JSON.parse(JSON.stringify(room.serverConfig))).toEqual({
+ const serialized = JSON.stringify(room.serverConfig)
+ expect(JSON.parse(serialized)).toEqual({
    [room.roomId]: { readers:[room.readerToken], writers:[room.writerToken] },
  })
 })
