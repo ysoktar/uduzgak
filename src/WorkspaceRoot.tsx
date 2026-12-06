@@ -268,9 +268,7 @@ export function WorkspaceRoot({
       onMoveTaskAfter={(taskId, targetTaskId) => {
         guardedCommands.moveTaskAfter(taskId, targetTaskId)
       }}
-      onChangeTaskStatus={(taskId, status) => {
-        guardedCommands.changeTaskStatus(taskId, status)
-      }}
+      onChangeTaskStatus={(taskId, status) => guardedCommands.changeTaskStatus(taskId, status)}
       onChangeTaskRecurrence={(taskId, recurrence) => {
         guardedCommands.changeTaskRecurrence(taskId, recurrence)
       }}

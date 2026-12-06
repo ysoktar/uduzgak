@@ -166,6 +166,22 @@ def run_feature(feature, browser, url, evidence):
             snapshot(page, evidence, 'board-moved')
             page.get_by_role('button', name='Undo Board status change', exact=True).click()
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('todo')
+            page.get_by_label(f'To do board task {TASK}', exact=True).get_by_text(TASK, exact=True).drag_to(
+                page.get_by_label('Drop task into Doing', exact=True)
+            )
+            expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('doing')
+            expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_be_visible()
+            snapshot(page, evidence, 'board-dragged')
+            page.get_by_label(f'Due date for {TASK}', exact=True).fill('2026-12-06')
+            expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_have_count(0)
+            page.get_by_label(f'Recurrence for {TASK}', exact=True).select_option('day')
+            page.get_by_role('button', name=f'Move {TASK} to Done', exact=True).click()
+            expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_have_count(0)
+            data = json.loads(stored_workspace(page))['workspace']
+            occurrences = [task for task in data['tasks'] if task['title'] == TASK]
+            assert sorted(task['status'] for task in occurrences) == ['done', 'todo']
+            page.reload(wait_until='domcontentloaded')
+            expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_count(2)
         elif feature == 'search':
             create_task(page, 'Unrelated task')
             query = page.get_by_label('Search tasks', exact=True)

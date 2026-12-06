@@ -1,3 +1,5 @@
+import { BoardColumn, BoardStatusActions, BoardStatusFeedback, boardStatusLabel, startBoardDrag, useBoardStatusInteraction } from './BoardStatusInteraction'
+import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import { errorMessage } from './workspace-ui-error'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
@@ -146,7 +148,7 @@ export interface AppProps {
   onMoveTask?: (taskId: string, direction: MoveDirection) => void
   onMoveTaskBefore?: (taskId: string, targetTaskId: string) => void
   onMoveTaskAfter?: (taskId: string, targetTaskId: string) => void
-  onChangeTaskStatus?: (taskId: string, status: TaskStatus) => void
+  onChangeTaskStatus?: (taskId: string, status: TaskStatus) => TaskStatusTransition | undefined
   onChangeTaskRecurrence?: (taskId: string, recurrence: TaskRecurrenceRule | null) => void
   onChangeTaskTimeEstimate?: (taskId: string, estimateMinutes: number | null) => void
   onAddTaskTrackedMinutes?: (taskId: string, minutes: number) => void
@@ -446,12 +448,6 @@ export function App({
   }
   const [error, setError] = useState<string | null>(null)
   const [taskReorderResult, setTaskReorderResult] = useState('')
-  const [boardDragResult, setBoardDragResult] = useState('')
-  const [lastBoardStatusChange, setLastBoardStatusChange] = useState<{
-    taskId: string
-    previousStatus: TaskStatus
-    taskTitle: string
-  } | null>(null)
 
   function submitProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -561,6 +557,7 @@ export function App({
       task.archivedAt === undefined &&
       activeProjectIds.has(task.projectId),
   )
+  const board = useBoardStatusInteraction(activeTasks, onChangeTaskStatus)
   const archivedTasks = state.tasks.filter(
     (task) =>
       task.archivedAt !== undefined &&
@@ -842,18 +839,7 @@ export function App({
 
       {error ? <p role="alert">{error}</p> : null}
       <p role="status" aria-label="Task reorder result" aria-live="polite">{taskReorderResult}</p>
-      <p role="status" aria-label="Board drag result" aria-live="polite" aria-atomic="true">{boardDragResult}</p>
-      {boardDragResult ? (
-        <button type="button" onClick={() => setBoardDragResult('')}>Dismiss Board status message</button>
-      ) : null}
-      {taskViewMode === 'board' && lastBoardStatusChange && onChangeTaskStatus ? (
-        <button type="button" title={`Undo status change for ${lastBoardStatusChange.taskTitle} to ${lastBoardStatusChange.previousStatus === 'todo' ? 'To do' : lastBoardStatusChange.previousStatus === 'doing' ? 'Doing' : 'Done'}`} onClick={(event) => {
-          onChangeTaskStatus(lastBoardStatusChange.taskId, lastBoardStatusChange.previousStatus)
-          setBoardDragResult(`Restored ${lastBoardStatusChange.taskTitle} to ${lastBoardStatusChange.previousStatus === 'todo' ? 'To do' : lastBoardStatusChange.previousStatus === 'doing' ? 'Doing' : 'Done'}`)
-          setLastBoardStatusChange(null)
-          if (event.detail === 0) {document.getElementById(`task-status-${lastBoardStatusChange.taskId}`)?.focus()}
-        }}>Undo Board status change</button>
-      ) : null}
+      <BoardStatusFeedback interaction={board} showUndo={taskViewMode === 'board'} />
 
       <label htmlFor="task-search">Search tasks</label>
       <small className="task-search-shortcut-hint">Press / to search tasks</small>
@@ -2773,7 +2759,7 @@ export function App({
                         <button type="button" data-testid="board-reset-filters" title="Clear active Board task filters" aria-description="Clear filters while keeping the current view" onClick={() => {
                           setCustomFieldFilterFieldId('')
                           updateFilterSortPreferences({ query: '', status: 'all', priority: 'all', dueDate: 'all', customFieldFilter: undefined })
-                          setBoardDragResult('Board filters cleared')
+                          board.setMessage('Board filters cleared')
                           taskSearchRef.current?.focus()
                         }}>Show all Board tasks</button>
                       ) : null}
@@ -2809,43 +2795,7 @@ export function App({
 
                     if (entry.type === 'board-column') {
                       return (
-                        <li
-                          key={`board-column-${entry.key}`}
-                          className={`task-board-heading task-board-heading-${entry.key}`}
-                          aria-describedby={`board-keyboard-help-${project.id}`}
-                          aria-label={entry.key === 'todo' ? 'Drop task into To do' : entry.key === 'doing' ? 'Drop task into Doing' : 'Drop task into Done'}
-                          onDragOver={event => event.preventDefault()}
-                          onDrop={event => {
-                            event.preventDefault()
-                            const id=event.dataTransfer.getData('application/x-uduzgak-board-task')
-                            if (!id) {
-                              setBoardDragResult('No task selected for Board drop')
-                              return
-                            }
-                            const dragged=activeTasks.find(t=>t.id===id && t.projectId===project.id)
-                            if (id && !dragged && activeTasks.some(t=>t.id===id)) {
-                              setBoardDragResult('Cannot move tasks between project boards')
-                              return
-                            }
-                            if (!dragged) {
-                              setBoardDragResult('Task is no longer available for Board drop')
-                              return
-                            }
-                            if (dragged.status === entry.key) {
-                              setBoardDragResult(`${dragged.title} is already in ${entry.label}`)
-                              return
-                            }
-                            onChangeTaskStatus?.(dragged.id,entry.key)
-                            setLastBoardStatusChange({ taskId: dragged.id, previousStatus: dragged.status, taskTitle: dragged.title })
-                            setBoardDragResult(`Moved ${dragged.title} into ${entry.key}`)
-                          }}
-                        >
-                          <div role="group" aria-label={`${entry.label} Board column`}>
-                            <h3>{entry.label}</h3>
-                            <span>{entry.count} {entry.count === 1 ? 'task' : 'tasks'}</span>
-                            {entry.count === 0 ? <small>Drop a task here</small> : null}
-                          </div>
-                        </li>
+                        <BoardColumn key={`board-column-${entry.key}`} projectId={project.id} status={entry.key} count={entry.count} interaction={board} />
                       )
                     }
 
@@ -2918,23 +2868,11 @@ export function App({
                     const editedTitle = taskEdits[task.id] ?? task.title
                     const editedDescription = taskDescriptions[task.id] ?? task.description ?? ''
 
-                    const boardStatusLabel =
-                      task.status === 'todo'
-                        ? 'To do'
-                        : task.status === 'doing'
-                          ? 'Doing'
-                          : 'Done'
-
                     return (
                       <li
                         key={task.id}
                         draggable={taskViewMode === 'board'}
-                        onDragStart={event => {
-                          if(taskViewMode === 'board') {
-                            event.dataTransfer.setData('application/x-uduzgak-board-task',task.id)
-                            event.dataTransfer.effectAllowed='move'
-                          }
-                        }}
+                        onDragStart={taskViewMode === 'board' ? event => startBoardDrag(event, task.id) : undefined}
                         className={
                           taskViewMode === 'board'
                             ? `task-board-card task-board-card-${task.status}`
@@ -2944,7 +2882,7 @@ export function App({
                         }
                         aria-label={
                           taskViewMode === 'board'
-                            ? `${boardStatusLabel} board task ${task.title}`
+                            ? `${boardStatusLabel(task.status)} board task ${task.title}`
                             : taskViewMode === 'calendar'
                               ? `${task.dueDate ?? 'No due date'} calendar task ${task.title}`
                               : taskViewMode === 'timeline'
@@ -2972,42 +2910,7 @@ export function App({
                         </label>
                         <span>{task.title}</span>
                         {taskViewMode === 'board' && onChangeTaskStatus ? (
-                          <div className="task-board-actions" role="group" aria-label={`Board status actions for ${task.title}`} aria-describedby={`board-keyboard-help-${project.id}`}>
-                        {task.status !== 'done' ? (
-                          <button type="button" onClick={(event) => {
-                            const nextStatus = task.status === 'todo' ? 'doing' : 'done'
-                            onChangeTaskStatus(task.id, nextStatus)
-                            setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
-                            setBoardDragResult(`Moved ${task.title} to ${nextStatus === 'doing' ? 'Doing' : 'Done'}`)
-                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
-                          }}>Move {task.title} to {task.status === 'todo' ? 'Doing' : 'Done'}</button>
-                        ) : null}
-                        {task.status !== 'todo' ? (
-                          <button type="button" onClick={(event) => {
-                            const previousStatus = task.status === 'done' ? 'doing' : 'todo'
-                            onChangeTaskStatus(task.id, previousStatus)
-                            setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
-                            setBoardDragResult(`Moved ${task.title} to ${previousStatus === 'doing' ? 'Doing' : 'To do'}`)
-                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
-                          }}>Move {task.title} to {task.status === 'done' ? 'Doing' : 'To do'}</button>
-                        ) : null}
-                        {task.status === 'todo' ? (
-                          <button type="button" onClick={(event) => {
-                            onChangeTaskStatus(task.id, 'done')
-                            setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
-                            setBoardDragResult(`Moved ${task.title} to Done`)
-                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
-                          }}>Move {task.title} directly to Done</button>
-                        ) : null}
-                        {task.status === 'done' ? (
-                          <button type="button" onClick={(event) => {
-                            onChangeTaskStatus(task.id, 'todo')
-                            setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
-                            setBoardDragResult(`Moved ${task.title} to To do`)
-                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
-                          }}>Move {task.title} directly to To do</button>
-                        ) : null}
-                          </div>
+                          <BoardStatusActions task={task} interaction={board} />
                         ) : null}
                         <span
                           aria-label={`Subtask count for ${task.title}`}
@@ -3747,13 +3650,7 @@ export function App({
                             <select
                               id={`task-status-${task.id}`}
                               value={task.status}
-                              onChange={(event) => {
-                                onChangeTaskStatus(
-                                  task.id,
-                                  event.target.value as TaskStatus,
-                                )
-                                setLastBoardStatusChange(null)
-                              }}
+                              onChange={event => board.select(task.id, event.target.value as TaskStatus)}
                             >
                               <option value="todo">To do</option>
                               <option value="doing">Doing</option>

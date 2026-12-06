@@ -1,8 +1,9 @@
 import { createTaskGanttScheduleChange } from '../domain/task-gantt'
-import { createNextRecurringTaskOccurrence, createSubtask, createTask, duplicateTask as duplicateTaskDomain } from '../domain/task'
+import { createSubtask, createTask, duplicateTask as duplicateTaskDomain } from '../domain/task'
 import type { WorkspaceCommands, WorkspaceRuntime } from './workspace-command-contract'
 import type { WorkspaceStore } from './workspace-store'
-import type { ActivityTrackableWorkspaceAction } from '../domain/workspace'
+import { createTaskStatusTransition } from './task-status-transition'
+import type { TrackedWorkspaceEdit } from './tracked-workspace-edit'
 
 type Commands = Pick<WorkspaceCommands,
   | 'addTask'
@@ -50,8 +51,9 @@ type Commands = Pick<WorkspaceCommands,
 export function createTasksCommands(
   store: WorkspaceStore,
   runtime: WorkspaceRuntime,
-  dispatchTracked: (action: ActivityTrackableWorkspaceAction, occurredAt: string) => void,
+  edits: TrackedWorkspaceEdit,
 ): Commands {
+  const dispatchTracked = edits.dispatch
   return {
     addTask(projectId, title, listId) {
       const id = runtime.nextId()
@@ -250,48 +252,7 @@ export function createTasksCommands(
       )
     },
 
-    changeTaskStatus(taskId, status) {
-      const task = store.getState().tasks.find((candidate) => candidate.id === taskId)
-
-      if (task?.status === status) {
-        return
-      }
-
-      if (
-        task?.recurrence !== undefined &&
-        task.status !== 'done' &&
-        status === 'done'
-      ) {
-        const id = runtime.nextId()
-        const now = runtime.now()
-        const occurrence = createNextRecurringTaskOccurrence(
-          { ...task, status: 'done' },
-          {
-            id,
-            now,
-          },
-        )
-
-        dispatchTracked(
-          {
-            type: 'task/recurringCompleted',
-            taskId,
-            occurrence,
-          },
-          now,
-        )
-        return
-      }
-
-      dispatchTracked(
-        {
-          type: 'task/statusChanged',
-          taskId,
-          status,
-        },
-        runtime.now(),
-      )
-    },
+    changeTaskStatus: createTaskStatusTransition(store, runtime, edits),
 
     changeTaskRecurrence(taskId, recurrence) {
       store.dispatch({
