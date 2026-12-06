@@ -17,7 +17,7 @@ interface GanttInteractionOptions {
   preferences: ViewPreferences
   updatePreferences: (patch: Partial<ViewPreferences>) => void
   onError: (error: string | null) => void
-  onChangeSchedule?: (taskId: string, startDate: string, dueDate: string) => void
+  onChangeSchedule?: (taskId: string, startDate: string, dueDate: string) => void | boolean
   visibleProjects: Project[]
   visibleTasks: Task[]
   relationships: TaskRelationship[]
@@ -100,7 +100,7 @@ export function useGanttInteraction({
     applySchedule(taskId: string, startDate: string, dueDate: string) {
       if (!onChangeSchedule) {return}
       try {
-        onChangeSchedule(taskId, startDate, dueDate)
+        if (onChangeSchedule(taskId, startDate, dueDate) === false) {return}
         onError(null)
       } catch (error) {
         onError(errorMessage(error))

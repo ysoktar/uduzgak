@@ -1,22 +1,16 @@
-/** Recover from command errors at a single application boundary. */
-export function guardWorkspaceCommands<T extends object>(
-  commands: T,
+export type CommandOutcome<T> = { ok: true; value: T } | { ok: false }
+
+/** Invoke one typed command and report its actual outcome at the UI boundary. */
+export function executeWorkspaceCommand<T>(
+  action: () => T,
   reportError: (message: string | null) => void,
-): T {
-  return new Proxy(commands, {
-    get(target, property, receiver) {
-      const value = Reflect.get(target, property, receiver)
-      if (typeof value !== 'function') {return value}
-      return (...args: unknown[]) => {
-        try {
-          const result = (value as (...callArgs: unknown[]) => unknown)(...args)
-          reportError(null)
-          return result
-        } catch (error) {
-          reportError(error instanceof Error ? error.message : 'Workspace command failed')
-          return undefined
-        }
-      }
-    },
-  })
+): CommandOutcome<T> {
+  try {
+    const value = action()
+    reportError(null)
+    return { ok: true, value }
+  } catch (error) {
+    reportError(error instanceof Error ? error.message : 'Workspace command failed')
+    return { ok: false }
+  }
 }

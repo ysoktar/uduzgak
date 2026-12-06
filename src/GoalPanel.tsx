@@ -14,7 +14,7 @@ export interface GoalPanelProps {
       targetValue: number
       currentValue: number
     },
-  ): void
+  ): void | boolean
   onRenameGoal(goalId: string, name: string): void
   onChangeGoalDescription(goalId: string, description: string | null): void
   onChangeGoalTargetType(goalId: string, targetType: GoalTargetType): void
@@ -186,11 +186,11 @@ export function GoalPanel({
 
   function addGoal(event: FormEvent) {
     event.preventDefault()
-    onAddGoal(name, {
+    if (onAddGoal(name, {
       targetType,
       targetValue: Number(targetValue),
       currentValue: Number(currentValue),
-    })
+    }) === false) {return}
     setName('')
   }
 

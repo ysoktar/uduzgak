@@ -4,7 +4,7 @@ import { App } from './App'
 import { WorkspaceSectionNavigation } from './WorkspaceSectionNavigation'
 import { WorkspaceSupplementalPanels } from './WorkspaceSupplementalPanels'
 import type { WorkspaceCommands } from './application/workspace-commands'
-import { guardWorkspaceCommands } from './application/guarded-workspace-commands'
+import { executeWorkspaceCommand } from './application/guarded-workspace-commands'
 import type { WorkspaceStore } from './application/workspace-store'
 import { deriveDashboardViewModel } from './domain/dashboard'
 import { deriveWorkspaceReportingSnapshot } from './domain/reporting'
@@ -45,293 +45,112 @@ export function WorkspaceRoot({
     ),
   )
 
-  const guardedCommands = guardWorkspaceCommands(commands, setCommandError)
+  function runAction<T>(action: () => T): boolean {
+    return executeWorkspaceCommand(action, setCommandError).ok
+  }
 
   return (
     <>
       {commandError ? <p role="alert">{commandError}</p> : null}
       <WorkspaceSectionNavigation />
-      <WorkspaceSupplementalPanels state={state} dashboard={dashboard} commands={guardedCommands} />
+      <WorkspaceSupplementalPanels state={state} dashboard={dashboard} commands={commands} runAction={runAction} />
       <App
-      state={state}
-      initialViewPreferences={initialViewPreferences}
-      onViewPreferencesChange={onViewPreferencesChange}
-      onCreateTaskRelationship={(type, sourceTaskId, targetTaskId) => {
-        guardedCommands.addTaskRelationship(type, sourceTaskId, targetTaskId)
-      }}
-      onDeleteTaskRelationship={(relationshipId) => {
-        guardedCommands.deleteTaskRelationship(relationshipId)
-      }}
-      onCreateCustomField={(name, type) => {
-        guardedCommands.addCustomField(name, type)
-      }}
-      onRenameCustomField={(fieldId, name) => {
-        guardedCommands.renameCustomField(fieldId, name)
-      }}
-      onChangeCustomFieldType={(fieldId, nextType) => {
-        guardedCommands.changeCustomFieldType(fieldId, nextType)
-      }}
-      onDeleteCustomField={(fieldId) => {
-        guardedCommands.deleteCustomField(fieldId)
-      }}
-      onConfigureCustomFieldFormula={(fieldId, formula) => {
-        guardedCommands.configureCustomFieldFormula(fieldId, formula)
-      }}
-      onAddCustomFieldOption={(fieldId, name) => {
-        guardedCommands.addCustomFieldOption(fieldId, name)
-      }}
-      onRenameCustomFieldOption={(fieldId, optionId, name) => {
-        guardedCommands.renameCustomFieldOption(fieldId, optionId, name)
-      }}
-      onDeleteCustomFieldOption={(fieldId, optionId) => {
-        guardedCommands.deleteCustomFieldOption(fieldId, optionId)
-      }}
-      onChangeTaskCustomFieldValue={(taskId, fieldId, value) => {
-        guardedCommands.changeTaskCustomFieldValue(taskId, fieldId, value)
-      }}
-      onChangeTasksCustomFieldValue={(taskIds, fieldId, value) => {
-        guardedCommands.changeTasksCustomFieldValue(taskIds, fieldId, value)
-      }}
-      onCreatePerson={(name) => {
-        guardedCommands.addPerson(name)
-      }}
-      onRenamePerson={(personId, name) => {
-        guardedCommands.renamePerson(personId, name)
-      }}
-      onDeletePerson={(personId) => {
-        guardedCommands.deletePerson(personId)
-      }}
-      onChangeTaskAssignee={(taskId, personId, assigned) => {
-        if (assigned) {
-          guardedCommands.assignTaskAssignee(taskId, personId)
-        } else {
-          guardedCommands.removeTaskAssignee(taskId, personId)
-        }
-      }}
-      onChangeTasksAssignee={(taskIds, personId, assigned) => {
-        guardedCommands.changeTasksAssignee(taskIds, personId, assigned)
-      }}
-      onCreateTag={(name) => {
-        guardedCommands.addTag(name)
-      }}
-      onRenameTag={(tagId, name) => {
-        guardedCommands.renameTag(tagId, name)
-      }}
-      onDeleteTag={(tagId) => {
-        guardedCommands.deleteTag(tagId)
-      }}
-      onChangeTaskTag={(taskId, tagId, assigned) => {
-        if (assigned) {
-          guardedCommands.assignTaskTag(taskId, tagId)
-        } else {
-          guardedCommands.removeTaskTag(taskId, tagId)
-        }
-      }}
-      onChangeTasksTag={(taskIds, tagId, assigned) => {
-        guardedCommands.changeTasksTag(taskIds, tagId, assigned)
-      }}
-      onCreateArea={(name) => {
-        guardedCommands.addArea(name)
-      }}
-      onRenameArea={(areaId, name) => {
-        guardedCommands.renameArea(areaId, name)
-      }}
-      onDeleteArea={(areaId) => {
-        guardedCommands.deleteArea(areaId)
-      }}
-      onMoveArea={(areaId, direction) => {
-        guardedCommands.moveArea(areaId, direction)
-      }}
-      onChangeProjectArea={(projectId, areaId) => {
-        guardedCommands.changeProjectArea(projectId, areaId)
-      }}
-      onCreateTaskList={(projectId, name) => {
-        guardedCommands.addTaskList(projectId, name)
-      }}
-      onRenameTaskList={(listId, name) => {
-        guardedCommands.renameTaskList(listId, name)
-      }}
-      onDeleteTaskList={(listId) => {
-        guardedCommands.deleteTaskList(listId)
-      }}
-      onMoveTaskList={(listId, direction) => {
-        guardedCommands.moveTaskList(listId, direction)
-      }}
-      onMoveTaskListBefore={(listId, targetListId) => {
-        guardedCommands.moveTaskListBefore(listId, targetListId)
-      }}
-      onMoveTaskListAfter={(listId, targetListId) => {
-        guardedCommands.moveTaskListAfter(listId, targetListId)
-      }}
-      onChangeTaskList={(taskId, listId) => {
-        guardedCommands.changeTaskList(taskId, listId)
-      }}
-      onChangeTasksList={(taskIds, listId) => {
-        guardedCommands.changeTasksList(taskIds, listId)
-      }}
-      onAddChecklistItem={(taskId, text) => {
-        guardedCommands.addChecklistItem(taskId, text)
-      }}
-      onRenameChecklistItem={(taskId, itemId, text) => {
-        guardedCommands.renameChecklistItem(taskId, itemId, text)
-      }}
-      onChangeChecklistItemCompleted={(taskId, itemId, completed) => {
-        guardedCommands.changeChecklistItemCompleted(taskId, itemId, completed)
-      }}
-      onDeleteChecklistItem={(taskId, itemId) => {
-        guardedCommands.deleteChecklistItem(taskId, itemId)
-      }}
-      onMoveChecklistItem={(taskId, itemId, direction) => {
-        guardedCommands.moveChecklistItem(taskId, itemId, direction)
-      }}
-      onMoveProject={(projectId, direction) => {
-        guardedCommands.moveProject(projectId, direction)
-      }}
-      onMoveProjectBefore={(projectId, targetProjectId) => {
-        guardedCommands.moveProjectBefore(projectId, targetProjectId)
-      }}
-      onMoveProjectAfter={(projectId, targetProjectId) => {
-        guardedCommands.moveProjectAfter(projectId, targetProjectId)
-      }}
-      onCreateProject={(name) => {
-        guardedCommands.addProject(name)
-      }}
-      onSaveProjectTemplate={(projectId, name) => {
-        guardedCommands.saveProjectTemplate(projectId, name)
-      }}
-      onCreateProjectFromTemplate={(templateId) => {
-        guardedCommands.createProjectFromTemplate(templateId)
-      }}
-      onDeleteProjectTemplate={(templateId) => {
-        guardedCommands.deleteProjectTemplate(templateId)
-      }}
-      onSaveTaskTemplate={(taskId, name) => {
-        guardedCommands.saveTaskTemplate(taskId, name)
-      }}
-      onCreateTaskFromTemplate={(templateId, projectId, listId) => {
-        guardedCommands.createTaskFromTemplate(templateId, projectId, listId)
-      }}
-      onDeleteTaskTemplate={(templateId) => {
-        guardedCommands.deleteTaskTemplate(templateId)
-      }}
-      onArchiveProject={(projectId) => {
-        guardedCommands.archiveProject(projectId)
-      }}
-      onRestoreProject={(projectId) => {
-        guardedCommands.restoreProject(projectId)
-      }}
-      onRenameProject={(projectId, name) => {
-        guardedCommands.renameProject(projectId, name)
-      }}
-      onChangeProjectDescription={(projectId, description) => {
-        guardedCommands.changeProjectDescription(projectId, description)
-      }}
-      onCreateTask={(projectId, title, listId) => {
-        guardedCommands.addTask(projectId, title, listId)
-      }}
-      onCreateSubtask={(parentTaskId, title) => {
-        guardedCommands.addSubtask(parentTaskId, title)
-      }}
-      onDuplicateTask={(taskId) => {
-        guardedCommands.duplicateTask(taskId)
-      }}
-      onArchiveTask={(taskId) => {
-        guardedCommands.archiveTask(taskId)
-      }}
-      onArchiveTasks={(taskIds) => {
-        guardedCommands.archiveTasks(taskIds)
-      }}
-      onRestoreTask={(taskId) => {
-        guardedCommands.restoreTask(taskId)
-      }}
-      onRestoreTasks={(taskIds) => {
-        guardedCommands.restoreTasks(taskIds)
-      }}
-      onDeleteProject={(projectId) => {
-        guardedCommands.deleteProject(projectId)
-      }}
-      onRenameTask={(taskId, title) => {
-        guardedCommands.renameTask(taskId, title)
-      }}
-      onDeleteTask={(taskId) => {
-        guardedCommands.deleteTask(taskId)
-      }}
-      onDeleteTasks={(taskIds) => {
-        guardedCommands.deleteTasks(taskIds)
-      }}
-      onMoveTask={(taskId, direction) => {
-        guardedCommands.moveTask(taskId, direction)
-      }}
-      onMoveTaskBefore={(taskId, targetTaskId) => {
-        guardedCommands.moveTaskBefore(taskId, targetTaskId)
-      }}
-      onMoveTaskAfter={(taskId, targetTaskId) => {
-        guardedCommands.moveTaskAfter(taskId, targetTaskId)
-      }}
-      onChangeTaskStatus={(taskId, status) => guardedCommands.changeTaskStatus(taskId, status)}
-      onChangeTaskRecurrence={(taskId, recurrence) => {
-        guardedCommands.changeTaskRecurrence(taskId, recurrence)
-      }}
-      onChangeTaskTimeEstimate={(taskId, estimateMinutes) => {
-        guardedCommands.changeTaskTimeEstimate(taskId, estimateMinutes)
-      }}
-      onAddTaskTrackedMinutes={(taskId, minutes) => {
-        guardedCommands.addTaskTrackedMinutes(taskId, minutes)
-      }}
-      onStartTaskTimer={(taskId) => {
-        guardedCommands.startTaskTimer(taskId)
-      }}
-      onStopTaskTimer={(taskId) => {
-        guardedCommands.stopTaskTimer(taskId)
-      }}
-      onDeleteTaskTimeEntry={(taskId, entryId) => {
-        guardedCommands.deleteTaskTimeEntry(taskId, entryId)
-      }}
-      onAddTaskAttachment={(taskId, input) => {
-        guardedCommands.addTaskAttachment(taskId, input)
-      }}
-      onDeleteTaskAttachment={(taskId, attachmentId) => {
-        guardedCommands.deleteTaskAttachment(taskId, attachmentId)
-      }}
-      onChangeTasksStatus={(taskIds, status) => {
-        guardedCommands.changeTasksStatus(taskIds, status)
-      }}
-      onChangeTaskPriority={(taskId, priority) => {
-        guardedCommands.changeTaskPriority(taskId, priority)
-      }}
-      onChangeTasksPriority={(taskIds, priority) => {
-        guardedCommands.changeTasksPriority(taskIds, priority)
-      }}
-      onChangeTaskStartDate={(taskId, startDate) => {
-        guardedCommands.changeTaskStartDate(taskId, startDate)
-      }}
-      onChangeTasksStartDate={(taskIds, startDate) => {
-        guardedCommands.changeTasksStartDate(taskIds, startDate)
-      }}
-      onChangeTaskDueDate={(taskId, dueDate) => {
-        guardedCommands.changeTaskDueDate(taskId, dueDate)
-      }}
-      onChangeTasksDueDate={(taskIds, dueDate) => {
-        guardedCommands.changeTasksDueDate(taskIds, dueDate)
-      }}
-      onChangeTaskMilestone={(taskId, isMilestone) => {
-        guardedCommands.changeTaskMilestone(taskId, isMilestone)
-      }}
-      onCaptureTaskGanttBaseline={(taskId) => {
-        guardedCommands.captureTaskGanttBaseline(taskId)
-      }}
-      onChangeTaskGanttSchedule={(taskId, startDate, dueDate) => {
-        guardedCommands.changeTaskGanttSchedule(taskId, startDate, dueDate)
-      }}
-      onChangeTaskDescription={(taskId, description) => {
-        guardedCommands.changeTaskDescription(taskId, description)
-      }}
-      onChangeTaskProject={(taskId, projectId) => {
-        guardedCommands.changeTaskProject(taskId, projectId)
-      }}
-      onChangeTasksProject={(taskIds, projectId) => {
-        guardedCommands.changeTasksProject(taskIds, projectId)
-      }}
+        state={state}
+        initialViewPreferences={initialViewPreferences}
+        onViewPreferencesChange={onViewPreferencesChange}
+        onCreateTaskRelationship={(type, sourceTaskId, targetTaskId) => runAction(() => commands.addTaskRelationship(type, sourceTaskId, targetTaskId))}
+        onDeleteTaskRelationship={(relationshipId) => runAction(() => commands.deleteTaskRelationship(relationshipId))}
+        onCreateCustomField={(name, type) => runAction(() => commands.addCustomField(name, type))}
+        onRenameCustomField={(fieldId, name) => runAction(() => commands.renameCustomField(fieldId, name))}
+        onChangeCustomFieldType={(fieldId, nextType) => runAction(() => commands.changeCustomFieldType(fieldId, nextType))}
+        onDeleteCustomField={(fieldId) => runAction(() => commands.deleteCustomField(fieldId))}
+        onConfigureCustomFieldFormula={(fieldId, formula) => runAction(() => commands.configureCustomFieldFormula(fieldId, formula))}
+        onAddCustomFieldOption={(fieldId, name) => runAction(() => commands.addCustomFieldOption(fieldId, name))}
+        onRenameCustomFieldOption={(fieldId, optionId, name) => runAction(() => commands.renameCustomFieldOption(fieldId, optionId, name))}
+        onDeleteCustomFieldOption={(fieldId, optionId) => runAction(() => commands.deleteCustomFieldOption(fieldId, optionId))}
+        onChangeTaskCustomFieldValue={(taskId, fieldId, value) => runAction(() => commands.changeTaskCustomFieldValue(taskId, fieldId, value))}
+        onChangeTasksCustomFieldValue={(taskIds, fieldId, value) => runAction(() => commands.changeTasksCustomFieldValue(taskIds, fieldId, value))}
+        onCreatePerson={(name) => runAction(() => commands.addPerson(name))}
+        onRenamePerson={(personId, name) => runAction(() => commands.renamePerson(personId, name))}
+        onDeletePerson={(personId) => runAction(() => commands.deletePerson(personId))}
+        onChangeTaskAssignee={(taskId, personId, assigned) => runAction(() => assigned ? commands.assignTaskAssignee(taskId, personId) : commands.removeTaskAssignee(taskId, personId))}
+        onChangeTasksAssignee={(taskIds, personId, assigned) => runAction(() => commands.changeTasksAssignee(taskIds, personId, assigned))}
+        onCreateTag={(name) => runAction(() => commands.addTag(name))}
+        onRenameTag={(tagId, name) => runAction(() => commands.renameTag(tagId, name))}
+        onDeleteTag={(tagId) => runAction(() => commands.deleteTag(tagId))}
+        onChangeTaskTag={(taskId, tagId, assigned) => runAction(() => assigned ? commands.assignTaskTag(taskId, tagId) : commands.removeTaskTag(taskId, tagId))}
+        onChangeTasksTag={(taskIds, tagId, assigned) => runAction(() => commands.changeTasksTag(taskIds, tagId, assigned))}
+        onCreateArea={(name) => runAction(() => commands.addArea(name))}
+        onRenameArea={(areaId, name) => runAction(() => commands.renameArea(areaId, name))}
+        onDeleteArea={(areaId) => runAction(() => commands.deleteArea(areaId))}
+        onMoveArea={(areaId, direction) => runAction(() => commands.moveArea(areaId, direction))}
+        onChangeProjectArea={(projectId, areaId) => runAction(() => commands.changeProjectArea(projectId, areaId))}
+        onCreateTaskList={(projectId, name) => runAction(() => commands.addTaskList(projectId, name))}
+        onRenameTaskList={(listId, name) => runAction(() => commands.renameTaskList(listId, name))}
+        onDeleteTaskList={(listId) => runAction(() => commands.deleteTaskList(listId))}
+        onMoveTaskList={(listId, direction) => runAction(() => commands.moveTaskList(listId, direction))}
+        onMoveTaskListBefore={(listId, targetListId) => runAction(() => commands.moveTaskListBefore(listId, targetListId))}
+        onMoveTaskListAfter={(listId, targetListId) => runAction(() => commands.moveTaskListAfter(listId, targetListId))}
+        onChangeTaskList={(taskId, listId) => runAction(() => commands.changeTaskList(taskId, listId))}
+        onChangeTasksList={(taskIds, listId) => runAction(() => commands.changeTasksList(taskIds, listId))}
+        onAddChecklistItem={(taskId, text) => runAction(() => commands.addChecklistItem(taskId, text))}
+        onRenameChecklistItem={(taskId, itemId, text) => runAction(() => commands.renameChecklistItem(taskId, itemId, text))}
+        onChangeChecklistItemCompleted={(taskId, itemId, completed) => runAction(() => commands.changeChecklistItemCompleted(taskId, itemId, completed))}
+        onDeleteChecklistItem={(taskId, itemId) => runAction(() => commands.deleteChecklistItem(taskId, itemId))}
+        onMoveChecklistItem={(taskId, itemId, direction) => runAction(() => commands.moveChecklistItem(taskId, itemId, direction))}
+        onMoveProject={(projectId, direction) => runAction(() => commands.moveProject(projectId, direction))}
+        onMoveProjectBefore={(projectId, targetProjectId) => runAction(() => commands.moveProjectBefore(projectId, targetProjectId))}
+        onMoveProjectAfter={(projectId, targetProjectId) => runAction(() => commands.moveProjectAfter(projectId, targetProjectId))}
+        onCreateProject={(name) => runAction(() => commands.addProject(name))}
+        onSaveProjectTemplate={(projectId, name) => runAction(() => commands.saveProjectTemplate(projectId, name))}
+        onCreateProjectFromTemplate={(templateId) => runAction(() => commands.createProjectFromTemplate(templateId))}
+        onDeleteProjectTemplate={(templateId) => runAction(() => commands.deleteProjectTemplate(templateId))}
+        onSaveTaskTemplate={(taskId, name) => runAction(() => commands.saveTaskTemplate(taskId, name))}
+        onCreateTaskFromTemplate={(templateId, projectId, listId) => runAction(() => commands.createTaskFromTemplate(templateId, projectId, listId))}
+        onDeleteTaskTemplate={(templateId) => runAction(() => commands.deleteTaskTemplate(templateId))}
+        onArchiveProject={(projectId) => runAction(() => commands.archiveProject(projectId))}
+        onRestoreProject={(projectId) => runAction(() => commands.restoreProject(projectId))}
+        onRenameProject={(projectId, name) => runAction(() => commands.renameProject(projectId, name))}
+        onChangeProjectDescription={(projectId, description) => runAction(() => commands.changeProjectDescription(projectId, description))}
+        onCreateTask={(projectId, title, listId) => runAction(() => commands.addTask(projectId, title, listId))}
+        onCreateSubtask={(parentTaskId, title) => runAction(() => commands.addSubtask(parentTaskId, title))}
+        onDuplicateTask={(taskId) => runAction(() => commands.duplicateTask(taskId))}
+        onArchiveTask={(taskId) => runAction(() => commands.archiveTask(taskId))}
+        onArchiveTasks={(taskIds) => runAction(() => commands.archiveTasks(taskIds))}
+        onRestoreTask={(taskId) => runAction(() => commands.restoreTask(taskId))}
+        onRestoreTasks={(taskIds) => runAction(() => commands.restoreTasks(taskIds))}
+        onDeleteProject={(projectId) => runAction(() => commands.deleteProject(projectId))}
+        onRenameTask={(taskId, title) => runAction(() => commands.renameTask(taskId, title))}
+        onDeleteTask={(taskId) => runAction(() => commands.deleteTask(taskId))}
+        onDeleteTasks={(taskIds) => runAction(() => commands.deleteTasks(taskIds))}
+        onMoveTask={(taskId, direction) => runAction(() => commands.moveTask(taskId, direction))}
+        onMoveTaskBefore={(taskId, targetTaskId) => runAction(() => commands.moveTaskBefore(taskId, targetTaskId))}
+        onMoveTaskAfter={(taskId, targetTaskId) => runAction(() => commands.moveTaskAfter(taskId, targetTaskId))}
+        onChangeTaskStatus={(taskId, status) => {
+          const result = executeWorkspaceCommand(() => commands.changeTaskStatus(taskId, status), setCommandError)
+          return result.ok ? result.value : undefined
+        }}
+        onChangeTaskRecurrence={(taskId, recurrence) => runAction(() => commands.changeTaskRecurrence(taskId, recurrence))}
+        onChangeTaskTimeEstimate={(taskId, estimateMinutes) => runAction(() => commands.changeTaskTimeEstimate(taskId, estimateMinutes))}
+        onAddTaskTrackedMinutes={(taskId, minutes) => runAction(() => commands.addTaskTrackedMinutes(taskId, minutes))}
+        onStartTaskTimer={(taskId) => runAction(() => commands.startTaskTimer(taskId))}
+        onStopTaskTimer={(taskId) => runAction(() => commands.stopTaskTimer(taskId))}
+        onDeleteTaskTimeEntry={(taskId, entryId) => runAction(() => commands.deleteTaskTimeEntry(taskId, entryId))}
+        onAddTaskAttachment={(taskId, input) => runAction(() => commands.addTaskAttachment(taskId, input))}
+        onDeleteTaskAttachment={(taskId, attachmentId) => runAction(() => commands.deleteTaskAttachment(taskId, attachmentId))}
+        onChangeTasksStatus={(taskIds, status) => runAction(() => commands.changeTasksStatus(taskIds, status))}
+        onChangeTaskPriority={(taskId, priority) => runAction(() => commands.changeTaskPriority(taskId, priority))}
+        onChangeTasksPriority={(taskIds, priority) => runAction(() => commands.changeTasksPriority(taskIds, priority))}
+        onChangeTaskStartDate={(taskId, startDate) => runAction(() => commands.changeTaskStartDate(taskId, startDate))}
+        onChangeTasksStartDate={(taskIds, startDate) => runAction(() => commands.changeTasksStartDate(taskIds, startDate))}
+        onChangeTaskDueDate={(taskId, dueDate) => runAction(() => commands.changeTaskDueDate(taskId, dueDate))}
+        onChangeTasksDueDate={(taskIds, dueDate) => runAction(() => commands.changeTasksDueDate(taskIds, dueDate))}
+        onChangeTaskMilestone={(taskId, isMilestone) => runAction(() => commands.changeTaskMilestone(taskId, isMilestone))}
+        onCaptureTaskGanttBaseline={(taskId) => runAction(() => commands.captureTaskGanttBaseline(taskId))}
+        onChangeTaskGanttSchedule={(taskId, startDate, dueDate) => runAction(() => commands.changeTaskGanttSchedule(taskId, startDate, dueDate))}
+        onChangeTaskDescription={(taskId, description) => runAction(() => commands.changeTaskDescription(taskId, description))}
+        onChangeTaskProject={(taskId, projectId) => runAction(() => commands.changeTaskProject(taskId, projectId))}
+        onChangeTasksProject={(taskIds, projectId) => runAction(() => commands.changeTasksProject(taskIds, projectId))}
       />
     </>
   )

@@ -159,6 +159,32 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('doing')
             data = json.loads(stored_workspace(page))['workspace']
             assert any(task['title'] == TASK and task['status'] == 'doing' for task in data['tasks'])
+            # Fault injection in this disposable context only. Drive the rejected
+            # edit and its explicit retry through the ordinary UI.
+            before = stored_workspace(page)
+            title = page.get_by_label(f'Title for {TASK}', exact=True)
+            save = page.get_by_role('button', name=f'Save title for {TASK}', exact=True)
+            page.evaluate("""() => {
+                const original = Storage.prototype.setItem;
+                window.verifyRestoreStorage = () => {Storage.prototype.setItem = original};
+                Storage.prototype.setItem = function(key, value) {
+                    if (key === 'workspace-app.workspace') throw new Error('Synthetic storage unavailable');
+                    return original.call(this, key, value);
+                };
+            }""")
+            try:
+                title.fill('Retained verification draft')
+                save.click()
+                expect(page.get_by_role('alert').filter(has_text='Synthetic storage unavailable')).to_be_visible()
+                expect(title).to_have_value('Retained verification draft')
+                assert stored_workspace(page) == before
+                snapshot(page, evidence, 'workspace-rejected-edit')
+            finally:
+                page.evaluate("() => {window.verifyRestoreStorage(); delete window.verifyRestoreStorage}")
+            save.click()
+            expect(page.get_by_label('Status for Retained verification draft', exact=True)).to_have_value('doing')
+            page.reload(wait_until='domcontentloaded')
+            expect(page.get_by_label('Status for Retained verification draft', exact=True)).to_have_value('doing')
         elif feature == 'board':
             page.get_by_label('Task view', exact=True).select_option('board')
             page.get_by_role('button', name=f'Move {TASK} to Doing', exact=True).click()

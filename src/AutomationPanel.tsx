@@ -495,7 +495,7 @@ function AutomationEditor({
 
 export interface AutomationPanelProps {
   state: WorkspaceState
-  onAddAutomation: WorkspaceCommands['addAutomation']
+  onAddAutomation: (...args: Parameters<WorkspaceCommands['addAutomation']>) => boolean | ReturnType<WorkspaceCommands['addAutomation']>
   onRenameAutomation: WorkspaceCommands['renameAutomation']
   onSetAutomationEnabled: WorkspaceCommands['setAutomationEnabled']
   onChangeAutomationTrigger: WorkspaceCommands['changeAutomationTrigger']
@@ -523,12 +523,12 @@ export function AutomationPanel({
     event.preventDefault()
     if (!name.trim()) {return}
 
-    onAddAutomation(name, {
+    if (onAddAutomation(name, {
       enabled,
       trigger: triggerFromKind(triggerKind),
       conditions: [],
       actions: [],
-    })
+    }) === false) {return}
     setName('')
   }
 

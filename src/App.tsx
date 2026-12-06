@@ -1,6 +1,7 @@
 import { BoardColumn, BoardStatusActions, BoardStatusFeedback, boardStatusLabel, startBoardDrag, useBoardStatusInteraction } from './BoardStatusInteraction'
 import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
+import { TaskTextEditor, useTaskTextEditing } from './TaskTextEditing'
 import { errorMessage } from './workspace-ui-error'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { GanttViewControls } from './GanttViewControls'
@@ -65,99 +66,99 @@ import {
 
 export interface AppProps {
   state?: WorkspaceState
-  onCreateTaskRelationship?: (type: TaskRelationshipType, sourceTaskId: string, targetTaskId: string) => void
-  onDeleteTaskRelationship?: (relationshipId: string) => void
-  onCreateCustomField?: (name: string, type: CustomFieldType) => void
-  onRenameCustomField?: (fieldId: string, name: string) => void
-  onChangeCustomFieldType?: (fieldId: string, nextType: CustomFieldType) => void
-  onDeleteCustomField?: (fieldId: string) => void
-  onConfigureCustomFieldFormula?: (fieldId: string, formula: CustomFieldFormula | null) => void
-  onAddCustomFieldOption?: (fieldId: string, name: string) => void
-  onRenameCustomFieldOption?: (fieldId: string, optionId: string, name: string) => void
-  onDeleteCustomFieldOption?: (fieldId: string, optionId: string) => void
-  onChangeTaskCustomFieldValue?: (taskId: string, fieldId: string, value: CustomFieldValue | null) => void
-  onChangeTasksCustomFieldValue?: (taskIds: string[], fieldId: string, value: CustomFieldValue | null) => void
-  onCreatePerson?: (name: string) => void
-  onRenamePerson?: (personId: string, name: string) => void
-  onDeletePerson?: (personId: string) => void
-  onChangeTaskAssignee?: (taskId: string, personId: string, assigned: boolean) => void
-  onChangeTasksAssignee?: (taskIds: string[], personId: string, assigned: boolean) => void
-  onCreateTag?: (name: string) => void
-  onRenameTag?: (tagId: string, name: string) => void
-  onDeleteTag?: (tagId: string) => void
-  onChangeTaskTag?: (taskId: string, tagId: string, assigned: boolean) => void
-  onChangeTasksTag?: (taskIds: string[], tagId: string, assigned: boolean) => void
-  onCreateArea?: (name: string) => void
-  onRenameArea?: (areaId: string, name: string) => void
-  onDeleteArea?: (areaId: string) => void
-  onMoveArea?: (areaId: string, direction: MoveDirection) => void
-  onChangeProjectArea?: (projectId: string, areaId: string | null) => void
-  onCreateTaskList?: (projectId: string, name: string) => void
-  onRenameTaskList?: (listId: string, name: string) => void
-  onDeleteTaskList?: (listId: string) => void
-  onMoveTaskList?: (listId: string, direction: MoveDirection) => void
-  onMoveTaskListBefore?: (listId: string, targetListId: string) => void
-  onMoveTaskListAfter?: (listId: string, targetListId: string) => void
-  onChangeTaskList?: (taskId: string, listId: string | null) => void
-  onChangeTasksList?: (taskIds: string[], listId: string | null) => void
-  onAddChecklistItem?: (taskId: string, text: string) => void
-  onRenameChecklistItem?: (taskId: string, itemId: string, text: string) => void
-  onChangeChecklistItemCompleted?: (taskId: string, itemId: string, completed: boolean) => void
-  onDeleteChecklistItem?: (taskId: string, itemId: string) => void
-  onMoveChecklistItem?: (taskId: string, itemId: string, direction: MoveDirection) => void
-  onMoveProject?: (projectId: string, direction: MoveDirection) => void
-  onMoveProjectBefore?: (projectId: string, targetProjectId: string) => void
-  onMoveProjectAfter?: (projectId: string, targetProjectId: string) => void
-  onCreateProject?: (name: string) => void
-  onSaveProjectTemplate?: (projectId: string, name: string) => void
-  onCreateProjectFromTemplate?: (templateId: string) => void
-  onDeleteProjectTemplate?: (templateId: string) => void
-  onSaveTaskTemplate?: (taskId: string, name: string) => void
-  onCreateTaskFromTemplate?: (templateId: string, projectId: string, listId?: string) => void
-  onDeleteTaskTemplate?: (templateId: string) => void
-  onArchiveProject?: (projectId: string) => void
-  onRestoreProject?: (projectId: string) => void
-  onRenameProject?: (projectId: string, name: string) => void
-  onChangeProjectDescription?: (projectId: string, description: string | null) => void
-  onCreateTask?: (projectId: string, title: string, listId?: string) => void
-  onCreateSubtask?: (parentTaskId: string, title: string) => void
-  onDuplicateTask?: (taskId: string) => void
-  onArchiveTask?: (taskId: string) => void
-  onRestoreTask?: (taskId: string) => void
-  onRestoreTasks?: (taskIds: string[]) => void
-  onDeleteProject?: (projectId: string) => void
-  onRenameTask?: (taskId: string, title: string) => void
-  onDeleteTask?: (taskId: string) => void
-  onDeleteTasks?: (taskIds: string[]) => void
-  onMoveTask?: (taskId: string, direction: MoveDirection) => void
-  onMoveTaskBefore?: (taskId: string, targetTaskId: string) => void
-  onMoveTaskAfter?: (taskId: string, targetTaskId: string) => void
+  onCreateTaskRelationship?: (type: TaskRelationshipType, sourceTaskId: string, targetTaskId: string) => void | boolean
+  onDeleteTaskRelationship?: (relationshipId: string) => void | boolean
+  onCreateCustomField?: (name: string, type: CustomFieldType) => void | boolean
+  onRenameCustomField?: (fieldId: string, name: string) => void | boolean
+  onChangeCustomFieldType?: (fieldId: string, nextType: CustomFieldType) => void | boolean
+  onDeleteCustomField?: (fieldId: string) => void | boolean
+  onConfigureCustomFieldFormula?: (fieldId: string, formula: CustomFieldFormula | null) => void | boolean
+  onAddCustomFieldOption?: (fieldId: string, name: string) => void | boolean
+  onRenameCustomFieldOption?: (fieldId: string, optionId: string, name: string) => void | boolean
+  onDeleteCustomFieldOption?: (fieldId: string, optionId: string) => void | boolean
+  onChangeTaskCustomFieldValue?: (taskId: string, fieldId: string, value: CustomFieldValue | null) => void | boolean
+  onChangeTasksCustomFieldValue?: (taskIds: string[], fieldId: string, value: CustomFieldValue | null) => void | boolean
+  onCreatePerson?: (name: string) => void | boolean
+  onRenamePerson?: (personId: string, name: string) => void | boolean
+  onDeletePerson?: (personId: string) => void | boolean
+  onChangeTaskAssignee?: (taskId: string, personId: string, assigned: boolean) => void | boolean
+  onChangeTasksAssignee?: (taskIds: string[], personId: string, assigned: boolean) => void | boolean
+  onCreateTag?: (name: string) => void | boolean
+  onRenameTag?: (tagId: string, name: string) => void | boolean
+  onDeleteTag?: (tagId: string) => void | boolean
+  onChangeTaskTag?: (taskId: string, tagId: string, assigned: boolean) => void | boolean
+  onChangeTasksTag?: (taskIds: string[], tagId: string, assigned: boolean) => void | boolean
+  onCreateArea?: (name: string) => void | boolean
+  onRenameArea?: (areaId: string, name: string) => void | boolean
+  onDeleteArea?: (areaId: string) => void | boolean
+  onMoveArea?: (areaId: string, direction: MoveDirection) => void | boolean
+  onChangeProjectArea?: (projectId: string, areaId: string | null) => void | boolean
+  onCreateTaskList?: (projectId: string, name: string) => void | boolean
+  onRenameTaskList?: (listId: string, name: string) => void | boolean
+  onDeleteTaskList?: (listId: string) => void | boolean
+  onMoveTaskList?: (listId: string, direction: MoveDirection) => void | boolean
+  onMoveTaskListBefore?: (listId: string, targetListId: string) => void | boolean
+  onMoveTaskListAfter?: (listId: string, targetListId: string) => void | boolean
+  onChangeTaskList?: (taskId: string, listId: string | null) => void | boolean
+  onChangeTasksList?: (taskIds: string[], listId: string | null) => void | boolean
+  onAddChecklistItem?: (taskId: string, text: string) => void | boolean
+  onRenameChecklistItem?: (taskId: string, itemId: string, text: string) => void | boolean
+  onChangeChecklistItemCompleted?: (taskId: string, itemId: string, completed: boolean) => void | boolean
+  onDeleteChecklistItem?: (taskId: string, itemId: string) => void | boolean
+  onMoveChecklistItem?: (taskId: string, itemId: string, direction: MoveDirection) => void | boolean
+  onMoveProject?: (projectId: string, direction: MoveDirection) => void | boolean
+  onMoveProjectBefore?: (projectId: string, targetProjectId: string) => void | boolean
+  onMoveProjectAfter?: (projectId: string, targetProjectId: string) => void | boolean
+  onCreateProject?: (name: string) => void | boolean
+  onSaveProjectTemplate?: (projectId: string, name: string) => void | boolean
+  onCreateProjectFromTemplate?: (templateId: string) => void | boolean
+  onDeleteProjectTemplate?: (templateId: string) => void | boolean
+  onSaveTaskTemplate?: (taskId: string, name: string) => void | boolean
+  onCreateTaskFromTemplate?: (templateId: string, projectId: string, listId?: string) => void | boolean
+  onDeleteTaskTemplate?: (templateId: string) => void | boolean
+  onArchiveProject?: (projectId: string) => void | boolean
+  onRestoreProject?: (projectId: string) => void | boolean
+  onRenameProject?: (projectId: string, name: string) => void | boolean
+  onChangeProjectDescription?: (projectId: string, description: string | null) => void | boolean
+  onCreateTask?: (projectId: string, title: string, listId?: string) => void | boolean
+  onCreateSubtask?: (parentTaskId: string, title: string) => void | boolean
+  onDuplicateTask?: (taskId: string) => void | boolean
+  onArchiveTask?: (taskId: string) => void | boolean
+  onRestoreTask?: (taskId: string) => void | boolean
+  onRestoreTasks?: (taskIds: string[]) => void | boolean
+  onDeleteProject?: (projectId: string) => void | boolean
+  onRenameTask?: (taskId: string, title: string) => void | boolean
+  onDeleteTask?: (taskId: string) => void | boolean
+  onDeleteTasks?: (taskIds: string[]) => void | boolean
+  onMoveTask?: (taskId: string, direction: MoveDirection) => void | boolean
+  onMoveTaskBefore?: (taskId: string, targetTaskId: string) => void | boolean
+  onMoveTaskAfter?: (taskId: string, targetTaskId: string) => void | boolean
   onChangeTaskStatus?: (taskId: string, status: TaskStatus) => TaskStatusTransition | undefined
-  onChangeTaskRecurrence?: (taskId: string, recurrence: TaskRecurrenceRule | null) => void
-  onChangeTaskTimeEstimate?: (taskId: string, estimateMinutes: number | null) => void
-  onAddTaskTrackedMinutes?: (taskId: string, minutes: number) => void
-  onStartTaskTimer?: (taskId: string) => void
-  onStopTaskTimer?: (taskId: string) => void
-  onDeleteTaskTimeEntry?: (taskId: string, entryId: string) => void
+  onChangeTaskRecurrence?: (taskId: string, recurrence: TaskRecurrenceRule | null) => void | boolean
+  onChangeTaskTimeEstimate?: (taskId: string, estimateMinutes: number | null) => void | boolean
+  onAddTaskTrackedMinutes?: (taskId: string, minutes: number) => void | boolean
+  onStartTaskTimer?: (taskId: string) => void | boolean
+  onStopTaskTimer?: (taskId: string) => void | boolean
+  onDeleteTaskTimeEntry?: (taskId: string, entryId: string) => void | boolean
   onAddTaskAttachment?: (
     taskId: string,
     input: { name: string; sizeBytes: number; mediaType?: string },
-  ) => void
-  onDeleteTaskAttachment?: (taskId: string, attachmentId: string) => void
-  onChangeTasksStatus?: (taskIds: string[], status: TaskStatus) => void
-  onChangeTaskPriority?: (taskId: string, priority: TaskPriority) => void
-  onChangeTasksPriority?: (taskIds: string[], priority: TaskPriority) => void
-  onArchiveTasks?: (taskIds: string[]) => void
-  onChangeTaskStartDate?: (taskId: string, startDate: string | null) => void
-  onChangeTasksStartDate?: (taskIds: string[], startDate: string | null) => void
-  onChangeTaskDueDate?: (taskId: string, dueDate: string | null) => void
-  onChangeTasksDueDate?: (taskIds: string[], dueDate: string | null) => void
-  onChangeTaskMilestone?: (taskId: string, isMilestone: boolean) => void
-  onCaptureTaskGanttBaseline?: (taskId: string) => void
-  onChangeTaskGanttSchedule?: (taskId: string, startDate: string, dueDate: string) => void
-  onChangeTaskDescription?: (taskId: string, description: string | null) => void
-  onChangeTaskProject?: (taskId: string, projectId: string) => void
-  onChangeTasksProject?: (taskIds: string[], projectId: string) => void
+  ) => void | boolean
+  onDeleteTaskAttachment?: (taskId: string, attachmentId: string) => void | boolean
+  onChangeTasksStatus?: (taskIds: string[], status: TaskStatus) => void | boolean
+  onChangeTaskPriority?: (taskId: string, priority: TaskPriority) => void | boolean
+  onChangeTasksPriority?: (taskIds: string[], priority: TaskPriority) => void | boolean
+  onArchiveTasks?: (taskIds: string[]) => void | boolean
+  onChangeTaskStartDate?: (taskId: string, startDate: string | null) => void | boolean
+  onChangeTasksStartDate?: (taskIds: string[], startDate: string | null) => void | boolean
+  onChangeTaskDueDate?: (taskId: string, dueDate: string | null) => void | boolean
+  onChangeTasksDueDate?: (taskIds: string[], dueDate: string | null) => void | boolean
+  onChangeTaskMilestone?: (taskId: string, isMilestone: boolean) => void | boolean
+  onCaptureTaskGanttBaseline?: (taskId: string) => void | boolean
+  onChangeTaskGanttSchedule?: (taskId: string, startDate: string, dueDate: string) => void | boolean
+  onChangeTaskDescription?: (taskId: string, description: string | null) => void | boolean
+  onChangeTaskProject?: (taskId: string, projectId: string) => void | boolean
+  onChangeTasksProject?: (taskIds: string[], projectId: string) => void | boolean
   initialViewPreferences?: ViewPreferences
   onViewPreferencesChange?: (preferences: ViewPreferences) => void
 }
@@ -325,8 +326,6 @@ export function App({
   const [subtaskTitles, setSubtaskTitles] = useState<Record<string, string>>({})
   const [checklistTexts, setChecklistTexts] = useState<Record<string, string>>({})
   const [checklistEdits, setChecklistEdits] = useState<Record<string, string>>({})
-  const [taskEdits, setTaskEdits] = useState<Record<string, string>>({})
-  const [taskDescriptions, setTaskDescriptions] = useState<Record<string, string>>({})
   const [taskTrackedMinuteDrafts, setTaskTrackedMinuteDrafts] = useState<Record<string, string>>({})
   const [taskTemplateProjects, setTaskTemplateProjects] = useState<Record<string, string>>({})
   const [taskTemplateLists, setTaskTemplateLists] = useState<Record<string, string>>({})
@@ -415,6 +414,7 @@ export function App({
     })
   }
   const [error, setError] = useState<string | null>(null)
+  const textEditing = useTaskTextEditing({ rename: onRenameTask, describe: onChangeTaskDescription }, setError)
   const [taskReorderResult, setTaskReorderResult] = useState('')
 
   function submitProject(event: FormEvent<HTMLFormElement>) {
@@ -425,7 +425,7 @@ export function App({
     }
 
     try {
-      onCreateProject(projectName)
+      if (onCreateProject(projectName) === false) {return}
       setProjectName('')
       setError(null)
     } catch (error_) {
@@ -647,9 +647,9 @@ export function App({
     })
   }
 
-  function runBulkAction(action: () => void) {
+  function runBulkAction(action: () => void | boolean) {
     try {
-      action()
+      if (action() === false) {return}
       setSelectedTaskIds([])
       setBulkDeletePending(false)
       setError(null)
@@ -688,9 +688,9 @@ export function App({
     setSelectedArchivedTaskIds(selected ? [...archivedTaskRootIds] : [])
   }
 
-  function runArchivedBulkAction(action: () => void) {
+  function runArchivedBulkAction(action: () => void | boolean) {
     try {
-      action()
+      if (action() === false) {return}
       setSelectedArchivedTaskIds([])
       setError(null)
     } catch (error_) {
@@ -1924,7 +1924,7 @@ export function App({
                     event.preventDefault()
 
                     try {
-                      onRenameProject(project.id, editedProjectName)
+                      if (onRenameProject(project.id, editedProjectName) === false) {return}
                       setProjectEdits((current) => {
                         const next = { ...current }
                         delete next[project.id]
@@ -1960,10 +1960,10 @@ export function App({
                   onSubmit={(event) => {
                     event.preventDefault()
 
-                    onChangeProjectDescription(
+                    if (onChangeProjectDescription(
                       project.id,
                       editedProjectDescription || null,
-                    )
+                    ) === false) {return}
                     setProjectDescriptions((current) => {
                       const next = { ...current }
                       delete next[project.id]
@@ -1998,7 +1998,7 @@ export function App({
                       event.preventDefault()
 
                       try {
-                        onCreateTaskList(project.id, listName)
+                        if (onCreateTaskList(project.id, listName) === false) {return}
                         setListNames((current) => ({
                           ...current,
                           [project.id]: '',
@@ -2110,7 +2110,7 @@ export function App({
                               <form
                                 onSubmit={(event) => {
                                   event.preventDefault()
-                                  onRenameTaskList(list.id, editedName)
+                                  if (onRenameTaskList(list.id, editedName) === false) {return}
                                   setListEdits((current) => {
                                     const next = { ...current }
                                     delete next[list.id]
@@ -2157,7 +2157,7 @@ export function App({
                   type="button"
                   onClick={() => {
                     try {
-                      onSaveProjectTemplate(project.id, project.name)
+                      if (onSaveProjectTemplate(project.id, project.name) === false) {return}
                       setError(null)
                     } catch (error_) {
                       setError(errorMessage(error_))
@@ -2172,11 +2172,10 @@ export function App({
                 <button
                   type="button"
                   onClick={() => {
+                    if (onArchiveProject(project.id) === false) {return}
                     if (effectiveProjectView === project.id) {
                       updatePreferences({ projectView: 'all' })
                     }
-
-                    onArchiveProject(project.id)
                   }}
                 >
                   Archive project {project.name}
@@ -2187,11 +2186,10 @@ export function App({
                 <button
                   type="button"
                   onClick={() => {
+                    if (onDeleteProject(project.id) === false) {return}
                     if (effectiveProjectView === project.id) {
                       updatePreferences({ projectView: 'all' })
                     }
-
-                    onDeleteProject(project.id)
                   }}
                 >
                   Delete project {project.name}
@@ -2204,11 +2202,11 @@ export function App({
                     event.preventDefault()
 
                     try {
-                      onCreateTask(
+                      if (onCreateTask(
                         project.id,
                         taskTitle,
                         newTaskListId || undefined,
-                      )
+                      ) === false) {return}
                       setTaskTitles((current) => ({
                         ...current,
                         [project.id]: '',
@@ -2426,8 +2424,6 @@ export function App({
                       relationshipSummary.duplicatedBy > 0 ||
                       relationshipSummary.references > 0 ||
                       relationshipSummary.referencedBy > 0
-                    const editedTitle = taskEdits[task.id] ?? task.title
-                    const editedDescription = taskDescriptions[task.id] ?? task.description ?? ''
 
                     return (
                       <li
@@ -2499,11 +2495,11 @@ export function App({
                                 event.preventDefault()
 
                                 try {
-                                  onCreateTaskRelationship(
+                                  if (onCreateTaskRelationship(
                                     relationshipType,
                                     task.id,
                                     relationshipTarget,
-                                  )
+                                  ) === false) {return}
                                   setRelationshipTargets((current) => ({
                                     ...current,
                                     [task.id]: '',
@@ -2785,11 +2781,11 @@ export function App({
 
                                       const rawValue = event.target.value
 
-                                      onChangeTaskCustomFieldValue(
+                                      if (onChangeTaskCustomFieldValue(
                                         task.id,
                                         field.id,
                                         rawValue === '' ? null : rawValue,
-                                      )
+                                      ) === false) {return}
                                       setCustomFieldValueDrafts((current) => {
                                         const next = { ...current }
                                         delete next[draftKey]
@@ -2861,7 +2857,7 @@ export function App({
                                   event.preventDefault()
                                   const draggedTaskId = event.dataTransfer.getData('text/plain')
                                   if (draggedTaskId && draggedTaskId !== task.id) {
-                                    onMoveTaskAfter(draggedTaskId, task.id)
+                                    if (onMoveTaskAfter(draggedTaskId, task.id) === false) {return}
                                     const draggedTask = activeTasks.find((candidate) => candidate.id === draggedTaskId)
                                     if (draggedTask) {setTaskReorderResult(`Moved ${draggedTask.title} after ${task.title}`)}
                                   }
@@ -2883,7 +2879,7 @@ export function App({
                               candidate.parentTaskId === task.parentTaskId).map((candidate) => (
                               <button type="button" key={candidate.id}
                                 onClick={() => {
-                                  onMoveTaskBefore(task.id, candidate.id)
+                                  if (onMoveTaskBefore(task.id, candidate.id) === false) {return}
                                   setTaskReorderResult(`Moved ${task.title} before ${candidate.title}`)
                                 }}>
                                 Move task {task.title} before {candidate.title}
@@ -2898,7 +2894,7 @@ export function App({
                               candidate.parentTaskId === task.parentTaskId).map((candidate) => (
                               <button type="button" key={candidate.id}
                                 onClick={() => {
-                                  onMoveTaskAfter(task.id, candidate.id)
+                                  if (onMoveTaskAfter(task.id, candidate.id) === false) {return}
                                   setTaskReorderResult(`Moved ${task.title} after ${candidate.title}`)
                                 }}>
                                 Move task {task.title} after {candidate.title}
@@ -2932,7 +2928,7 @@ export function App({
                               event.preventDefault()
 
                               try {
-                                onCreateSubtask(task.id, subtaskTitle)
+                                if (onCreateSubtask(task.id, subtaskTitle) === false) {return}
                                 setSubtaskTitles((current) => ({
                                   ...current,
                                   [task.id]: '',
@@ -2976,7 +2972,7 @@ export function App({
                                 event.preventDefault()
 
                                 try {
-                                  onAddChecklistItem(task.id, checklistText)
+                                  if (onAddChecklistItem(task.id, checklistText) === false) {return}
                                   setChecklistTexts((current) => ({
                                     ...current,
                                     [task.id]: '',
@@ -3073,11 +3069,11 @@ export function App({
                                             event.preventDefault()
 
                                             try {
-                                              onRenameChecklistItem(
+                                              if (onRenameChecklistItem(
                                                 task.id,
                                                 item.id,
                                                 editedChecklistText,
-                                              )
+                                              ) === false) {return}
                                               setChecklistEdits((current) => {
                                                 const next = { ...current }
                                                 delete next[editKey]
@@ -3131,77 +3127,7 @@ export function App({
                           </section>
                         ) : null}
 
-                        {onChangeTaskDescription ? (
-                          <form
-                            onSubmit={(event) => {
-                              event.preventDefault()
-
-                              onChangeTaskDescription(
-                                task.id,
-                                editedDescription || null,
-                              )
-                              setTaskDescriptions((current) => {
-                                const next = { ...current }
-                                delete next[task.id]
-                                return next
-                              })
-                            }}
-                          >
-                            <label htmlFor={`task-description-${task.id}`}>
-                              Description for {task.title}
-                            </label>
-                            <textarea
-                              id={`task-description-${task.id}`}
-                              value={editedDescription}
-                              onChange={(event) =>
-                                setTaskDescriptions((current) => ({
-                                  ...current,
-                                  [task.id]: event.target.value,
-                                }))
-                              }
-                            />
-                            <button type="submit">
-                              Save description for {task.title}
-                            </button>
-                          </form>
-                        ) : null}
-
-                        {onRenameTask ? (
-                          <form
-                            onSubmit={(event) => {
-                              event.preventDefault()
-
-                              try {
-                                onRenameTask(task.id, editedTitle)
-                                setTaskEdits((current) => {
-                                  const next = { ...current }
-                                  delete next[task.id]
-                                  return next
-                                })
-                                setError(null)
-                              } catch (error_) {
-                                setError(errorMessage(error_))
-                              }
-                            }}
-                          >
-                            <label htmlFor={`task-edit-${task.id}`}>
-                              Title for {task.title}
-                            </label>
-                            <input
-                              id={`task-edit-${task.id}`}
-                              value={editedTitle}
-                              onChange={(event) =>
-                                setTaskEdits((current) => ({
-                                  ...current,
-                                  [task.id]: event.target.value,
-                                }))
-                              }
-                            />
-                            <button type="submit">
-                              Save title for {task.title}
-                            </button>
-                          </form>
-                        ) : null}
+                        <TaskTextEditor task={task} editing={textEditing} />
 
                         {onChangeTaskStatus ? (
                           <>
@@ -3259,10 +3185,10 @@ export function App({
                               onChange={(event) => {
                                 try {
                                   const raw = event.target.value
-                                  onChangeTaskTimeEstimate(
+                                  if (onChangeTaskTimeEstimate(
                                     task.id,
                                     raw === '' ? null : Number(raw),
-                                  )
+                                  ) === false) {return}
                                   setError(null)
                                 } catch (error_) {
                                   setError(errorMessage(error_))
@@ -3302,10 +3228,10 @@ export function App({
                               aria-label={`Add tracked time for ${task.title}`}
                               onClick={() => {
                                 try {
-                                  onAddTaskTrackedMinutes(
+                                  if (onAddTaskTrackedMinutes(
                                     task.id,
                                     Number(taskTrackedMinuteDrafts[task.id] ?? ''),
-                                  )
+                                  ) === false) {return}
                                   setTaskTrackedMinuteDrafts((current) => ({
                                     ...current,
                                     [task.id]: '',
@@ -3325,7 +3251,7 @@ export function App({
                                 aria-label={`Start timer for ${task.title}`}
                                 onClick={() => {
                                   try {
-                                    onStartTaskTimer(task.id)
+                                    if (onStartTaskTimer(task.id) === false) {return}
                                     setError(null)
                                   } catch (error_) {
                                     setError(errorMessage(error_))
@@ -3344,7 +3270,7 @@ export function App({
                                   aria-label={`Stop timer for ${task.title}`}
                                   onClick={() => {
                                     try {
-                                      onStopTaskTimer(task.id)
+                                      if (onStopTaskTimer(task.id) === false) {return}
                                       setError(null)
                                     } catch (error_) {
                                       setError(errorMessage(error_))
@@ -3366,7 +3292,7 @@ export function App({
                                       aria-label={`Delete time entry ${index + 1} for ${task.title}`}
                                       onClick={() => {
                                         try {
-                                          onDeleteTaskTimeEntry(task.id, entry.id)
+                                          if (onDeleteTaskTimeEntry(task.id, entry.id) === false) {return}
                                           setError(null)
                                         } catch (error_) {
                                           setError(errorMessage(error_))
@@ -3399,11 +3325,11 @@ export function App({
                                 }
 
                                 try {
-                                  onAddTaskAttachment(task.id, {
+                                  if (onAddTaskAttachment(task.id, {
                                     name: file.name,
                                     sizeBytes: file.size,
                                     ...(file.type ? { mediaType: file.type } : {}),
-                                  })
+                                  }) === false) {return}
                                   input.value = ''
                                   setError(null)
                                 } catch (error_) {
@@ -3425,10 +3351,10 @@ export function App({
                                       aria-label={`Delete attachment ${attachment.name} from ${task.title}`}
                                       onClick={() => {
                                         try {
-                                          onDeleteTaskAttachment(
+                                          if (onDeleteTaskAttachment(
                                             task.id,
                                             attachment.id,
-                                          )
+                                          ) === false) {return}
                                           setError(null)
                                         } catch (error_) {
                                           setError(errorMessage(error_))
@@ -3495,7 +3421,7 @@ export function App({
                                   const unit = event.target.value as
                                     | TaskRecurrenceUnit
                                     | ''
-                                  onChangeTaskRecurrence(
+                                  if (onChangeTaskRecurrence(
                                     task.id,
                                     unit === ''
                                       ? null
@@ -3503,7 +3429,7 @@ export function App({
                                           unit,
                                           interval: task.recurrence?.interval ?? 1,
                                         },
-                                  )
+                                  ) === false) {return}
                                   setError(null)
                                 } catch (error_) {
                                   setError(errorMessage(error_))
@@ -3529,10 +3455,10 @@ export function App({
                                   value={task.recurrence.interval}
                                   onChange={(event) => {
                                     try {
-                                      onChangeTaskRecurrence(task.id, {
+                                      if (onChangeTaskRecurrence(task.id, {
                                         unit: task.recurrence!.unit,
                                         interval: Number(event.target.value),
-                                      })
+                                      }) === false) {return}
                                       setError(null)
                                     } catch (error_) {
                                       setError(errorMessage(error_))
@@ -3609,7 +3535,7 @@ export function App({
                             type="button"
                             onClick={() => {
                               try {
-                                onSaveTaskTemplate(task.id, task.title)
+                                if (onSaveTaskTemplate(task.id, task.title) === false) {return}
                                 setError(null)
                               } catch (error_) {
                                 setError(errorMessage(error_))
@@ -3724,11 +3650,11 @@ export function App({
                       disabled={!selectedProjectId}
                       onClick={() => {
                         try {
-                          onCreateTaskFromTemplate(
+                          if (onCreateTaskFromTemplate(
                             template.id,
                             selectedProjectId,
                             selectedListId || undefined,
-                          )
+                          ) === false) {return}
                           setError(null)
                         } catch (error_) {
                           setError(errorMessage(error_))
@@ -3765,7 +3691,7 @@ export function App({
                     type="button"
                     onClick={() => {
                       try {
-                        onCreateProjectFromTemplate(template.id)
+                        if (onCreateProjectFromTemplate(template.id) === false) {return}
                         setError(null)
                       } catch (error_) {
                         setError(errorMessage(error_))

@@ -56,13 +56,13 @@ export function materializeRegisters(
     if (!prior || compare(change, prior) > 0) {fields.set(change.field, change)}
     byEntity.set(change.entity, fields)
   }
-  const output: Record<string, Record<string, string | number | boolean | null>> = Object.create(null)
+  const output = Object.create(null) as Record<string, Record<string, RegisterChange['value']>>
   for (const [entity, fields] of byEntity) {
     const deletion = fields.get('$deleted')
     const latestEdit = [...fields.values()].filter(change => change.field !== '$deleted')
       .sort(compare).at(-1)
     if (deletion?.value === true && (!latestEdit || compare(deletion, latestEdit) >= 0)) {continue}
-    const result: Record<string, string | number | boolean | null> = Object.create(null)
+    const result = Object.create(null) as Record<string, RegisterChange['value']>
     for (const [field, change] of fields) {
       if (field !== '$deleted') {result[field] = change.value}
     }

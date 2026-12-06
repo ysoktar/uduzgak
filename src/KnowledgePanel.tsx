@@ -5,7 +5,7 @@ import type { WorkspaceState } from './domain/workspace'
 
 export interface KnowledgePanelProps {
   state: WorkspaceState
-  onAddKnowledgeDocument(title: string, input: { kind: KnowledgeDocumentKind; content: string; projectId?: string; sourceOfTruth?: boolean }): void
+  onAddKnowledgeDocument(title: string, input: { kind: KnowledgeDocumentKind; content: string; projectId?: string; sourceOfTruth?: boolean }): void | boolean
   onRenameKnowledgeDocument(documentId: string, title: string): void
   onChangeKnowledgeDocumentContent(documentId: string, content: string): void
   onChangeKnowledgeDocumentKind(documentId: string, kind: KnowledgeDocumentKind): void
@@ -87,7 +87,7 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
 
   function addDocument(event: FormEvent) {
     event.preventDefault()
-    onAddKnowledgeDocument(title, { kind, content, projectId: projectId || undefined, sourceOfTruth })
+    if (onAddKnowledgeDocument(title, { kind, content, projectId: projectId || undefined, sourceOfTruth }) === false) {return}
     setTitle(''); setContent('')
   }
 

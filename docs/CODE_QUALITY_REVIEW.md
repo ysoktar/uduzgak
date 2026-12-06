@@ -8,6 +8,9 @@
   snapshot. Archived Tasks cannot be automation targets.
 - Manual Room preview authenticates every cached and downloaded packet. See
   [ADR 0001](adr/0001-authenticated-room-cache.md).
+- Typed command outcomes distinguish accepted edits from rejected writes. Forms
+  and bulk actions retain drafts and selections on rejection. Task text editing
+  owns drafts independently of views and clears only the saved field.
 - Board owns drag/drop, feedback, keyboard focus and Undo. A reversal is a new
   tracked edit, valid only against the exact committed Workspace snapshot. Any
   later Workspace mutation expires it; view changes do not. Recurrence and
@@ -19,10 +22,8 @@
 
 ## Remaining work
 
-- Separate Task editing, filters and bulk actions from root UI orchestration
+- Separate remaining Task metadata editing, filters and bulk actions from root UI orchestration
   without moving an entire root interface to another file.
-- Replace the dynamic command error boundary with typed outcomes; preserve
-  drafts and selections if persistence or validation rejects an edit.
 - Reintroduce [remaining lint rules](OXLINT_MIGRATION.md) at meaningful boundaries.
 - Consolidate overlapping tests while preserving unique behavioral and security
   regressions. Use executable browser journeys for runtime verification.

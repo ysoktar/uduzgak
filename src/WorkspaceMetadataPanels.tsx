@@ -88,7 +88,7 @@ export function WorkspaceMetadataPanels({
     }
 
     try {
-      onCreateCustomField(customFieldName, customFieldType)
+      if (onCreateCustomField(customFieldName, customFieldType) === false) {return}
       setCustomFieldName('')
       setError(null)
     } catch (error_) {
@@ -104,7 +104,7 @@ export function WorkspaceMetadataPanels({
     }
 
     try {
-      onCreatePerson(personName)
+      if (onCreatePerson(personName) === false) {return}
       setPersonName('')
       setError(null)
     } catch (error_) {
@@ -120,7 +120,7 @@ export function WorkspaceMetadataPanels({
     }
 
     try {
-      onCreateTag(tagName)
+      if (onCreateTag(tagName) === false) {return}
       setTagName('')
       setError(null)
     } catch (error_) {
@@ -136,7 +136,7 @@ export function WorkspaceMetadataPanels({
     }
 
     try {
-      onCreateArea(areaName)
+      if (onCreateArea(areaName) === false) {return}
       setAreaName('')
       setError(null)
     } catch (error_) {
@@ -206,7 +206,7 @@ export function WorkspaceMetadataPanels({
                           event.preventDefault()
 
                           try {
-                            onRenameArea(area.id, editedAreaName)
+                            if (onRenameArea(area.id, editedAreaName) === false) {return}
                             setAreaEdits((current) => {
                               const next = { ...current }
                               delete next[area.id]
@@ -303,7 +303,7 @@ export function WorkspaceMetadataPanels({
                           event.preventDefault()
 
                           try {
-                            onRenameCustomField(field.id, editedName)
+                            if (onRenameCustomField(field.id, editedName) === false) {return}
                             setCustomFieldEdits((current) => {
                               const next = { ...current }
                               delete next[field.id]
@@ -370,7 +370,7 @@ export function WorkspaceMetadataPanels({
                             }
 
                             try {
-                              onChangeCustomFieldType(field.id, nextType)
+                              if (onChangeCustomFieldType(field.id, nextType) === false) {return}
                               setCustomFieldTypeMigrations((current) => {
                                 const next = { ...current }
                                 delete next[field.id]
@@ -415,10 +415,10 @@ export function WorkspaceMetadataPanels({
                               event.preventDefault()
 
                               try {
-                                onAddCustomFieldOption(
+                                if (onAddCustomFieldOption(
                                   field.id,
                                   customFieldOptionNames[field.id] ?? '',
-                                )
+                                ) === false) {return}
                                 setCustomFieldOptionNames((current) => ({
                                   ...current,
                                   [field.id]: '',
@@ -468,11 +468,11 @@ export function WorkspaceMetadataPanels({
                                         event.preventDefault()
 
                                         try {
-                                          onRenameCustomFieldOption(
+                                          if (onRenameCustomFieldOption(
                                             field.id,
                                             option.id,
                                             editedOptionName,
-                                          )
+                                          ) === false) {return}
                                           setCustomFieldOptionEdits(
                                             (current) => {
                                               const next = { ...current }
@@ -548,11 +548,11 @@ export function WorkspaceMetadataPanels({
                               ''
 
                             try {
-                              onConfigureCustomFieldFormula(field.id, {
+                              if (onConfigureCustomFieldFormula(field.id, {
                                 leftFieldId,
                                 operator,
                                 rightFieldId,
-                              })
+                              }) === false) {return}
                               setError(null)
                             } catch (error_) {
                               setError(errorMessage(error_))
@@ -651,7 +651,7 @@ export function WorkspaceMetadataPanels({
                           type="button"
                           onClick={() => {
                             try {
-                              onConfigureCustomFieldFormula(field.id, null)
+                              if (onConfigureCustomFieldFormula(field.id, null) === false) {return}
                               setCustomFieldFormulaLeftOperands((current) => {
                                 const next = { ...current }
                                 delete next[field.id]
@@ -723,7 +723,7 @@ export function WorkspaceMetadataPanels({
                           event.preventDefault()
 
                           try {
-                            onRenamePerson(person.id, editedPersonName)
+                            if (onRenamePerson(person.id, editedPersonName) === false) {return}
                             setPersonEdits((current) => {
                               const next = { ...current }
                               delete next[person.id]
@@ -798,7 +798,7 @@ export function WorkspaceMetadataPanels({
                           event.preventDefault()
 
                           try {
-                            onRenameTag(tag.id, editedTagName)
+                            if (onRenameTag(tag.id, editedTagName) === false) {return}
                             setTagEdits((current) => {
                               const next = { ...current }
                               delete next[tag.id]
