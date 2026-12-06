@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Run isolated real-browser journeys against uduzgak, retaining evidence."""
+import argparse
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import tempfile
+import time
+from urllib.request import urlopen
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[4]
+PROJECT = 'Verification project'
+TASK = 'Verification task'
+FEATURES = ('workspace', 'board', 'search', 'backup', 'staging')
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1', 0))
+        return sock.getsockname()[1]
+
+
+def doctor(process, url):
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError('Vite terminated; inspect vite.log')
+        try:
+            with urlopen(url, timeout=1) as response:
+                if '<title>uduzgak</title>' in response.read().decode():
+                    return
+        except OSError:
+            pass
+        time.sleep(0.2)
+    raise RuntimeError('Expected uduzgak HTML not served by the launched process')
+
+
+def create_task(page, title):
+    page.get_by_label(f'Task title for {PROJECT}', exact=True).fill(title)
+    page.get_by_role('button', name='Add task', exact=True).click()
+    expect(page.get_by_label(f'Status for {title}', exact=True)).to_be_visible()
+
+
+def create_workspace(page):
+    expect(page.get_by_text('No projects yet.', exact=True)).to_be_visible()
+    page.get_by_label('Project name', exact=True).fill(PROJECT)
+    page.get_by_role('button', name='Add project', exact=True).click()
+    expect(page.get_by_role('heading', name=PROJECT, exact=True)).to_be_visible()
+    create_task(page, TASK)
+
+
+def snapshot(page, evidence, label):
+    page.screenshot(path=evidence / f'{label}.png', full_page=True)
+    (evidence / f'{label}.aria.txt').write_text(page.locator('body').aria_snapshot(), encoding='utf-8')
+
+
+def stored_workspace(page):
+    # Read-only side-effect observation; never use storage to drive the app.
+    return page.evaluate("localStorage.getItem('workspace-app.workspace')")
+
+
+def run_feature(feature, browser, url, evidence):
+    context = browser.new_context(accept_downloads=True, viewport={'width': 1440, 'height': 1000})
+    requests = []
+    errors = []
+    context.on('request', lambda request: requests.append({'method': request.method, 'url': request.url}))
+    page = context.new_page()
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    try:
+        page.goto(url, wait_until='domcontentloaded')
+        expect(page.get_by_role('heading', name='uduzgak', exact=True)).to_be_visible()
+        snapshot(page, evidence, f'{feature}-before')
+        create_workspace(page)
+        if feature == 'workspace':
+            page.get_by_label(f'Status for {TASK}', exact=True).select_option('doing')
+            page.reload(wait_until='domcontentloaded')
+            expect(page.get_by_role('heading', name=PROJECT, exact=True)).to_be_visible()
+            expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('doing')
+            data = json.loads(stored_workspace(page))['workspace']
+            assert any(task['title'] == TASK and task['status'] == 'doing' for task in data['tasks'])
+        elif feature == 'board':
+            page.get_by_label('Task view', exact=True).select_option('board')
+            page.get_by_role('button', name=f'Move {TASK} to Doing', exact=True).click()
+            expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('doing')
+            snapshot(page, evidence, 'board-moved')
+            page.get_by_role('button', name='Undo Board status change', exact=True).click()
+            expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('todo')
+        elif feature == 'search':
+            create_task(page, 'Unrelated task')
+            query = page.get_by_label('Search tasks', exact=True)
+            before = stored_workspace(page)
+            query.fill(TASK)
+            expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_be_visible()
+            expect(page.get_by_label('Status for Unrelated task', exact=True)).to_have_count(0)
+            snapshot(page, evidence, 'search-filtered')
+            query.fill('')
+            expect(page.get_by_label('Status for Unrelated task', exact=True)).to_be_visible()
+            assert stored_workspace(page) == before
+        elif feature == 'backup':
+            with page.expect_download() as download:
+                page.get_by_role('button', name='Export backup', exact=True).click()
+            target = evidence / 'workspace-backup.json'
+            download.value.save_as(target)
+            document = json.loads(target.read_text(encoding='utf-8'))
+            assert document['version'] == 1 and any(task['title'] == TASK for task in document['workspace']['tasks'])
+            with browser.new_context(viewport={'width': 1440, 'height': 1000}) as recipient:
+                restored = recipient.new_page()
+                restored.goto(url)
+                expect(restored.get_by_text('No projects yet.', exact=True)).to_be_visible()
+                restored.get_by_label('Import backup', exact=True).set_input_files(target)
+                expect(restored.get_by_label(f'Status for {TASK}', exact=True)).to_be_visible()
+                snapshot(restored, evidence, 'backup-restored')
+        elif feature == 'staging':
+            prior = stored_workspace(page)
+            page.get_by_label('Local staging room ID', exact=True).fill('a' * 64)
+            page.get_by_label('Local staging encryption key', exact=True).fill('b' * 64)
+            page.get_by_label('Task to share', exact=True).select_option(label=TASK)
+            page.get_by_role('button', name='Stage encrypted changes', exact=True).click()
+            expect(page.get_by_text('1 encrypted change staged locally.', exact=True)).to_be_visible()
+            page.get_by_role('button', name='Check local encrypted queue', exact=True).click()
+            expect(page.get_by_text('1 encrypted changes pending locally.', exact=True)).to_be_visible()
+            assert stored_workspace(page) == prior
+            assert all(request['url'].startswith(url) and request['method'] == 'GET' for request in requests), requests
+        assert not errors, errors
+        snapshot(page, evidence, f'{feature}-after')
+    except Exception:
+        snapshot(page, evidence, f'{feature}-failure')
+        raise
+    finally:
+        (evidence / f'{feature}-requests.json').write_text(json.dumps(requests, indent=2), encoding='utf-8')
+        (evidence / f'{feature}-errors.json').write_text(json.dumps(errors, indent=2), encoding='utf-8')
+        context.close()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--feature', choices=(*FEATURES, 'all'), default='workspace')
+    parser.add_argument('--evidence-dir', type=Path, help='Parent directory for a fresh evidence folder')
+    args = parser.parse_args()
+    if args.evidence_dir:
+        args.evidence_dir.mkdir(parents=True, exist_ok=True)
+    evidence = Path(tempfile.mkdtemp(prefix='uduzgak-verify-', dir=args.evidence_dir))
+    print(f'Evidence: {evidence}', flush=True)
+    port = free_port()
+    url = f'http://127.0.0.1:{port}/'
+    command = ['node', str(ROOT / 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', str(port), '--strictPort']
+    report = {'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(), 'url': url, 'features': {}}
+    with (evidence / 'vite.log').open('w', encoding='utf-8') as log:
+        process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+        try:
+            doctor(process, url)
+            with sync_playwright() as playwright:
+                options = {'headless': True}
+                if executable := os.environ.get('VERIFY_CHROMIUM'):
+                    options['executable_path'] = executable
+                browser = playwright.chromium.launch(**options)
+                try:
+                    for feature in FEATURES if args.feature == 'all' else (args.feature,):
+                        report['features'][feature] = 'failed'
+                        run_feature(feature, browser, url, evidence)
+                        report['features'][feature] = 'passed'
+                        print(f'PASS {feature}', flush=True)
+                finally:
+                    browser.close()
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+            report['vite_stopped'] = process.poll() is not None
+            (evidence / 'result.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+    assert (evidence / 'result.json').is_file()
+    assert all((evidence / f'{feature}-after.png').is_file() for feature in report['features'])
+
+
+if __name__ == '__main__':
+    main()
