@@ -17,7 +17,7 @@ export function ManualEncryptedUploadPanel({ onUpload }: ManualEncryptedUploadPa
   const [result, setResult] = useState<{ uploaded: number; remaining: number } | null>(null)
   const [error, setError] = useState(false)
   const revision = useRef(0)
-  let serverValid = false
+  let serverValid: boolean
   try {
     serverValid = normalizeSelfHostedUrl(serverUrl) === serverUrl
   } catch {

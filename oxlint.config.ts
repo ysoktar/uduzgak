@@ -12,7 +12,6 @@ export default defineConfig({
     'import/consistent-type-specifier-style': 'off',
     'import/no-namespace': 'off',
     'no-promise-executor-return': 'off',
-    'no-useless-assignment': 'off',
     'oxc/no-accumulating-spread': 'off',
     'preserve-caught-error': 'off',
     'quality/no-array-filter-map': 'off',
