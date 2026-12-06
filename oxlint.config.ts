@@ -15,7 +15,6 @@ export default defineConfig({
     'no-promise-executor-return': 'off',
     'no-useless-assignment': 'off',
     'oxc/no-accumulating-spread': 'off',
-    'prefer-object-has-own': 'off',
     'preserve-caught-error': 'off',
     'quality/no-array-filter-map': 'off',
     'quality/no-chained-type-assertions': 'off',
