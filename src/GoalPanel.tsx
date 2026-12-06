@@ -24,10 +24,6 @@ export interface GoalPanelProps {
   onDeleteGoal(goalId: string): void
 }
 
-function numberDraft(value: string): number {
-  return Number(value)
-}
-
 function GoalEditor({
   goal,
   onRename,
@@ -111,7 +107,7 @@ function GoalEditor({
         <form
           onSubmit={(event) => {
             event.preventDefault()
-            onValuesChange(numberDraft(targetValue), numberDraft(currentValue))
+            onValuesChange(Number(targetValue), Number(currentValue))
           }}
         >
           <label htmlFor={`goal-target-value-${goal.id}`}>
@@ -192,8 +188,8 @@ export function GoalPanel({
     event.preventDefault()
     onAddGoal(name, {
       targetType,
-      targetValue: numberDraft(targetValue),
-      currentValue: numberDraft(currentValue),
+      targetValue: Number(targetValue),
+      currentValue: Number(currentValue),
     })
     setName('')
   }
