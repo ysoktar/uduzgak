@@ -1,6 +1,6 @@
 # Repository quality review
 
-Baseline: `36aa495` (reviewed automation branch, PR #103). This pass intentionally makes no changes to archived CI workflows or to the upstream repository.
+Baseline: `36aa495` (reviewed automation branch, PR #103). This quality pass targets the working clone only. The historical CI workflows are superseded by a single scoped verification workflow; upstream is untouched.
 
 ## Completed
 

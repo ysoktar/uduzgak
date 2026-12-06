@@ -1,25 +1,30 @@
-# Local verification policy
+# Verification policy
 
-The 67 historic GitHub Actions workflows were moved, unchanged, from
-`.github/workflows/` to `.github/workflows-archive/` on 2026-10-30 to avoid
-automatic GitHub Actions usage. The archived YAML files are reference material,
-not active workflows. Restore one to `.github/workflows/` only when the
-repository owner explicitly authorizes using GitHub Actions again.
+Development, issues and pull requests are managed in `ysoktar/uduzgak` only.
+`ROGOYATO/uduzgak` remains unchanged.
 
-Run the full verification on the developer's Windows machine, from a
-clean checkout of the pull request's exact HEAD:
+Run focused checks locally during development. For application releases or a
+cross-cutting refactor, run the full check from a clean checkout of the exact
+head being reviewed:
 
-```powershell
-npm.cmd ci --include=dev --no-fund
-if ($LASTEXITCODE -ne 0) { throw 'npm ci failed' }
-npm.cmd run lint
-if ($LASTEXITCODE -ne 0) { throw 'lint failed' }
-npm.cmd run build
-if ($LASTEXITCODE -ne 0) { throw 'build failed' }
-npm.cmd exec -- vitest run --maxWorkers=1 --testTimeout=30000
-if ($LASTEXITCODE -ne 0) { throw 'full regression failed' }
+```sh
+npm ci --include=dev --no-audit --no-fund
+npm run lint
+npm run build
+npm exec -- vitest run --maxWorkers=2 --testTimeout=30000
 ```
 
-Record the tested commit SHA and logs. Do not merge application changes until
-the full local check passes. Development commits and PR maintenance are managed
-in `ysoktar/uduzgak`. The original `ROGOYATO/uduzgak` remains unchanged.
+The single `Verify` Actions workflow runs for ready pull requests to `main`.
+It skips Markdown/docs-only changes and draft work, caches npm downloads,
+cancels superseded runs, and runs only the server regression for server-only
+changes. Application, dependency, tooling, or workflow changes get the full
+suite. Manual dispatch runs the full suite. No scheduled or redundant push jobs.
+If the workflow is ever made a mandatory branch-protection check, account for
+GitHub's skipped-path status semantics before requiring it on docs-only PRs.
+
+The 67 historical workflows were archived on 2026-10-30. They are retained in
+Git history at `36aa495` under `.github/workflows-archive/`, not copied into the
+active tree. Do not restore per-TDD workflows.
+
+Record tested commit SHAs, actual results, and unverified risks in the PR.
+When a change requires Windows-specific validation, run it locally as well.
