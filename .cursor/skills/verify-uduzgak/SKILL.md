@@ -1,11 +1,11 @@
 ---
 name: verify-uduzgak
-description: Verify real uduzgak browser behavior after UI, persistence, backup, Board, search, or encrypted staging changes. Launch an isolated Vite instance, drive user journeys with Playwright, and retain evidence. Use for runtime proof rather than code-only assertions.
+description: Verify real uduzgak browser behavior after UI, persistence, backup, Board, search, encrypted staging, or remote preview changes. Launch an isolated Vite instance, drive user journeys with Playwright, and retain evidence. Use for runtime proof rather than code-only assertions.
 ---
 
 # Verify uduzgak
 
-Primary surface: React/Vite browser application. The optional durable server and temporary relay are separate HTTP surfaces; this harness deliberately proves local-first UI behavior without connecting them. Never use real room IDs, keys, accounts, or existing browser storage in a run.
+Primary surface: React/Vite browser application. The optional durable server and temporary relay are separate HTTP surfaces; this harness deliberately proves local-first UI behavior without connecting them; the remote-preview journey intercepts a synthetic encrypted download locally. Never use real room IDs, keys, accounts, or existing browser storage in a run.
 
 ## Launch
 
@@ -28,7 +28,7 @@ The harness automatically runs a read-only doctor before driving: check the Vite
 
 ## Drive
 
-Use `--feature workspace`, `board`, `search`, `backup`, `staging`, or `all`. Read [features/README.md](features/README.md) to choose the user journey. The harness is executable Python, not a test-only application endpoint. It uses visible roles, labels, actual clicks and inputs, reloads, downloads and imports. Extend the closest feature map and journey when a feature changes; failures must not be hidden by a weakened assertion.
+Use `--feature workspace`, `board`, `search`, `backup`, `staging`, `remote-preview`, or `all`. Read [features/README.md](features/README.md) to choose the user journey. The harness is executable Python, not a test-only application endpoint. It uses visible roles, labels, actual clicks and inputs, reloads, downloads and imports. Extend the closest feature map and journey when a feature changes; failures must not be hidden by a weakened assertion.
 
 ```sh
 python .cursor/skills/verify-uduzgak/scripts/verify.py --feature all --evidence-dir /tmp/verification-evidence
@@ -44,4 +44,4 @@ The script closes only its own browser contexts and browser, terminates its own 
 
 ## Helpers
 
-[scripts/verify.py](scripts/verify.py) implements launch, doctor, real browser drive, evidence, and cleanup. A successful Linux container run used `VERIFY_CHROMIUM=/tmp/chromium` with the temporary `@sparticuz/chromium@158.0.0` binary because the preinstalled Chromium symlink was broken and Playwright's browser download was denied. This was not added to project dependencies. Five mapped journeys passed; the normal Playwright-managed browser installation and Windows execution remain unverified in that container. Use the ordinary Playwright install on a machine that permits it.
+[scripts/verify.py](scripts/verify.py) implements launch, doctor, real browser drive, evidence, and cleanup. A successful Linux container run used `VERIFY_CHROMIUM=/tmp/chromium` with the temporary `@sparticuz/chromium@158.0.0` binary because the preinstalled Chromium symlink was broken and Playwright's browser download was denied. This was not added to project dependencies. The original five mapped journeys passed; the normal Playwright-managed browser installation and Windows execution remain unverified in that container. Use the ordinary Playwright install on a machine that permits it.

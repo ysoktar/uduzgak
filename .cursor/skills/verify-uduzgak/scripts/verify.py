@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run isolated real-browser journeys against uduzgak, retaining evidence."""
 import argparse
+import base64
 import json
 import os
 from pathlib import Path
@@ -15,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[4]
 PROJECT = 'Verification project'
 TASK = 'Verification task'
-FEATURES = ('workspace', 'board', 'search', 'backup', 'staging')
+FEATURES = ('workspace', 'board', 'search', 'backup', 'staging', 'remote-preview')
 
 
 def free_port():
@@ -61,6 +62,82 @@ def snapshot(page, evidence, label):
 def stored_workspace(page):
     # Read-only side-effect observation; never use storage to drive the app.
     return page.evaluate("localStorage.getItem('workspace-app.workspace')")
+
+
+def verify_remote_preview(page, url, evidence):
+    prior = stored_workspace(page)
+    task_id = next(task['id'] for task in json.loads(prior)['workspace']['tasks'] if task['title'] == TASK)
+    room, secret = 'a' * 64, 'b' * 64
+    packet = page.evaluate("""async ({room, secret, taskId}) => {
+        const {prepareRoomChange} = await import('/src/persistence/room-change-envelope.ts')
+        const payload = {id:'verification:1', actor:'verification', clock:1,
+            entity:taskId, field:'title', value:'Remote verification title'}
+        const result = await prepareRoomChange(room, secret, new TextEncoder().encode(JSON.stringify(payload)))
+        return {id:result.id, ciphertext:[...result.ciphertext]}
+    }""", {'room': room, 'secret': secret, 'taskId': task_id})
+    response = {'changes': [{'id': packet['id'],
+        'ciphertext': base64.urlsafe_b64encode(bytes(packet['ciphertext'])).decode().rstrip('=')}]}
+    offline = False
+    downloads = []
+
+    def respond(route):
+        assert route.request.method == 'GET'
+        downloads.append(route.request.url)
+        if offline:
+            route.abort()
+        else:
+            route.fulfill(json=response)
+
+    page.route(f'{url}v1/rooms/{room}/changes', respond)
+    panel = page.get_by_role('region', name='Encrypted room preview', exact=True)
+    proposed = panel.get_by_role('region', name='Proposed remote Task changes')
+    error = panel.get_by_role('alert')
+
+    def fill(key):
+        panel.get_by_label('Server URL', exact=True).fill(url)
+        panel.get_by_label('Room ID', exact=True).fill(room)
+        panel.get_by_label('Room encryption key', exact=True).fill(key)
+        panel.get_by_label('Room access token', exact=True).fill('synthetic-token')
+
+    def preview():
+        panel.get_by_role('button', name='Preview encrypted changes', exact=True).click()
+
+    fill(secret)
+    preview()
+    expect(proposed).to_contain_text('Remote verification title')
+    snapshot(page, evidence, 'remote-preview-authenticated')
+    observed = page.evaluate("""async room => {
+        const {createIndexedDbOutboxBackend} = await import('/src/persistence/indexeddb-outbox.ts')
+        const backend = createIndexedDbOutboxBackend()
+        const keys = await backend.keys()
+        const cache = keys.filter(key => key.startsWith('register-packet:' + room + ':'))
+        return {keys, values: await Promise.all(cache.map(key => backend.get(key)))}
+    }""", room)
+    assert observed == {'keys': [f'register-packet:{room}:{packet["id"]}'],
+        'values': [packet['ciphertext']]}, observed
+
+    # No replay packet is supplied after reload; the cached ciphertext still needs the key.
+    response['changes'] = []
+    page.reload(wait_until='domcontentloaded')
+    fill(secret)
+    preview()
+    expect(proposed).to_contain_text('Remote verification title')
+    fill('c' * 64)
+    preview()
+    expect(error).to_be_visible()
+    expect(proposed).to_have_count(0)
+    snapshot(page, evidence, 'remote-preview-wrong-key')
+
+    fill(secret)
+    preview()
+    expect(proposed).to_contain_text('Remote verification title')
+    offline = True
+    preview()
+    expect(error).to_be_visible()
+    expect(proposed).to_have_count(0)
+    assert len(downloads) == 4, downloads
+    assert stored_workspace(page) == prior
+    (evidence / 'remote-preview-storage.json').write_text(json.dumps(observed, indent=2), encoding='utf-8')
 
 
 def run_feature(feature, browser, url, evidence):
@@ -125,6 +202,8 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_text('1 encrypted changes pending locally.', exact=True)).to_be_visible()
             assert stored_workspace(page) == prior
             assert all(request['url'].startswith(url) and request['method'] == 'GET' for request in requests), requests
+        elif feature == 'remote-preview':
+            verify_remote_preview(page, url, evidence)
         assert not errors, errors
         snapshot(page, evidence, f'{feature}-after')
     except Exception:

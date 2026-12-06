@@ -9,5 +9,6 @@ Run the corresponding `--feature` value from the repository root, using `scripts
 | [Search](search.md) | `search` | Filtered visibility, reset, unchanged Workspace |
 | [Backup](backup.md) | `backup` | Exported file restores in a separate context |
 | [Local encrypted staging](staging.md) | `staging` | Staged encrypted changes, queue count, no upload |
+| [Remote preview](remote-preview.md) | `remote-preview` | Ciphertext-only cache, reload, wrong key and offline rejection |
 
-Run `--feature all` to execute the five mapped journeys. This is intentional verification, not a new mandatory CI workflow. Maintain the map as user-facing behavior changes.
+Run `--feature all` to execute the mapped journeys. This is intentional verification, not a new mandatory CI workflow. Maintain the map as user-facing behavior changes.
