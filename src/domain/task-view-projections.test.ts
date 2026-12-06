@@ -3,8 +3,9 @@ import { createTask } from './task'
 import { createTaskViewProjection } from './task-view-projections'
 
 function task(id: string, dueDate?: string) {
-  return { ...createTask({ id, projectId: 'project', title: id, now: '2026-10-19T08:00:00.000Z' }),
-    ...(dueDate ? { dueDate } : {}) }
+  const result = createTask({ id, projectId: 'project', title: id, now: '2026-10-19T08:00:00.000Z' })
+  if (dueDate) {result.dueDate = dueDate}
+  return result
 }
 
 const tasks = [task('second'), task('first', '2026-10-20')]

@@ -1,3 +1,9 @@
+import { TaskCustomFieldEditor, useTaskCustomFieldEditing } from './TaskCustomFieldEditing'
+import type { TaskCustomFieldCommands } from './TaskCustomFieldEditing'
+import { TaskTimeEditor, useTaskTimeEditing } from './TaskTimeEditing'
+import type { TaskTimeCommands } from './TaskTimeEditing'
+import { TaskChecklistEditor, useTaskChecklistEditing } from './TaskChecklistEditing'
+import type { TaskChecklistCommands } from './TaskChecklistEditing'
 import { BulkTaskActions } from './BulkTaskActions'
 import type { BulkTaskCommands } from './BulkTaskActions'
 import { useTaskViewPreferences } from './useTaskViewPreferences'
@@ -23,14 +29,12 @@ import type { TaskRelationshipType } from './domain/task-relationship'
 import { summarizeTaskRelationships } from './domain/task-relationship-summary'
 import { createDefaultViewPreferences } from './domain/view-preferences'
 import type { TaskViewMode, ViewPreferences } from './domain/view-preferences'
-import { getTaskTrackedMinutes } from './domain/task'
 import type { TaskPriority, TaskRecurrenceRule, TaskRecurrenceUnit, TaskStatus } from './domain/task'
-import { evaluateCustomFieldFormula } from './domain/custom-field'
-import type { CustomFieldFormula, CustomFieldType, CustomFieldValue } from './domain/custom-field'
+import type { CustomFieldFormula, CustomFieldType } from './domain/custom-field'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
-export interface AppProps extends BulkTaskCommands {
+export interface AppProps extends TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands {
   state?: WorkspaceState
   onCreateTaskRelationship?: (type: TaskRelationshipType, sourceTaskId: string, targetTaskId: string) => void | boolean
   onDeleteTaskRelationship?: (relationshipId: string) => void | boolean
@@ -42,7 +46,6 @@ export interface AppProps extends BulkTaskCommands {
   onAddCustomFieldOption?: (fieldId: string, name: string) => void | boolean
   onRenameCustomFieldOption?: (fieldId: string, optionId: string, name: string) => void | boolean
   onDeleteCustomFieldOption?: (fieldId: string, optionId: string) => void | boolean
-  onChangeTaskCustomFieldValue?: (taskId: string, fieldId: string, value: CustomFieldValue | null) => void | boolean
   onCreatePerson?: (name: string) => void | boolean
   onRenamePerson?: (personId: string, name: string) => void | boolean
   onDeletePerson?: (personId: string) => void | boolean
@@ -63,11 +66,6 @@ export interface AppProps extends BulkTaskCommands {
   onMoveTaskListBefore?: (listId: string, targetListId: string) => void | boolean
   onMoveTaskListAfter?: (listId: string, targetListId: string) => void | boolean
   onChangeTaskList?: (taskId: string, listId: string | null) => void | boolean
-  onAddChecklistItem?: (taskId: string, text: string) => void | boolean
-  onRenameChecklistItem?: (taskId: string, itemId: string, text: string) => void | boolean
-  onChangeChecklistItemCompleted?: (taskId: string, itemId: string, completed: boolean) => void | boolean
-  onDeleteChecklistItem?: (taskId: string, itemId: string) => void | boolean
-  onMoveChecklistItem?: (taskId: string, itemId: string, direction: MoveDirection) => void | boolean
   onMoveProject?: (projectId: string, direction: MoveDirection) => void | boolean
   onMoveProjectBefore?: (projectId: string, targetProjectId: string) => void | boolean
   onMoveProjectAfter?: (projectId: string, targetProjectId: string) => void | boolean
@@ -96,11 +94,6 @@ export interface AppProps extends BulkTaskCommands {
   onMoveTaskAfter?: (taskId: string, targetTaskId: string) => void | boolean
   onChangeTaskStatus?: (taskId: string, status: TaskStatus) => TaskStatusTransition | undefined
   onChangeTaskRecurrence?: (taskId: string, recurrence: TaskRecurrenceRule | null) => void | boolean
-  onChangeTaskTimeEstimate?: (taskId: string, estimateMinutes: number | null) => void | boolean
-  onAddTaskTrackedMinutes?: (taskId: string, minutes: number) => void | boolean
-  onStartTaskTimer?: (taskId: string) => void | boolean
-  onStopTaskTimer?: (taskId: string) => void | boolean
-  onDeleteTaskTimeEntry?: (taskId: string, entryId: string) => void | boolean
   onAddTaskAttachment?: (
     taskId: string,
     input: { name: string; sizeBytes: number; mediaType?: string },
@@ -116,12 +109,6 @@ export interface AppProps extends BulkTaskCommands {
   onChangeTaskProject?: (taskId: string, projectId: string) => void | boolean
   initialViewPreferences?: ViewPreferences
   onViewPreferencesChange?: (preferences: ViewPreferences) => void
-}
-
-function formatTrackedMinutes(minutes: number): string {
-  return Number.isInteger(minutes)
-    ? String(minutes)
-    : String(Math.round(minutes * 100) / 100)
 }
 
 export function App({
@@ -268,9 +255,6 @@ export function App({
   const [relationshipTargets, setRelationshipTargets] = useState<
     Record<string, string>
   >({})
-  const [customFieldValueDrafts, setCustomFieldValueDrafts] = useState<
-    Record<string, string>
-  >({})
   const [listNames, setListNames] = useState<Record<string, string>>({})
   const [listEdits, setListEdits] = useState<Record<string, string>>({})
   const [projectName, setProjectName] = useState('')
@@ -279,9 +263,6 @@ export function App({
   const [taskTitles, setTaskTitles] = useState<Record<string, string>>({})
   const [newTaskLists, setNewTaskLists] = useState<Record<string, string>>({})
   const [subtaskTitles, setSubtaskTitles] = useState<Record<string, string>>({})
-  const [checklistTexts, setChecklistTexts] = useState<Record<string, string>>({})
-  const [checklistEdits, setChecklistEdits] = useState<Record<string, string>>({})
-  const [taskTrackedMinuteDrafts, setTaskTrackedMinuteDrafts] = useState<Record<string, string>>({})
   const [taskTemplateProjects, setTaskTemplateProjects] = useState<Record<string, string>>({})
   const [taskTemplateLists, setTaskTemplateLists] = useState<Record<string, string>>({})
   const [filterSetName, setFilterSetName] = useState('')
@@ -295,6 +276,9 @@ export function App({
   const { fields: filterableCustomFields, effectiveFilter: effectiveCustomFieldFilter, controlField: customFieldFilterControlField,
     controlValue: customFieldFilterControlValue, sortField: activeCustomFieldSortField, effectiveSort: effectiveCustomFieldSort } = view.custom
   const textEditing = useTaskTextEditing({ rename: onRenameTask, describe: onChangeTaskDescription }, setError)
+  const taskTimeEditing = useTaskTimeEditing({ onChangeTaskTimeEstimate, onAddTaskTrackedMinutes, onStartTaskTimer, onStopTaskTimer, onDeleteTaskTimeEntry }, setError)
+  const customFieldEditing = useTaskCustomFieldEditing({ onChangeTaskCustomFieldValue })
+  const taskChecklistEditing = useTaskChecklistEditing({ onAddChecklistItem, onRenameChecklistItem, onChangeChecklistItemCompleted, onDeleteChecklistItem, onMoveChecklistItem }, setError)
   const [taskReorderResult, setTaskReorderResult] = useState('')
 
   function submitProject(event: FormEvent<HTMLFormElement>) {
@@ -411,9 +395,10 @@ export function App({
   return (
     <>
       <a className="skip-link" href="#workspace-content">Skip to workspace content</a>
-      <header className="workspace-app-header">        <h1>uduzgak</h1>
+      <header className="workspace-app-header">
+        <h1>uduzgak</h1>
       </header>
-      <main id="workspace-content">
+      <main id="workspace-content" tabIndex={-1}>
       <nav aria-label="Workspace navigation" className="workspace-navigation">
         <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
         <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
@@ -849,9 +834,7 @@ export function App({
         people={people}
         tags={tags}
         setError={setError}
-        clearTaskFieldDrafts={fieldId => setCustomFieldValueDrafts(current =>
-          Object.fromEntries(Object.entries(current).filter(([key]) => !key.endsWith(`:${fieldId}`))),
-        )}
+        clearTaskFieldDrafts={customFieldEditing.clearField}
         onAddCustomFieldOption={onAddCustomFieldOption}
         onChangeCustomFieldType={onChangeCustomFieldType}
         onConfigureCustomFieldFormula={onConfigureCustomFieldFormula}
@@ -1482,11 +1465,6 @@ export function App({
                             (candidate) => candidate.id === task.parentTaskId,
                           )
                     const subtaskTitle = subtaskTitles[task.id] ?? ''
-                    const checklistText = checklistTexts[task.id] ?? ''
-                    const checklist = task.checklist ?? []
-                    const completedChecklistCount = checklist.filter(
-                      (item) => item.completed,
-                    ).length
                     const immediateSubtaskCount = activeTasks.filter(
                       (candidate) => candidate.parentTaskId === task.id,
                     ).length
@@ -1716,170 +1694,7 @@ export function App({
                           </section>
                         ) : null}
 
-                        {customFields.length > 0 &&
-                        (onChangeTaskCustomFieldValue ||
-                          customFields.some((field) => field.type === 'formula')) ? (
-                          <fieldset>
-                            <legend>Custom fields for {task.title}</legend>
-                            {customFields.map((field) => {
-                              const currentValue =
-                                task.customFieldValues?.[field.id]
-                              const draftKey = `${task.id}:${field.id}`
-                              const draftValue =
-                                customFieldValueDrafts[draftKey]
-
-                              if (field.type === 'formula') {
-                                const result = evaluateCustomFieldFormula(
-                                  field.id,
-                                  task,
-                                  customFields,
-                                )
-
-                                return (
-                                  <label key={field.id}>
-                                    Custom field {field.name} for {task.title}
-                                    <output
-                                      aria-label={`Custom field ${field.name} for ${task.title}`}
-                                    >
-                                      {result === null ? 'Unavailable' : String(result)}
-                                    </output>
-                                  </label>
-                                )
-                              }
-
-                              if (!onChangeTaskCustomFieldValue) {
-                                return null
-                              }
-
-                              if (field.type === 'select') {
-                                return (
-                                  <label key={field.id}>
-                                    Custom field {field.name} for {task.title}
-                                    <select
-                                      value={
-                                        typeof currentValue === 'string'
-                                          ? currentValue
-                                          : ''
-                                      }
-                                      onChange={(event) =>
-                                        onChangeTaskCustomFieldValue(
-                                          task.id,
-                                          field.id,
-                                          event.target.value === ''
-                                            ? null
-                                            : event.target.value,
-                                        )
-                                      }
-                                    >
-                                      <option value="">No selection</option>
-                                      {(field.options ?? []).map((option) => (
-                                        <option key={option.id} value={option.id}>
-                                          {option.name}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  </label>
-                                )
-                              }
-
-                              if (field.type === 'checkbox') {
-                                return (
-                                  <label key={field.id}>
-                                    <input
-                                      type="checkbox"
-                                      checked={currentValue === true}
-                                      onChange={(event) =>
-                                        onChangeTaskCustomFieldValue(
-                                          task.id,
-                                          field.id,
-                                          event.target.checked,
-                                        )
-                                      }
-                                    />
-                                    Custom field {field.name} for {task.title}
-                                  </label>
-                                )
-                              }
-
-                              return (
-                                <label key={field.id}>
-                                  Custom field {field.name} for {task.title}
-                                  <input
-                                    type={
-                                      field.type === 'number'
-                                        ? 'number'
-                                        : field.type === 'date'
-                                          ? 'date'
-                                          : 'text'
-                                    }
-                                    value={
-                                      field.type === 'text' &&
-                                      draftValue !== undefined
-                                        ? draftValue
-                                        : typeof currentValue === 'string' ||
-                                            typeof currentValue === 'number'
-                                          ? currentValue
-                                          : ''
-                                    }
-                                    onChange={(event) => {
-                                      const rawValue = event.target.value
-
-                                      if (field.type === 'text') {
-                                        setCustomFieldValueDrafts((current) => ({
-                                          ...current,
-                                          [draftKey]: rawValue,
-                                        }))
-                                        return
-                                      }
-
-                                      if (field.type === 'date') {
-                                        onChangeTaskCustomFieldValue(
-                                          task.id,
-                                          field.id,
-                                          rawValue === '' ? null : rawValue,
-                                        )
-                                        return
-                                      }
-
-                                      if (rawValue === '') {
-                                        onChangeTaskCustomFieldValue(
-                                          task.id,
-                                          field.id,
-                                          null,
-                                        )
-                                        return
-                                      }
-
-                                      onChangeTaskCustomFieldValue(
-                                        task.id,
-                                        field.id,
-                                        Number(rawValue),
-                                      )
-                                    }}
-                                    onBlur={(event) => {
-                                      if (field.type !== 'text') {
-                                        return
-                                      }
-
-                                      const rawValue = event.target.value
-
-                                      if (onChangeTaskCustomFieldValue(
-                                        task.id,
-                                        field.id,
-                                        rawValue === '' ? null : rawValue,
-                                      ) === false) {return}
-                                      setCustomFieldValueDrafts((current) => {
-                                        const next = { ...current }
-                                        delete next[draftKey]
-                                        return next
-                                      })
-                                    }}
-                                  />
-                                </label>
-                              )
-                            })}
-                          </fieldset>
-                        ) : null}
+                        <TaskCustomFieldEditor task={task} fields={customFields} editing={customFieldEditing} />
                         {people.length > 0 &&
                         onChangeTaskAssignee ? (
                           <fieldset>
@@ -2040,174 +1855,7 @@ export function App({
                           </form>
                         ) : null}
 
-                        {onAddChecklistItem ? (
-                          <section>
-                            <h4>Checklist for {task.title}</h4>
-                            <span
-                              aria-label={`Checklist progress for ${task.title}`}
-                            >
-                              {completedChecklistCount}/{checklist.length}{' '}
-                              checklist items complete
-                            </span>
-                            <form
-                              onSubmit={(event) => {
-                                event.preventDefault()
-
-                                try {
-                                  if (onAddChecklistItem(task.id, checklistText) === false) {return}
-                                  setChecklistTexts((current) => ({
-                                    ...current,
-                                    [task.id]: '',
-                                  }))
-                                  setError(null)
-                                } catch (error_) {
-                                  setError(errorMessage(error_))
-                                }
-                              }}
-                            >
-                              <label htmlFor={`checklist-new-${task.id}`}>
-                                Checklist item for {task.title}
-                              </label>
-                              <input
-                                id={`checklist-new-${task.id}`}
-                                value={checklistText}
-                                onChange={(event) =>
-                                  setChecklistTexts((current) => ({
-                                    ...current,
-                                    [task.id]: event.target.value,
-                                  }))
-                                }
-                              />
-                              <button type="submit">
-                                Add checklist item to {task.title}
-                              </button>
-                            </form>
-
-                            {checklist.length === 0 ? (
-                              <p>No checklist items.</p>
-                            ) : (
-                              <ul>
-                                {checklist.map((item) => {
-                                  const editKey = `${task.id}:${item.id}`
-                                  const editedChecklistText =
-                                    checklistEdits[editKey] ?? item.text
-
-                                  return (
-                                    <li key={item.id}>
-                                      <span>{item.text}</span>
-                                      {onMoveChecklistItem ? (
-                                        <>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              onMoveChecklistItem(
-                                                task.id,
-                                                item.id,
-                                                'up',
-                                              )
-                                            }
-                                          >
-                                            Move checklist item {item.text} up in {task.title}
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              onMoveChecklistItem(
-                                                task.id,
-                                                item.id,
-                                                'down',
-                                              )
-                                            }
-                                          >
-                                            Move checklist item {item.text} down in {task.title}
-                                          </button>
-                                        </>
-                                      ) : null}
-                                      {onChangeChecklistItemCompleted ? (
-                                        <>
-                                          <label
-                                            htmlFor={`checklist-complete-${task.id}-${item.id}`}
-                                          >
-                                            Checklist item {item.text} complete
-                                          </label>
-                                          <input
-                                            id={`checklist-complete-${task.id}-${item.id}`}
-                                            type="checkbox"
-                                            checked={item.completed}
-                                            onChange={(event) =>
-                                              onChangeChecklistItemCompleted(
-                                                task.id,
-                                                item.id,
-                                                event.target.checked,
-                                              )
-                                            }
-                                          />
-                                        </>
-                                      ) : null}
-
-                                      {onRenameChecklistItem ? (
-                                        <form
-                                          onSubmit={(event) => {
-                                            event.preventDefault()
-
-                                            try {
-                                              if (onRenameChecklistItem(
-                                                task.id,
-                                                item.id,
-                                                editedChecklistText,
-                                              ) === false) {return}
-                                              setChecklistEdits((current) => {
-                                                const next = { ...current }
-                                                delete next[editKey]
-                                                return next
-                                              })
-                                              setError(null)
-                                            } catch (error_) {
-                                              setError(errorMessage(error_))
-                                            }
-                                          }}
-                                        >
-                                          <label
-                                            htmlFor={`checklist-edit-${task.id}-${item.id}`}
-                                          >
-                                            Checklist text for {item.text} in {task.title}
-                                          </label>
-                                          <input
-                                            id={`checklist-edit-${task.id}-${item.id}`}
-                                            value={editedChecklistText}
-                                            onChange={(event) =>
-                                              setChecklistEdits((current) => ({
-                                                ...current,
-                                                [editKey]: event.target.value,
-                                              }))
-                                            }
-                                          />
-                                          <button type="submit">
-                                            Save checklist item {item.text}
-                                          </button>
-                                        </form>
-                                      ) : null}
-
-                                      {onDeleteChecklistItem ? (
-                                        <button
-                                          type="button"
-                                          onClick={() =>
-                                            onDeleteChecklistItem(
-                                              task.id,
-                                              item.id,
-                                            )
-                                          }
-                                        >
-                                          Delete checklist item {item.text} from {task.title}
-                                        </button>
-                                      ) : null}
-                                    </li>
-                                  )
-                                })}
-                              </ul>
-                            )}
-                          </section>
-                        ) : null}
+                        <TaskChecklistEditor task={task} editing={taskChecklistEditing} />
 
                         <TaskTextEditor task={task} editing={textEditing} />
 
@@ -2253,142 +1901,7 @@ export function App({
 
 
 
-                        {onChangeTaskTimeEstimate ? (
-                          <>
-                            <label htmlFor={`task-time-estimate-${task.id}`}>
-                              Time estimate (minutes) for {task.title}
-                            </label>
-                            <input
-                              id={`task-time-estimate-${task.id}`}
-                              type="number"
-                              min={1}
-                              step={1}
-                              value={task.estimateMinutes ?? ''}
-                              onChange={(event) => {
-                                try {
-                                  const raw = event.target.value
-                                  if (onChangeTaskTimeEstimate(
-                                    task.id,
-                                    raw === '' ? null : Number(raw),
-                                  ) === false) {return}
-                                  setError(null)
-                                } catch (error_) {
-                                  setError(errorMessage(error_))
-                                }
-                              }}
-                            />
-                          </>
-                        ) : null}
-
-                        {onAddTaskTrackedMinutes &&
-                        onStartTaskTimer &&
-                        onStopTaskTimer &&
-                        onDeleteTaskTimeEntry ? (
-                          <>
-                            <p>
-                              Tracked time for {task.title}: {' '}
-                              {formatTrackedMinutes(getTaskTrackedMinutes(task))} minutes
-                            </p>
-                            <label htmlFor={`task-tracked-minutes-${task.id}`}>
-                              Add tracked minutes for {task.title}
-                            </label>
-                            <input
-                              id={`task-tracked-minutes-${task.id}`}
-                              type="number"
-                              min={1}
-                              step={1}
-                              value={taskTrackedMinuteDrafts[task.id] ?? ''}
-                              onChange={(event) =>
-                                setTaskTrackedMinuteDrafts((current) => ({
-                                  ...current,
-                                  [task.id]: event.target.value,
-                                }))
-                              }
-                            />
-                            <button
-                              type="button"
-                              aria-label={`Add tracked time for ${task.title}`}
-                              onClick={() => {
-                                try {
-                                  if (onAddTaskTrackedMinutes(
-                                    task.id,
-                                    Number(taskTrackedMinuteDrafts[task.id] ?? ''),
-                                  ) === false) {return}
-                                  setTaskTrackedMinuteDrafts((current) => ({
-                                    ...current,
-                                    [task.id]: '',
-                                  }))
-                                  setError(null)
-                                } catch (error_) {
-                                  setError(errorMessage(error_))
-                                }
-                              }}
-                            >
-                              Add tracked time
-                            </button>
-
-                            {task.timerStartedAt === undefined ? (
-                              <button
-                                type="button"
-                                aria-label={`Start timer for ${task.title}`}
-                                onClick={() => {
-                                  try {
-                                    if (onStartTaskTimer(task.id) === false) {return}
-                                    setError(null)
-                                  } catch (error_) {
-                                    setError(errorMessage(error_))
-                                  }
-                                }}
-                              >
-                                Start timer
-                              </button>
-                            ) : (
-                              <>
-                                <p>
-                                  Timer running for {task.title} since {task.timerStartedAt}
-                                </p>
-                                <button
-                                  type="button"
-                                  aria-label={`Stop timer for ${task.title}`}
-                                  onClick={() => {
-                                    try {
-                                      if (onStopTaskTimer(task.id) === false) {return}
-                                      setError(null)
-                                    } catch (error_) {
-                                      setError(errorMessage(error_))
-                                    }
-                                  }}
-                                >
-                                  Stop timer
-                                </button>
-                              </>
-                            )}
-
-                            {task.timeEntries?.length ? (
-                              <ul aria-label={`Time entries for ${task.title}`}>
-                                {task.timeEntries.map((entry, index) => (
-                                  <li key={entry.id}>
-                                    {formatTrackedMinutes(entry.durationMs / 60_000)} minutes
-                                    <button
-                                      type="button"
-                                      aria-label={`Delete time entry ${index + 1} for ${task.title}`}
-                                      onClick={() => {
-                                        try {
-                                          if (onDeleteTaskTimeEntry(task.id, entry.id) === false) {return}
-                                          setError(null)
-                                        } catch (error_) {
-                                          setError(errorMessage(error_))
-                                        }
-                                      }}
-                                    >
-                                      Delete time entry
-                                    </button>
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : null}
-                          </>
-                        ) : null}
+                        <TaskTimeEditor task={task} editing={taskTimeEditing} />
 
                         {onAddTaskAttachment && onDeleteTaskAttachment ? (
                           <>
@@ -2407,11 +1920,11 @@ export function App({
                                 }
 
                                 try {
-                                  if (onAddTaskAttachment(task.id, {
-                                    name: file.name,
-                                    sizeBytes: file.size,
-                                    ...(file.type ? { mediaType: file.type } : {}),
-                                  }) === false) {return}
+                                  const attachment: {name: string; sizeBytes: number; mediaType?: string} = {
+                                    name: file.name, sizeBytes: file.size,
+                                  }
+                                  if (file.type) {attachment.mediaType = file.type}
+                                  if (onAddTaskAttachment(task.id, attachment) === false) {return}
                                   input.value = ''
                                   setError(null)
                                 } catch (error_) {

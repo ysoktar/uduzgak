@@ -86,7 +86,7 @@ export function createEphemeralMailboxStore({
 }
 
 export function createRelayHttpServer({ store = createEphemeralMailboxStore(), allowedOrigins = [], roomAuthorizer, rateLimiter = createRelayRateLimiter() } = {}) {
-  const server = createServer(async (req, res) => {
+  async function handle(req, res) {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     const origin = req.headers.origin
@@ -101,7 +101,9 @@ export function createRelayHttpServer({ store = createEphemeralMailboxStore(), a
       res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type')
     }
     if (req.method === 'OPTIONS') { res.writeHead(204).end(); return }
-    const path = new URL(req.url ?? '/', 'http://relay.invalid').pathname
+    const url = URL.parse(req.url ?? '/', 'http://relay.invalid')
+    if (!url) { res.writeHead(400).end(); return }
+    const path = url.pathname
     const match = /^\/v1\/rooms\/([a-f0-9]{64})\/messages(?:\/([a-f0-9]{32}))?$/.exec(path)
     if (!match) { res.writeHead(404).end(); return }
     const [, room, id] = match
@@ -147,6 +149,12 @@ export function createRelayHttpServer({ store = createEphemeralMailboxStore(), a
       res.setHeader('Content-Type', 'application/json')
       res.writeHead(code).end(JSON.stringify({ error: msg }))
     }
+  }
+  const server = createServer((req, res) => {
+    void handle(req, res).catch(() => {
+      if (res.headersSent) {res.destroy()}
+      else {res.writeHead(500).end()}
+    })
   })
   return server
 }

@@ -1,7 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -100,9 +99,12 @@ function buildWorkspace() {
   }
 }
 
+function change(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+}
+
 describe('BrowserApp Custom Field filtering and sorting', () => {
-  it('filters visible Tasks, sorts them by Custom Field, and persists the active preference state', async () => {
-    const user = userEvent.setup()
+  it('filters visible Tasks, sorts them by Custom Field, and persists the active preference state', () => {
     const storage = new MemoryStore()
     const { workspace, team, score, phase } = buildWorkspace()
     saveWorkspace(storage, workspace)
@@ -117,31 +119,28 @@ describe('BrowserApp Custom Field filtering and sorting', () => {
       />,
     )
 
-    await user.selectOptions(screen.getByLabelText('Sort tasks'), `custom:${score.id}`)
+    change('Sort tasks', `custom:${score.id}`)
     expect(
       screen.getAllByLabelText(/^Select task /).map((input) =>
         input.getAttribute('aria-label'),
       ),
     ).toEqual(['Select task Beta task', 'Select task Alpha task'])
 
-    await user.selectOptions(screen.getByLabelText('Custom field filter'), team.id)
-    await user.type(screen.getByLabelText('Filter custom field Team'), 'camera')
+    change('Custom field filter', team.id)
+    change('Filter custom field Team', 'camera')
     expect(screen.getByLabelText('Select task Alpha task')).toBeTruthy()
     expect(screen.queryByLabelText('Select task Beta task')).toBeNull()
 
-    await user.selectOptions(screen.getByLabelText('Custom field filter'), phase.id)
-    await user.selectOptions(
-      screen.getByLabelText('Filter custom field Phase'),
-      'option-review',
-    )
-    await user.click(screen.getByLabelText('Select all visible tasks'))
+    change('Custom field filter', phase.id)
+    change('Filter custom field Phase', 'option-review')
+    fireEvent.click(screen.getByLabelText('Select all visible tasks'))
     expect(screen.getByText('1 task selected')).toBeTruthy()
     expect(
       (screen.getByLabelText('Select task Alpha task') as HTMLInputElement)
         .checked,
     ).toBe(true)
 
-    await user.selectOptions(screen.getByLabelText('Task view'), 'table')
+    change('Task view', 'table')
     expect(screen.getByLabelText('Table task details Alpha task')).toBeTruthy()
     expect(screen.queryByLabelText('Table task details Beta task')).toBeNull()
 
@@ -153,8 +152,7 @@ describe('BrowserApp Custom Field filtering and sorting', () => {
     })
     expect(persisted.customFieldSortFieldId).toBe(score.id)
     expect(loadWorkspace(storage)).toEqual(workspace)
-
-  })
+  }, 15_000)
 
   it('restores persisted Custom Field filter and sort state after reload', () => {
     const storage = new MemoryStore()

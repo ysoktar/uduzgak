@@ -157,14 +157,16 @@ export function deriveTaskActivityEntries(
     if (!task) {return}
     const capturedListName = listName(after, task.listId)
 
-    append(task, {
+    const event: TaskActivityEvent = {
       kind: 'task.created',
       projectId: task.projectId,
       projectName: projectName(after, task.projectId),
-      ...(task.listId && capturedListName
-        ? { listId: task.listId, listName: capturedListName }
-        : {}),
-    })
+    }
+    if (task.listId && capturedListName) {
+      event.listId = task.listId
+      event.listName = capturedListName
+    }
+    append(task, event)
   }
 
   function appendStatusChanged(taskId: string) {

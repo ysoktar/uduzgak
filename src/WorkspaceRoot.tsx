@@ -23,6 +23,7 @@ export interface WorkspaceRootProps {
   initialViewPreferences?: ViewPreferences
   onViewPreferencesChange?: (preferences: ViewPreferences) => void
   dashboardReportDate?: string
+  hasDataSettings?: boolean
 }
 
 export function WorkspaceRoot({
@@ -31,6 +32,7 @@ export function WorkspaceRoot({
   initialViewPreferences,
   onViewPreferencesChange,
   dashboardReportDate,
+  hasDataSettings = false,
 }: WorkspaceRootProps) {
   const state = useSyncExternalStore(
     store.subscribe,
@@ -52,8 +54,7 @@ export function WorkspaceRoot({
   return (
     <>
       {commandError ? <p role="alert">{commandError}</p> : null}
-      <WorkspaceSectionNavigation />
-      <WorkspaceSupplementalPanels state={state} dashboard={dashboard} commands={commands} runAction={runAction} />
+      <WorkspaceSectionNavigation hasDataSettings={hasDataSettings} />
       <App
         state={state}
         initialViewPreferences={initialViewPreferences}
@@ -152,6 +153,9 @@ export function WorkspaceRoot({
         onChangeTaskProject={(taskId, projectId) => runAction(() => commands.changeTaskProject(taskId, projectId))}
         onChangeTasksProject={(taskIds, projectId) => runAction(() => commands.changeTasksProject(taskIds, projectId))}
       />
+      <div className="workspace-secondary">
+        <WorkspaceSupplementalPanels state={state} dashboard={dashboard} commands={commands} runAction={runAction} />
+      </div>
     </>
   )
 }

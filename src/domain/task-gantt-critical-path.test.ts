@@ -15,7 +15,10 @@ import type { TaskRelationship } from './task-relationship'
 
 function task(id: string, startDate?: string, dueDate?: string, isMilestone = false): Task {
   const base = createTask({ id, projectId: 'p-1', title: id, now: '2026-10-16T08:00:00.000Z' })
-  return { ...base, ...(startDate ? { startDate } : {}), ...(dueDate ? { dueDate } : {}), ...(isMilestone ? { isMilestone: true } : {}) }
+  if (startDate) {base.startDate = startDate}
+  if (dueDate) {base.dueDate = dueDate}
+  if (isMilestone) {base.isMilestone = true}
+  return base
 }
 
 function blocks(id: string, sourceTaskId: string, targetTaskId: string): TaskRelationship {

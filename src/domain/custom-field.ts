@@ -336,7 +336,7 @@ export interface FormulaEvaluableTask {
 export function evaluateCustomFieldFormula(
   fieldId: string,
   task: FormulaEvaluableTask,
-  fields: Array<CustomFieldDefinition>,
+  fields: ReadonlyArray<CustomFieldDefinition>,
 ): number | null {
   const fieldsById = new Map(fields.map((field) => [field.id, field]))
   const target = fieldsById.get(fieldId)

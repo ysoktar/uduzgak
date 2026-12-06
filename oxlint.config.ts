@@ -9,10 +9,8 @@ export default defineConfig({
   // Re-enable one rule at a time, preserving behavioral coverage.
   rules: {
     'typescript/no-unnecessary-type-assertion': 'off',
-    'quality/no-conditional-empty-object-spread': 'off',
     'quality/no-known-value-widening': 'off',
     'unicorn/consistent-function-scoping': 'off',
-    'typescript/no-misused-promises': 'off',
     '@nkzw/no-instanceof': 'off',
     'import/no-namespace': 'off',
     'quality/no-chained-type-assertions': 'off',

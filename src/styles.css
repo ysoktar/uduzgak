@@ -512,20 +512,12 @@ textarea {
 }
 
 .task-board-card button {
-  min-height: 44px;
-}
-
-.task-board-card button {
   max-width: 100%;
   min-height: 44px;
 }
 
 .task-board-heading {
   overflow-wrap: anywhere;
-}
-
-.task-board-actions button {
-  min-height: 44px;
 }
 
 .task-board-actions {
@@ -657,4 +649,58 @@ textarea {
 }
 @media (max-width: 720px) {
   .manual-room-sync-panel { margin: 12px 10px; padding: 14px; }
+}
+
+/* Secondary tools share the workspace's width, without preceding task work. */
+.workspace-secondary {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto 36px;
+  min-width: 0;
+}
+
+.workspace-secondary-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  border-bottom: 1px solid var(--workspace-border);
+  padding-block-end: 12px;
+}
+
+.workspace-secondary-heading h2 { margin: 0; }
+.workspace-secondary-heading a { color: var(--workspace-accent); }
+.workspace-secondary > section { margin: 16px 0; }
+.workspace-secondary fieldset { min-width: 0; }
+.workspace-secondary input[type='checkbox'],
+.workspace-secondary input[type='radio'] { width: auto; margin-inline-end: 8px; accent-color: var(--workspace-accent); }
+.workspace-secondary input,
+.workspace-secondary select,
+.workspace-secondary textarea { min-width: 0; max-width: 100%; }
+
+#workspace-content,
+#workspace-dashboard,
+#workspace-knowledge,
+#workspace-goals,
+#workspace-automations,
+#workspace-data-sync { scroll-margin-top: 92px; }
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button:not(:disabled):active {
+  filter: brightness(0.9);
+}
+
+@media (max-width: 720px) {
+  .workspace-secondary { width: calc(100% - 20px); }
+  .workspace-secondary > section { padding: 14px; }
+  #workspace-content,
+  #workspace-dashboard,
+  #workspace-knowledge,
+  #workspace-goals,
+  #workspace-automations,
+  #workspace-data-sync { scroll-margin-top: 12px; }
 }

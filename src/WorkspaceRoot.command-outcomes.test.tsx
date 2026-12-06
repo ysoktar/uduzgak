@@ -82,3 +82,27 @@ it('retains visible bulk selection until a successful commit', () => {
   expect(screen.getByLabelText('Select all visible tasks')).toHaveProperty('checked', false)
   expect(screen.queryByRole('alert')).toBeNull()
 })
+
+it('keeps checklist and tracked-time drafts across view changes and rejected writes', () => {
+  const { store, task, setFailure } = fixture()
+  const checklistDraft = 'Checklist item for Original'
+  const minutesDraft = 'Add tracked minutes for Original'
+  input(checklistDraft, 'Review')
+  input(minutesDraft, '15')
+  input('Task view', 'board')
+  input('Task view', 'list')
+  setFailure(true)
+  click('Add checklist item to Original')
+  click('Add tracked time for Original')
+  expect(screen.getByLabelText(checklistDraft)).toHaveProperty('value', 'Review')
+  expect(screen.getByLabelText(minutesDraft)).toHaveProperty('value', '15')
+  expect(store.getState().tasks.find(item => item.id === task.id)?.checklist).toBeUndefined()
+  expect(store.getState().tasks.find(item => item.id === task.id)?.timeEntries).toBeUndefined()
+  setFailure(false)
+  click('Add checklist item to Original')
+  click('Add tracked time for Original')
+  expect(screen.getByLabelText(checklistDraft)).toHaveProperty('value', '')
+  expect(screen.getByLabelText(minutesDraft)).toHaveProperty('value', '')
+  expect(store.getState().tasks.find(item => item.id === task.id)?.checklist?.[0]?.text).toBe('Review')
+  expect(store.getState().tasks.find(item => item.id === task.id)?.timeEntries?.[0]?.durationMs).toBe(900_000)
+})
