@@ -1,0 +1,20 @@
+# Workspace backup and restore
+
+## Sub-features
+
+- Export a versioned Workspace and preferences backup.
+- Import the exported file into a different browser context.
+
+## How to get to it (user POV)
+
+Use `Export backup` in the Workspace data toolbar. Open a fresh browser context and choose `Import backup` with that file.
+
+## Driving it with Playwright
+
+Run `python .cursor/skills/verify-uduzgak/scripts/verify.py --feature backup`.
+Create a Project and Task, click Export and capture the actual download. Read its JSON and verify version 1 and the synthetic Task. Open a separate isolated context, confirm the empty Workspace, select the downloaded file in `Import backup`, and confirm the Task status control is visible. Capture `backup-restored` evidence and retain the original JSON.
+
+## Gotchas
+
+- Import replaces the target Workspace. Use only a disposable context.
+- Checking that a download started is not enough: verify file content and restore through the UI.
