@@ -4,12 +4,12 @@ import { createSelfHostedServer, createCouchDbHealthAdapter } from './self-hoste
 const active = []
 async function listen(options) {
   const server = createSelfHostedServer(options)
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve) })
   active.push(server)
   return `http://127.0.0.1:${server.address().port}`
 }
 afterEach(async () => {
-  await Promise.all(active.splice(0).map(server => new Promise(resolve => server.close(resolve))))
+  await Promise.all(active.splice(0).map(server => new Promise(resolve => { server.close(resolve) })))
 })
 const auth = { Authorization: 'Bearer safe-token' }
 

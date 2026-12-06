@@ -9,11 +9,11 @@ async function start(){
   [a]:{readers:['reader-secret'],writers:['writer-secret']},
   [b]:{readers:['other-reader'],writers:['other-writer']},
  })})
- await new Promise(done=>server.listen(0,'127.0.0.1',done))
+ await new Promise(done => { server.listen(0,'127.0.0.1',done) })
  active.push(server)
  return `http://127.0.0.1:${server.address().port}`
 }
-afterEach(async()=>Promise.all(active.splice(0).map(server=>new Promise(done=>server.close(done)))))
+afterEach(async()=>Promise.all(active.splice(0).map(server=>new Promise(done => { server.close(done) }))))
 it('TDD 782: anonymous uploads cannot fill protected room memory',async()=>{
  const url=await start()
  const res=await fetch(`${url}/v1/rooms/${a}/messages/${id}`,{method:'PUT',headers:{'Content-Type':'application/octet-stream'},body})
