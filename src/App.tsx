@@ -1,6 +1,6 @@
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import { errorMessage } from './workspace-ui-error'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { GanttResourceSummary } from './GanttResourceSummary'
 import { GanttViewControls } from './GanttViewControls'
 import { GanttResourceDates } from './GanttResourceDates'
@@ -289,7 +289,7 @@ export function App({
     }
   }, [showTaskFilters])
 
-  function focusTaskSearch() {
+  const focusTaskSearch = useCallback(() => {
     if (!showTaskFilters) {
       focusSearchOnOpen.current = true
       setShowTaskFilters(true)
@@ -297,7 +297,7 @@ export function App({
       taskSearchRef.current?.focus()
       taskSearchRef.current?.select()
     }
-  }
+  }, [showTaskFilters])
   useEffect(() => {
     function handleTaskSearchShortcut(event: KeyboardEvent) {
       const target = event.target
@@ -318,7 +318,7 @@ export function App({
     }
     document.addEventListener('keydown', handleTaskSearchShortcut)
     return () => document.removeEventListener('keydown', handleTaskSearchShortcut)
-  }, [showTaskFilters])
+  }, [focusTaskSearch])
   const [showProjects, setShowProjects] = useState(true)
   const [relationshipTypes, setRelationshipTypes] = useState<
     Record<string, TaskRelationshipType>

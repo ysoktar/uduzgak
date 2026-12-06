@@ -19,7 +19,6 @@ export default defineConfig({
     'quality/no-reflect-get': 'off',
     'quality/no-unknown-returns': 'off',
     'quality/no-unsafe-dictionary-type': 'off',
-    'react-hooks/exhaustive-deps': 'off',
     'typescript/array-type': 'off',
     'typescript/no-misused-promises': 'off',
     'typescript/no-non-null-assertion': 'off',
