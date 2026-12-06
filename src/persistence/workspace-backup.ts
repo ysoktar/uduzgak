@@ -4,7 +4,7 @@ import {
   loadViewPreferences,
   saveViewPreferences,
 } from './view-preferences-storage'
-import { loadWorkspace, saveWorkspace } from './workspace-storage'
+import { loadWorkspace, parseWorkspace, saveWorkspace } from './workspace-storage'
 
 import type { KeyValueStore } from './workspace-storage'
 
@@ -57,14 +57,7 @@ function createReadOnlyStore(raw: string): KeyValueStore {
 
 function validateWorkspace(value: unknown): WorkspaceState {
   try {
-    return loadWorkspace(
-      createReadOnlyStore(
-        JSON.stringify({
-          version: 1,
-          workspace: value,
-        }),
-      ),
-    )
+    return parseWorkspace(value)
   } catch {
     invalidBackup()
   }

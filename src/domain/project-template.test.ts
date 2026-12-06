@@ -1,43 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import * as projectDomain from './project'
+import { createProjectTemplate, instantiateProjectTemplate } from './project-template'
 import type { Project } from './project'
 import type { TaskList } from './task-list'
 import type { Task } from './task'
 
-
-type ProjectTemplateShape = {
-  id: string
-  name: string
-  createdAt: string
-  projectName: string
-  projectDescription?: string
-  lists: Array<{ key: string; name: string }>
-  tasks: Array<{
-    key: string
-    title: string
-    status: Task['status']
-    priority: Task['priority']
-    description?: string
-    listKey?: string
-    parentTaskKey?: string
-    checklist?: Array<{ text: string; completed: boolean }>
-  }>
-}
-
-type CreateProjectTemplateFn = (input: {
-  id: string
-  name: string
-  now: string
-  project: Project
-  lists: Array<TaskList>
-  tasks: Array<Task>
-}) => ProjectTemplateShape
-
-type InstantiateProjectTemplateFn = (
-  template: ProjectTemplateShape,
-  input: { now: string; nextId(): string },
-) => { project: Project; lists: Array<TaskList>; tasks: Array<Task> }
 
 describe('project template lifecycle', () => {
   it('snapshots reusable project structure and instantiates it with fresh identities', () => {
@@ -104,17 +71,6 @@ describe('project template lifecycle', () => {
         archivedAt: '2026-09-04T20:46:00.000Z',
       },
     ]
-
-    const createProjectTemplate = (
-      projectDomain as unknown as {
-        createProjectTemplate: CreateProjectTemplateFn
-      }
-    ).createProjectTemplate
-    const instantiateProjectTemplate = (
-      projectDomain as unknown as {
-        instantiateProjectTemplate: InstantiateProjectTemplateFn
-      }
-    ).instantiateProjectTemplate
 
     const template = createProjectTemplate({
       id: 'template-1',

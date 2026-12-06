@@ -182,7 +182,7 @@ export function renameTask(task: Task, title: string): Task {
 }
 
 
-function isCalendarDate(value: string): boolean {
+export function isCalendarDate(value: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
 
   if (!match) {
@@ -256,18 +256,15 @@ export function setTaskDueDate(
 }
 
 
-function assertTaskRecurrenceRule(
-  recurrence: TaskRecurrenceRule,
-): void {
-  if (
-    recurrence.unit !== 'day' &&
-    recurrence.unit !== 'week' &&
-    recurrence.unit !== 'month'
-  ) {
+export function assertTaskRecurrenceRule(recurrence: TaskRecurrenceRule): void
+export function assertTaskRecurrenceRule(recurrence: unknown): asserts recurrence is TaskRecurrenceRule
+export function assertTaskRecurrenceRule(recurrence: unknown): asserts recurrence is TaskRecurrenceRule {
+  if (typeof recurrence !== 'object' || recurrence === null || !('unit' in recurrence) ||
+    (recurrence.unit !== 'day' && recurrence.unit !== 'week' && recurrence.unit !== 'month')) {
     throw new Error('Task recurrence unit is invalid')
   }
-
-  if (!Number.isInteger(recurrence.interval) || recurrence.interval <= 0) {
+  if (!('interval' in recurrence) || typeof recurrence.interval !== 'number' ||
+    !Number.isInteger(recurrence.interval) || recurrence.interval <= 0) {
     throw new Error('Task recurrence interval must be a positive integer')
   }
 }

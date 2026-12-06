@@ -44,7 +44,7 @@ describe('Gantt milestone and baseline storage validation', () => {
       saveWorkspace(store, { ...workspace, tasks: [{ ...workspace.tasks[0], ganttBaseline }] })
       expect(() => loadWorkspace(store)).toThrow('Workspace storage is invalid')
     }
-    saveWorkspace(store, { ...workspace, tasks: [{ ...workspace.tasks[0], isMilestone: 'yes' as unknown as boolean }] })
+    store.setItem('workspace-app.workspace', JSON.stringify({ version: 1, workspace: { ...workspace, tasks: [{ ...workspace.tasks[0], isMilestone: 'yes' }] } }))
     expect(() => loadWorkspace(store)).toThrow('Workspace storage is invalid')
   })
 })

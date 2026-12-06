@@ -45,7 +45,7 @@ describe('task template persistence', () => {
       taskTemplates: [template],
     })
 
-    expect((loadWorkspace(store) as never as { taskTemplates: unknown }).taskTemplates).toEqual([
+    expect(loadWorkspace(store).taskTemplates).toEqual([
       template,
     ])
 

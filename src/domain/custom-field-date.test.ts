@@ -2,31 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import * as customFieldDomain from './custom-field'
 
-type DateField = {
-  id: string
-  name: string
-  type: 'date'
-  createdAt: string
-}
-
-function normalizeDateValue() {
-  return (
-    customFieldDomain as typeof customFieldDomain & {
-      normalizeDateCustomFieldValue?: (value: unknown) => string
-    }
-  ).normalizeDateCustomFieldValue
-}
-
 describe('Date custom field domain', () => {
   it('creates Date fields without Select option metadata', () => {
-    const field = (
-      customFieldDomain.createCustomField as unknown as (input: {
-        id: string
-        name: string
-        type: 'date'
-        now: string
-      }) => DateField
-    )({
+    const field = customFieldDomain.createCustomField({
       id: 'field-date',
       name: '  Review date  ',
       type: 'date',
@@ -43,16 +21,16 @@ describe('Date custom field domain', () => {
   })
 
   it('trims and normalizes exact calendar dates', () => {
-    const normalize = normalizeDateValue()
-    expect(normalize).toBeTypeOf('function')
+    const normalize = customFieldDomain.normalizeDateCustomFieldValue
+
 
     expect(normalize(' 2028-02-29 ')).toBe('2028-02-29')
     expect(normalize('2026-09-13')).toBe('2026-09-13')
   })
 
   it('rejects malformed and impossible calendar dates', () => {
-    const normalize = normalizeDateValue()
-    expect(normalize).toBeTypeOf('function')
+    const normalize = customFieldDomain.normalizeDateCustomFieldValue
+
 
     for (const value of [
       '2026-2-03',

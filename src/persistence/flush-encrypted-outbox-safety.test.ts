@@ -19,7 +19,7 @@ function fixture() {
 it('TDD 947: a non-boolean upload response is rejected without acknowledging ciphertext', async () => {
   const f = fixture()
   await f.outbox.enqueue(room, id, cipher)
-  const client = { upload: vi.fn(async () => undefined as unknown as boolean) }
+  const client = { upload: vi.fn(async () => undefined) }
   await expect(flushEncryptedOutbox(f.outbox, client, room)).rejects.toThrow('Invalid upload acknowledgement')
   expect(await f.outbox.pending(room)).toHaveLength(1)
   expect(f.backend.delete).not.toHaveBeenCalled()

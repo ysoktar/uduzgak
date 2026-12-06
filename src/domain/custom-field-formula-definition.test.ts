@@ -26,30 +26,15 @@ type AnyField = FormulaField | {
 }
 
 function formulaHelpers() {
-  const domain = customFieldDomain as typeof customFieldDomain & {
-    configureCustomFieldFormula?: (
-      field: AnyField,
-      formula: FormulaConfig,
-    ) => FormulaField
-    clearCustomFieldFormula?: (field: AnyField) => FormulaField
-  }
-
   return {
-    configure: domain.configureCustomFieldFormula,
-    clear: domain.clearCustomFieldFormula,
+    configure: customFieldDomain.configureCustomFieldFormula,
+    clear: customFieldDomain.clearCustomFieldFormula,
   }
 }
 
 describe('Formula custom field definitions', () => {
   it('creates Formula fields unconfigured and without Select option metadata', () => {
-    const field = (
-      customFieldDomain.createCustomField as unknown as (input: {
-        id: string
-        name: string
-        type: 'formula'
-        now: string
-      }) => FormulaField
-    )({
+    const field = customFieldDomain.createCustomField({
       id: 'field-total',
       name: '  Total score  ',
       type: 'formula',
@@ -68,8 +53,8 @@ describe('Formula custom field definitions', () => {
 
   it('configures and clears a binary Formula without mutating the source field', () => {
     const { configure, clear } = formulaHelpers()
-    expect(configure).toBeTypeOf('function')
-    expect(clear).toBeTypeOf('function')
+
+
 
     const field: FormulaField = {
       id: 'field-total',
@@ -97,8 +82,8 @@ describe('Formula custom field definitions', () => {
 
   it('rejects invalid Formula structure and non-Formula definitions', () => {
     const { configure, clear } = formulaHelpers()
-    expect(configure).toBeTypeOf('function')
-    expect(clear).toBeTypeOf('function')
+
+
 
     const formula: FormulaField = {
       id: 'field-total',

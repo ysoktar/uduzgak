@@ -23,39 +23,16 @@ type AnyField = SelectField | {
 }
 
 function selectHelpers() {
-  const domain = customFieldDomain as typeof customFieldDomain & {
-    addCustomFieldOption?: (
-      field: AnyField,
-      option: SelectOption,
-    ) => SelectField
-    renameCustomFieldOption?: (
-      field: AnyField,
-      optionId: string,
-      name: string,
-    ) => SelectField
-    deleteCustomFieldOption?: (
-      field: AnyField,
-      optionId: string,
-    ) => SelectField
-  }
-
   return {
-    add: domain.addCustomFieldOption,
-    rename: domain.renameCustomFieldOption,
-    remove: domain.deleteCustomFieldOption,
+    add: customFieldDomain.addCustomFieldOption,
+    rename: customFieldDomain.renameCustomFieldOption,
+    remove: customFieldDomain.deleteCustomFieldOption,
   }
 }
 
 describe('Select custom field options', () => {
   it('creates Select fields with an ordered empty option collection', () => {
-    const field = (
-      customFieldDomain.createCustomField as unknown as (input: {
-        id: string
-        name: string
-        type: 'select'
-        now: string
-      }) => SelectField
-    )({
+    const field = customFieldDomain.createCustomField({
       id: 'field-1',
       name: '  Experiment phase  ',
       type: 'select',
@@ -73,9 +50,9 @@ describe('Select custom field options', () => {
 
   it('adds, renames, and deletes options without mutating the source field', () => {
     const { add, rename, remove } = selectHelpers()
-    expect(add).toBeTypeOf('function')
-    expect(rename).toBeTypeOf('function')
-    expect(remove).toBeTypeOf('function')
+
+
+
 
     const field: SelectField = {
       id: 'field-1',
@@ -105,9 +82,9 @@ describe('Select custom field options', () => {
 
   it('rejects blank names, duplicate ids, non-Select fields, and missing options', () => {
     const { add, rename, remove } = selectHelpers()
-    expect(add).toBeTypeOf('function')
-    expect(rename).toBeTypeOf('function')
-    expect(remove).toBeTypeOf('function')
+
+
+
 
     const field: SelectField = {
       id: 'field-1',

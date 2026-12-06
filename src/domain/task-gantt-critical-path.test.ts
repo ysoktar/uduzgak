@@ -95,11 +95,8 @@ describe('Gantt critical-path slack calculation', () => {
 
 
 it('finds only actual blocking date conflicts, treating milestone same-day handoffs as valid', () => {
-  type ConflictsFn = (
-    tasks: ReadonlyArray<Task>, relationships: ReadonlyArray<TaskRelationship>,
-  ) => Array<{ sourceTaskId: string; targetTaskId: string; sourceFinishDate: string; targetStartDate: string }>
-  const inspect = (ganttModule as unknown as { createTaskGanttScheduleConflicts: ConflictsFn }).createTaskGanttScheduleConflicts
-  expect(typeof inspect).toBe('function')
+  const inspect = ganttModule.createTaskGanttScheduleConflicts
+
   const tasks = [
     task('a', '2026-10-19', '2026-10-20'),
     task('b', '2026-10-20', '2026-10-22'),
@@ -121,10 +118,8 @@ it('finds only actual blocking date conflicts, treating milestone same-day hando
 
 describe('Gantt working calendar: weekdays', () => {
   it('counts inclusive UTC weekdays without changing milestones or unscheduled Tasks', () => {
-    const working = (ganttModule as unknown as {
-      countTaskGanttWorkingDays: (candidate: Task) => number | null
-    }).countTaskGanttWorkingDays
-    expect(typeof working).toBe('function')
+    const working = ganttModule.countTaskGanttWorkingDays
+
     const fridayThroughTuesday = task('weekday', '2026-10-16', '2026-10-20')
     const snapshot = { ...fridayThroughTuesday }
     expect(working(fridayThroughTuesday)).toBe(3)
@@ -138,9 +133,7 @@ describe('Gantt working calendar: weekdays', () => {
 
 
 it('excludes distinct valid non-working dates without removing weekends twice', () => {
-  const working = (ganttModule as unknown as {
-    countTaskGanttWorkingDays: (candidate: Task, nonWorkingDates?: ReadonlyArray<string>) => number | null
-  }).countTaskGanttWorkingDays
+  const working = ganttModule.countTaskGanttWorkingDays
   const candidate = task('holiday', '2026-10-16', '2026-10-20')
   const exceptions = ['2026-10-19', '2026-10-19', '2026-10-17', '2026-11-01']
   const before = JSON.stringify({ candidate, exceptions })
@@ -152,12 +145,8 @@ it('excludes distinct valid non-working dates without removing weekends twice', 
 
 
 it('projects only scheduled blocking edges into a holiday-aware working-day graph', () => {
-  const workingGraph = (ganttModule as unknown as {
-    createTaskGanttWorkingGraph: (
-      tasks: ReadonlyArray<Task>, relationships: ReadonlyArray<TaskRelationship>, holidays?: ReadonlyArray<string>,
-    ) => { nodes: Array<{ taskId: string; durationDays: number; isMilestone: boolean }>; edges: Array<{ sourceTaskId: string; targetTaskId: string }> }
-  }).createTaskGanttWorkingGraph
-  expect(typeof workingGraph).toBe('function')
+  const workingGraph = ganttModule.createTaskGanttWorkingGraph
+
   const tasks = [task('a', '2026-10-16', '2026-10-20'), task('b', '2026-10-21', '2026-10-23'), task('u', '2026-10-21')]
   const edges = [blocks('edge-1', 'a', 'b'), blocks('edge-2', 'a', 'u'), { ...blocks('edge-3', 'b', 'a'), type: 'related' as const }]
   expect(workingGraph(tasks, edges, ['2026-10-19'])).toEqual({
@@ -168,12 +157,8 @@ it('projects only scheduled blocking edges into a holiday-aware working-day grap
 
 
 it('computes working-day longest path and slack with a custom non-working day', () => {
-  const workingPath = (ganttModule as unknown as {
-    createTaskGanttWorkingCriticalPath: (
-      tasks: ReadonlyArray<Task>, relationships: ReadonlyArray<TaskRelationship>, holidays?: ReadonlyArray<string>,
-    ) => { durationDays: number; criticalTaskIds: Array<string>; rows: Array<{ taskId: string; slackDays: number; earliestStart: number; earliestFinish: number; isCritical: boolean }> }
-  }).createTaskGanttWorkingCriticalPath
-  expect(typeof workingPath).toBe('function')
+  const workingPath = ganttModule.createTaskGanttWorkingCriticalPath
+
   const tasks = [task('side', '2026-10-21', '2026-10-21'), task('a', '2026-10-16', '2026-10-20'),
     task('b', '2026-10-21', '2026-10-23'), task('u', '2026-10-21')]
   const edges = [blocks('r1', 'a', 'b'), blocks('r2', 'a', 'side')]
@@ -193,10 +178,8 @@ it('computes working-day longest path and slack with a custom non-working day', 
 
 
 it('canonicalizes Gantt non-working dates with sorted unique ISO days and rejects invalid dates', () => {
-  const normalize = (ganttModule as unknown as {
-    normalizeTaskGanttNonWorkingDates: (dates: ReadonlyArray<string>) => Array<string>
-  }).normalizeTaskGanttNonWorkingDates
-  expect(typeof normalize).toBe('function')
+  const normalize = ganttModule.normalizeTaskGanttNonWorkingDates
+
   const dates = ['2026-10-23', '2026-10-22', '2026-10-23', '2026-10-17']
   const snapshot = [...dates]
   expect(normalize(dates)).toEqual(['2026-10-17', '2026-10-22', '2026-10-23'])
@@ -208,24 +191,20 @@ it('canonicalizes Gantt non-working dates with sorted unique ISO days and reject
 
 
 it('validates and canonicalizes Gantt working weekdays without mutating the supplied days', () => {
-  const normalize = (ganttModule as unknown as {
-    normalizeTaskGanttWorkingWeekdays?: (days: ReadonlyArray<number>) => Array<number>
-  }).normalizeTaskGanttWorkingWeekdays
-  expect(typeof normalize).toBe('function')
+  const normalize = ganttModule.normalizeTaskGanttWorkingWeekdays
+
   const weekdays = [4, 0, 2, 2, 1, 3]
   const snapshot = [...weekdays]
-  expect(normalize!(weekdays)).toEqual([0, 1, 2, 3, 4])
+  expect(normalize(weekdays)).toEqual([0, 1, 2, 3, 4])
   expect(weekdays).toEqual(snapshot)
-  expect(() => normalize!([])).toThrow('Invalid Gantt working weekdays')
-  expect(() => normalize!([1, 7])).toThrow('Invalid Gantt working weekdays')
-  expect(() => normalize!([1, 1.5])).toThrow('Invalid Gantt working weekdays')
+  expect(() => normalize([])).toThrow('Invalid Gantt working weekdays')
+  expect(() => normalize([1, 7])).toThrow('Invalid Gantt working weekdays')
+  expect(() => normalize([1, 1.5])).toThrow('Invalid Gantt working weekdays')
 })
 
 
 it('counts a Sunday workday and respects excluded Sundays in a custom Gantt week', () => {
-  const count = (ganttModule as unknown as {
-    countTaskGanttWorkingDays: (candidate: Task, holidays?: ReadonlyArray<string>, weekdays?: ReadonlyArray<number>) => number | null
-  }).countTaskGanttWorkingDays
+  const count = ganttModule.countTaskGanttWorkingDays
   const sunday = task('sun', '2026-10-18', '2026-10-18')
   const week = [0, 1, 2, 3, 4]
   const before = JSON.stringify({ sunday, week })
@@ -274,35 +253,26 @@ it('recomputes critical path when Sunday replaces Friday in a Gantt workweek', (
 })
 
 it('advances a Gantt working-date anchor across weekends and configured holidays', () => {
-  const move = (ganttModule as unknown as {
-    shiftTaskGanttWorkingDate?: (
-      anchor: string, workingOffset: number, holidays?: ReadonlyArray<string>, weekdays?: ReadonlyArray<number>,
-    ) => string
-  }).shiftTaskGanttWorkingDate
-  expect(typeof move).toBe('function')
-  expect(move!('2026-10-16', 0)).toBe('2026-10-16')
-  expect(move!('2026-10-16', 1)).toBe('2026-10-19')
-  expect(move!('2026-10-17', 0)).toBe('2026-10-19')
-  expect(move!('2026-10-16', 1, ['2026-10-19'])).toBe('2026-10-20')
-  expect(move!('2026-10-16', 0, [], [0, 1, 2, 3, 4])).toBe('2026-10-18')
-  expect(move!('2026-10-16', 1, [], [0, 1, 2, 3, 4])).toBe('2026-10-18')
-  expect(move!('2026-10-16', 2, [], [0, 1, 2, 3, 4])).toBe('2026-10-19')
-  expect(() => move!('2026-02-30', 0)).toThrow('Invalid Gantt anchor date')
-  expect(() => move!('2026-10-16', -1)).toThrow('Invalid Gantt working offset')
+  const move = ganttModule.shiftTaskGanttWorkingDate
+
+  expect(move('2026-10-16', 0)).toBe('2026-10-16')
+  expect(move('2026-10-16', 1)).toBe('2026-10-19')
+  expect(move('2026-10-17', 0)).toBe('2026-10-19')
+  expect(move('2026-10-16', 1, ['2026-10-19'])).toBe('2026-10-20')
+  expect(move('2026-10-16', 0, [], [0, 1, 2, 3, 4])).toBe('2026-10-18')
+  expect(move('2026-10-16', 1, [], [0, 1, 2, 3, 4])).toBe('2026-10-18')
+  expect(move('2026-10-16', 2, [], [0, 1, 2, 3, 4])).toBe('2026-10-19')
+  expect(() => move('2026-02-30', 0)).toThrow('Invalid Gantt anchor date')
+  expect(() => move('2026-10-16', -1)).toThrow('Invalid Gantt working offset')
 })
 
 it('projects earliest Gantt working offsets into dates across a holiday', () => {
-  const project = (ganttModule as unknown as {
-    createTaskGanttWorkingDateProjection?: (
-      tasks: ReadonlyArray<Task>, relationships: ReadonlyArray<TaskRelationship>, anchor: string,
-      holidays?: ReadonlyArray<string>, weekdays?: ReadonlyArray<number>,
-    ) => { rows: Array<{ taskId: string; earliestStartDate: string; earliestFinishDate: string }> }
-  }).createTaskGanttWorkingDateProjection
-  expect(typeof project).toBe('function')
+  const project = ganttModule.createTaskGanttWorkingDateProjection
+
   const tasks = [task('a', '2026-10-19', '2026-10-20'), task('b', '2026-10-21', '2026-10-23')]
   const relationships = [blocks('r1', 'a', 'b')]
   const before = JSON.stringify({ tasks, relationships })
-  expect(project!(tasks, relationships, '2026-10-19', ['2026-10-22']).rows.map(
+  expect(project(tasks, relationships, '2026-10-19', ['2026-10-22']).rows.map(
     ({ taskId, earliestStartDate, earliestFinishDate }) => ({ taskId, earliestStartDate, earliestFinishDate }),
   )).toEqual([
     { taskId: 'a', earliestStartDate: '2026-10-19', earliestFinishDate: '2026-10-20' },
@@ -312,11 +282,7 @@ it('projects earliest Gantt working offsets into dates across a holiday', () => 
 })
 
 it('projects latest working start and finish dates using dependency slack', () => {
-  const project = (ganttModule as unknown as {
-    createTaskGanttWorkingDateProjection: (
-      tasks: ReadonlyArray<Task>, edges: ReadonlyArray<TaskRelationship>, anchor: string,
-    ) => { rows: Array<{ taskId: string; latestStartDate?: string; latestFinishDate?: string }> }
-  }).createTaskGanttWorkingDateProjection
+  const project = ganttModule.createTaskGanttWorkingDateProjection
   const tasks = [
     task('a', '2026-10-19', '2026-10-20'),
     task('b', '2026-10-21', '2026-10-23'),

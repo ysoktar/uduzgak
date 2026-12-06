@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createProject } from '../domain/project'
 import { createTask } from '../domain/task'
 import { emptyWorkspace } from '../domain/workspace'
-import { loadWorkspace, saveWorkspace } from './workspace-storage'
+import { loadWorkspace, parseWorkspace, saveWorkspace } from './workspace-storage'
 
 import type { KeyValueStore } from './workspace-storage'
 
@@ -1637,4 +1637,25 @@ describe('archived task persistence', () => {
       'Workspace storage is invalid',
     )
   })
+})
+
+it('distinguishes relationship endpoints even when task ids contain separators', () => {
+  const now = '2026-09-03T00:00:00.000Z'
+  const project = createProject({ id: 'p', name: 'Project', now })
+  const workspace = {
+    projects: [project],
+    tasks: ['a:b', 'c', 'a', 'b:c'].map((id) => createTask({ id, projectId: project.id, title: id, now })),
+    relationships: [
+      { id: 'first', type: 'blocks', sourceTaskId: 'a:b', targetTaskId: 'c', createdAt: now },
+      { id: 'second', type: 'blocks', sourceTaskId: 'a', targetTaskId: 'b:c', createdAt: now },
+    ],
+  }
+  expect(parseWorkspace(workspace)).toBe(workspace)
+  expect(() => parseWorkspace({
+    ...workspace, relationships: [...workspace.relationships, { ...workspace.relationships[0], id: 'duplicate' }],
+  })).toThrow('Workspace storage is invalid')
+  expect(() => parseWorkspace({
+    ...workspace, relationships: [...workspace.relationships,
+      { id: 'cycle', type: 'blocks', sourceTaskId: 'b:c', targetTaskId: 'a', createdAt: now }],
+  })).toThrow('Workspace storage is invalid')
 })

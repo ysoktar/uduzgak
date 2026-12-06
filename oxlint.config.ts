@@ -11,7 +11,6 @@ export default defineConfig({
     'typescript/no-unnecessary-type-assertion': 'off',
     '@nkzw/no-instanceof': 'off',
     'import/no-namespace': 'off',
-    'quality/no-chained-type-assertions': 'off',
     'quality/no-unknown-returns': 'off',
     'quality/no-unsafe-dictionary-type': 'off',
     'typescript/no-unsafe-type-assertion': 'off',

@@ -67,10 +67,11 @@ function fakeIndexedDb() {
       return request
     },
   }
-  return factory as unknown as IDBFactory
+  return factory
 }
 
 it('reads missing documents and replaces a replica without affecting other keys', async () => {
+  // @ts-expect-error Partial IndexedDB fake exercises the adapter protocol.
   const store = new IndexedDbReplicaStore(fakeIndexedDb())
   expect(await store.read('unknown')).toBeNull()
   await store.write('workspace', '{"version":1}')
@@ -86,11 +87,13 @@ it('unavailable IndexedDB rejects without a fake successful read', async () => {
       { error: new Error('IndexedDB unavailable'), onerror: null }
     queueMicrotask(() => req.onerror?.())
     return req
-  } } as unknown as IDBFactory
+  } }
+  // @ts-expect-error Partial failed-open fake exercises the error path.
   await expect(new IndexedDbReplicaStore(factory).read('workspace')).rejects.toThrow('IndexedDB unavailable')
 })
 
 it('blank replica keys are rejected before touching the database', async () => {
+  // @ts-expect-error Partial IndexedDB fake exercises the adapter protocol.
   const store = new IndexedDbReplicaStore(fakeIndexedDb())
   await expect(store.write(' ', 'data')).rejects.toThrow('Replica key is required')
 })

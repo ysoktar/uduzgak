@@ -1,41 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import * as taskDomain from './task'
+import { createTaskTemplate, instantiateTaskTemplate } from './task-template'
 import type { Task } from './task'
-
-type TaskTemplateShape = {
-  id: string
-  name: string
-  createdAt: string
-  rootTaskKey: string
-  tasks: Array<{
-    key: string
-    title: string
-    status: Task['status']
-    priority: Task['priority']
-    description?: string
-    parentTaskKey?: string
-    checklist?: Array<{ text: string; completed: boolean }>
-  }>
-}
-
-type CreateTaskTemplateFn = (input: {
-  id: string
-  name: string
-  now: string
-  rootTask: Task
-  tasks: Array<Task>
-}) => TaskTemplateShape
-
-type InstantiateTaskTemplateFn = (
-  template: TaskTemplateShape,
-  input: {
-    projectId: string
-    listId?: string
-    now: string
-    nextId(): string
-  },
-) => { rootTask: Task; tasks: Array<Task> }
 
 describe('task template lifecycle', () => {
   it('snapshots an active task subtree and instantiates it with fresh identities and selected placement', () => {
@@ -88,15 +54,6 @@ describe('task template lifecycle', () => {
       priority: 'normal',
       createdAt: '2026-09-04T22:44:00.000Z',
     }
-
-    const createTaskTemplate = (
-      taskDomain as unknown as { createTaskTemplate: CreateTaskTemplateFn }
-    ).createTaskTemplate
-    const instantiateTaskTemplate = (
-      taskDomain as unknown as {
-        instantiateTaskTemplate: InstantiateTaskTemplateFn
-      }
-    ).instantiateTaskTemplate
 
     const template = createTaskTemplate({
       id: 'template-1',
