@@ -16,6 +16,6 @@ Baseline: `36aa495` (reviewed automation branch, PR #103). This quality pass tar
 
 - `App.tsx` still mixes task view orchestration, Gantt, board, list, and task editing. Split by cohesive interaction ownership rather than passing all root state down to new wrappers.
 - The command error guard relies on a dynamic Proxy, a remaining exception to typed property access. Replace only with a typed boundary that preserves command error semantics.
-- Durable register cache currently stores decoded records keyed by room. A preview with the wrong key and no pending packets can reuse cached decoded data. Define and implement cache authentication/key binding before enabling remote Apply. Remote preview remains manual and read-only; no Apply or automatic sync is introduced by this change.
+- Durable register cache authentication is addressed in [ADR 0001](adr/0001-authenticated-room-cache.md). Remote preview remains manual and read-only; no Apply or automatic sync is introduced.
 - Other lint exceptions are deliberate migration backlog, not suppressed findings to call a clean migration.
 - Review remaining tests by unique behavioral coverage; do not delete regressions, persistence validation, or crypto isolation merely to satisfy a percentage.
