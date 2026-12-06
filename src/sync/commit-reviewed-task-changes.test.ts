@@ -15,12 +15,12 @@ function fixture(failWrites = false) {
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => {
-      if (failWrites) throw new Error('Disk unavailable')
+      if (failWrites) {throw new Error('Disk unavailable')}
       writes++
       values.set(key, value)
     },
   }
-  if (!failWrites) saveWorkspace(storage, { projects: [project], tasks: [task] })
+  if (!failWrites) {saveWorkspace(storage, { projects: [project], tasks: [task] })}
   const store = createWorkspaceStore(storage)
   const count = () => writes
   return { store, storage, count }
@@ -62,7 +62,7 @@ it('TDD 959: rejected persistence leaves the in-memory Workspace and subscribers
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => {
-      if (value.includes('Remote')) throw new Error('Disk unavailable')
+      if (value.includes('Remote')) {throw new Error('Disk unavailable')}
       values.set(key, value)
     },
   }

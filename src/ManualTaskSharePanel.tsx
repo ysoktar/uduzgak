@@ -28,7 +28,7 @@ export function ManualTaskSharePanel({ tasks, onStage }: ManualTaskSharePanelPro
       <p>Selected fields are encrypted locally. Staging does not upload changes.</p>
       <form onSubmit={event => {
         event.preventDefault()
-        if (!canStage || !task) return
+        if (!canStage || !task) {return}
         setBusy(true)
         setCount(null)
         setError(false)

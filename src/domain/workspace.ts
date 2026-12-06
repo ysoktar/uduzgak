@@ -1120,10 +1120,10 @@ export function workspaceReducer(
       }
 
     case 'list/reordered': {
-      if (action.placement !== 'before' && action.placement !== 'after') throw new Error('Invalid List drop placement')
+      if (action.placement !== 'before' && action.placement !== 'after') {throw new Error('Invalid List drop placement')}
       const source=(state.lists??[]).find(l=>l.id===action.listId)
       const target=(state.lists??[]).find(l=>l.id===action.targetListId)
-      if (!source || !target || source.id===target.id || source.projectId!==target.projectId) throw new Error('Cannot reorder Lists outside the same Project')
+      if (!source || !target || source.id===target.id || source.projectId!==target.projectId) {throw new Error('Cannot reorder Lists outside the same Project')}
       const fn=action.placement==='before' ? moveItemBeforePeer : moveItemAfterPeer
       return {...state,lists:fn(state.lists??[],source.id,target.id,(a,b)=>a.projectId===b.projectId)}
     }
@@ -1359,10 +1359,10 @@ export function workspaceReducer(
       }
 
     case 'project/reordered': {
-      if (action.placement !== 'before' && action.placement !== 'after') throw new Error('Invalid Project drop placement')
+      if (action.placement !== 'before' && action.placement !== 'after') {throw new Error('Invalid Project drop placement')}
       const source = state.projects.find(p => p.id === action.projectId)
       const target = state.projects.find(p => p.id === action.targetProjectId)
-      if (!source || !target || source.id === target.id || source.areaId !== target.areaId) throw new Error('Cannot reorder Projects outside the same Area')
+      if (!source || !target || source.id === target.id || source.areaId !== target.areaId) {throw new Error('Cannot reorder Projects outside the same Area')}
       const fn = action.placement === 'before' ? moveItemBeforePeer : moveItemAfterPeer
       return {...state, projects: fn(state.projects, source.id, target.id, (a,b)=>a.areaId === b.areaId)}
     }
@@ -1971,8 +1971,8 @@ export function workspaceReducer(
         candidate.parentTaskId === target.parentTaskId
       const source = state.tasks.find((task) => task.id === action.taskId)
       const destination = state.tasks.find((task) => task.id === action.targetTaskId)
-      if (!source || !destination) throw new Error('Cannot reorder a missing Task')
-      if (source.id === destination.id) throw new Error('Cannot reorder a Task onto itself')
+      if (!source || !destination) {throw new Error('Cannot reorder a missing Task')}
+      if (source.id === destination.id) {throw new Error('Cannot reorder a Task onto itself')}
       if (!sameScope(source, destination)) {
         throw new Error('Cannot reorder Tasks outside the same sibling group')
       }

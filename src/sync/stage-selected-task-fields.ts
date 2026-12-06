@@ -17,8 +17,8 @@ export async function stageSelectedTaskFields(
   task: Task,
   fields: readonly ShareableTaskField[],
 ): Promise<string[]> {
-  if (!Array.isArray(fields)) throw new Error('Invalid Task fields')
-  if (fields.length === 0) return []
+  if (!Array.isArray(fields)) {throw new Error('Invalid Task fields')}
+  if (fields.length === 0) {return []}
   const reservation = await reserve(settings.room, fields.length)
   return stageTaskFields(
     createDurableChangeOutbox(backend),

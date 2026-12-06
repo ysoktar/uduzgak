@@ -6,7 +6,7 @@ export type OptionalRoomTransport = 'durable' | 'temporary'
 export function createOptionalRoomTransport(
   mode:OptionalRoomTransport,url:string,token:string,fetchImpl:typeof fetch=fetch,
 ) {
-  if(mode==='durable')return createEncryptedChangeClient(url,token,fetchImpl)
-  if(mode==='temporary')return createEphemeralRelayChangeClient(url,token,fetchImpl)
+  if(mode==='durable'){return createEncryptedChangeClient(url,token,fetchImpl)}
+  if(mode==='temporary'){return createEphemeralRelayChangeClient(url,token,fetchImpl)}
   throw new Error('Unsupported remote transport')
 }

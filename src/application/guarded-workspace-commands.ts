@@ -6,7 +6,7 @@ export function guardWorkspaceCommands<T extends object>(
   return new Proxy(commands, {
     get(target, property, receiver) {
       const value = Reflect.get(target, property, receiver)
-      if (typeof value !== 'function') return value
+      if (typeof value !== 'function') {return value}
       return (...args: unknown[]) => {
         try {
           const result = (value as (...callArgs: unknown[]) => unknown)(...args)

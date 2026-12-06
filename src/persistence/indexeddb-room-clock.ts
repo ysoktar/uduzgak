@@ -13,14 +13,14 @@ export function createIndexedDbRoomClockReservation(
   createActor: () => string = () => crypto.randomUUID(),
 ): ReserveTaskClocks {
   return async (room: string, count: number): Promise<ClockReservation> => {
-    if (!roomPattern.test(room)) throw new Error('Invalid change identity')
+    if (!roomPattern.test(room)) {throw new Error('Invalid change identity')}
     if (!Number.isSafeInteger(count) || count < 1 || count >= Number.MAX_SAFE_INTEGER)
-      throw new Error('Invalid clock reservation')
+      {throw new Error('Invalid clock reservation')}
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDb.open('uduzgak-encrypted-outbox', 1)
       request.onupgradeneeded = () => {
         if (!request.result.objectStoreNames.contains('changes'))
-          request.result.createObjectStore('changes')
+          {request.result.createObjectStore('changes')}
       }
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error ?? new Error('IndexedDB unavailable'))
@@ -40,13 +40,13 @@ export function createIndexedDbRoomClockReservation(
             (!existing || typeof existing.actor !== 'string' ||
               !existing.actor.trim() || !Number.isSafeInteger(existing.nextClock) ||
               existing.nextClock < 1 || existing.nextClock > Number.MAX_SAFE_INTEGER - count))
-            throw new Error('Invalid saved clock state')
+            {throw new Error('Invalid saved clock state')}
           const actor = existing?.actor ?? createActor()
           if (typeof actor !== 'string' || !actor.trim() || actor !== actor.trim())
-            throw new Error('Invalid register actor')
+            {throw new Error('Invalid register actor')}
           const startingClock = existing?.nextClock ?? 1
           if (startingClock > Number.MAX_SAFE_INTEGER - count)
-            throw new Error('Invalid saved clock state')
+            {throw new Error('Invalid saved clock state')}
           allocation = { actor, startingClock }
           store.put({ actor, nextClock: startingClock + count } satisfies SavedClock, key)
         } catch (error) {
@@ -60,8 +60,8 @@ export function createIndexedDbRoomClockReservation(
       }
       tx.oncomplete = () => {
         db.close()
-        if (allocation) resolve(allocation)
-        else reject(new Error('Clock reservation did not commit'))
+        if (allocation) {resolve(allocation)}
+        else {reject(new Error('Clock reservation did not commit'))}
       }
       tx.onabort = () => {
         db.close()

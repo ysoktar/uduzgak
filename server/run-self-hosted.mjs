@@ -21,7 +21,7 @@ const changes = createCouchDbChangeAdapter({
 })
 const adapter = { kind: 'couchdb', health: health.health, put: changes.put, list: changes.list }
 const rawGrants = process.env.UDUZGAK_ROOM_CAPABILITIES_JSON
-if (!rawGrants) throw new Error('UDUZGAK_ROOM_CAPABILITIES_JSON must define per-room credentials')
+if (!rawGrants) {throw new Error('UDUZGAK_ROOM_CAPABILITIES_JSON must define per-room credentials')}
 const roomAuthorizer = createRoomCapabilityAuthorizer(JSON.parse(rawGrants))
 const server = createSelfHostedServer({ token, adapter, allowedOrigins, roomAuthorizer })
 server.listen(port, host, () => {

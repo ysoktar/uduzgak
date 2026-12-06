@@ -13,7 +13,7 @@ function channel() {
     removeEventListener: (_type: 'message', handler: Handler) => { handlers.delete(handler) },
     close,
   }
-  const emit = (data: unknown) => { for (const handler of handlers) handler({ data }) }
+  const emit = (data: unknown) => { for (const handler of handlers) {handler({ data })} }
   return { transport, posted, close, emit }
 }
 

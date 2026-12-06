@@ -17,16 +17,16 @@ export function previewTaskRegisterChanges(
   const preview: PreviewedTaskChange[] = []
   for (const [taskId, fields] of Object.entries(snapshot).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0)) {
     const task = byId.get(taskId)
-    if (!task) throw new Error('Unknown Task in remote preview')
+    if (!task) {throw new Error('Unknown Task in remote preview')}
     for (const [field, after] of Object.entries(fields).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0)) {
       if (field !== 'title' && field !== 'status' && field !== 'priority')
-        throw new Error('Unsupported remote Task field')
+        {throw new Error('Unsupported remote Task field')}
       if (typeof after !== 'string' || (field === 'title' && !after.trim()) ||
         (field === 'status' && !status.has(after)) ||
         (field === 'priority' && !priority.has(after)))
-        throw new Error('Invalid remote Task value')
+        {throw new Error('Invalid remote Task value')}
       const before = task[field]
-      if (before !== after) preview.push({ taskId, field, before, after })
+      if (before !== after) {preview.push({ taskId, field, before, after })}
     }
   }
   return preview

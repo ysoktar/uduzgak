@@ -31,7 +31,7 @@ export function ManualRoomTaskStaging({ tasks, onStage, onInspect }: ManualRoomT
       {onInspect ? <EncryptedOutboxStatusPanel room={room} onInspect={onInspect} /> : null}
       <ManualTaskSharePanel key={room + ':' + secret} tasks={valid ? tasks : []}
         onStage={(task, fields) => {
-          if (!valid) return Promise.reject(new Error('Invalid encrypted room settings'))
+          if (!valid) {return Promise.reject(new Error('Invalid encrypted room settings'))}
           return onStage({ room, secret }, task, fields)
         }} />
     </section>

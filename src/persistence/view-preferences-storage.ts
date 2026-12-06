@@ -247,8 +247,8 @@ function isValidSavedTaskViews(value: unknown): boolean {
 }
 
 function isValidGanttExcludedDates(value: unknown): boolean {
-  if (value === undefined) return true
-  if (!Array.isArray(value) || !value.every((day) => typeof day === 'string')) return false
+  if (value === undefined) {return true}
+  if (!Array.isArray(value) || !value.every((day) => typeof day === 'string')) {return false}
   try {
     const normalized = normalizeTaskGanttNonWorkingDates(value)
     return normalized.length === value.length && normalized.every((day, index) => day === value[index])

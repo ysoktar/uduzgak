@@ -39,16 +39,16 @@ export function ManualRoomSyncPanel({ onPreview }: ManualRoomSyncPanelProps) {
   }
 
   async function preview() {
-    if (!canPreview || busy || origin === undefined) return
+    if (!canPreview || busy || origin === undefined) {return}
     const request = ++revision.current
     setBusy(true)
     setError(false)
     setChanges(null)
     try {
       const result = await onPreview({ ...settings, serverUrl: origin })
-      if (request === revision.current) setChanges(result)
+      if (request === revision.current) {setChanges(result)}
     } catch {
-      if (request === revision.current) setError(true)
+      if (request === revision.current) {setError(true)}
     } finally {
       setBusy(false)
     }

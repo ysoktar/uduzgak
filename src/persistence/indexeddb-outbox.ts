@@ -8,7 +8,7 @@ export function createIndexedDbOutboxBackend(
     const request = indexedDb.open('uduzgak-encrypted-outbox', 1)
     request.onupgradeneeded = () => {
       const db = request.result
-      if (!db.objectStoreNames.contains('changes')) db.createObjectStore('changes')
+      if (!db.objectStoreNames.contains('changes')) {db.createObjectStore('changes')}
     }
     request.onsuccess = () => resolve(request.result)
     request.onerror = () => reject(request.error ?? new Error('IndexedDB unavailable'))

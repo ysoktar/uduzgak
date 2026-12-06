@@ -308,14 +308,14 @@ export function App({
       const appHeader = document.querySelector('.workspace-app-header')
       if (target instanceof Node && target !== document.body &&
         target !== document.documentElement &&
-        !appMain?.contains(target) && !appHeader?.contains(target)) return
+        !appMain?.contains(target) && !appHeader?.contains(target)) {return}
       const slash = event.key === '/' && !event.ctrlKey && !event.metaKey
       const controlSearch = event.key.toLowerCase() === 'k' && (event.ctrlKey !== event.metaKey)
       const editable = target instanceof HTMLInputElement ||
         target instanceof HTMLTextAreaElement ||
         target instanceof HTMLSelectElement ||
         (target instanceof HTMLElement && target.isContentEditable)
-      if (event.defaultPrevented || event.repeat || event.isComposing || (!slash && !controlSearch) || event.altKey || (slash && editable)) return
+      if (event.defaultPrevented || event.repeat || event.isComposing || (!slash && !controlSearch) || event.altKey || (slash && editable)) {return}
       event.preventDefault()
       focusTaskSearch()
     }
@@ -805,7 +805,7 @@ export function App({
         relationships,
       ).criticalTaskIds,
     )
-    if (criticalTaskIds.length === 0) return
+    if (criticalTaskIds.length === 0) {return}
     setBulkSelectionMode(true)
     setSelectedTaskIds(criticalTaskIds)
     setBulkDeletePending(false)
@@ -823,7 +823,7 @@ export function App({
         ganttWorkingWeekdays,
       ).criticalTaskIds,
     )
-    if (criticalTaskIds.length === 0) return
+    if (criticalTaskIds.length === 0) {return}
     setBulkSelectionMode(true)
     setSelectedTaskIds(criticalTaskIds)
     setBulkDeletePending(false)
@@ -935,7 +935,7 @@ export function App({
           onChangeTaskStatus(lastBoardStatusChange.taskId, lastBoardStatusChange.previousStatus)
           setBoardDragResult(`Restored ${lastBoardStatusChange.taskTitle} to ${lastBoardStatusChange.previousStatus === 'todo' ? 'To do' : lastBoardStatusChange.previousStatus === 'doing' ? 'Doing' : 'Done'}`)
           setLastBoardStatusChange(null)
-          if (event.detail === 0) document.getElementById(`task-status-${lastBoardStatusChange.taskId}`)?.focus()
+          if (event.detail === 0) {document.getElementById(`task-status-${lastBoardStatusChange.taskId}`)?.focus()}
         }}>Undo Board status change</button>
       ) : null}
 
@@ -2852,7 +2852,7 @@ export function App({
                       onDrop={event=>{
                         event.preventDefault()
                         const source=event.dataTransfer.getData('application/x-uduzgak-project')
-                        if(source && source!==project.id)onMoveProjectAfter(source,project.id)
+                        if(source && source!==project.id){onMoveProjectAfter(source,project.id)}
                       }}>Drop after project {project.name}</button>
                   ) : null}
                   <button type="button" aria-label={`Drop before project ${project.name}`}
@@ -2860,7 +2860,7 @@ export function App({
                     onDrop={event=>{
                       event.preventDefault()
                       const source=event.dataTransfer.getData('application/x-uduzgak-project')
-                      if(source && source!==project.id)onMoveProjectBefore(source,project.id)
+                      if(source && source!==project.id){onMoveProjectBefore(source,project.id)}
                     }}>Drop before project {project.name}</button>
                 </div>
               ) : null}
@@ -3069,7 +3069,7 @@ export function App({
                                     onDrop={event=>{
                                       event.preventDefault()
                                       const source=event.dataTransfer.getData('application/x-uduzgak-list')
-                                      if(source && source!==list.id)onMoveTaskListAfter(source,list.id)
+                                      if(source && source!==list.id){onMoveTaskListAfter(source,list.id)}
                                     }}>Drop after list {list.name}</button>
                                 ) : null}
                                 <button type="button" aria-label={`Drop before list ${list.name}`}
@@ -3077,7 +3077,7 @@ export function App({
                                   onDrop={event=>{
                                     event.preventDefault()
                                     const source=event.dataTransfer.getData('application/x-uduzgak-list')
-                                    if(source && source!==list.id)onMoveTaskListBefore(source,list.id)
+                                    if(source && source!==list.id){onMoveTaskListBefore(source,list.id)}
                                   }}>Drop before list {list.name}</button>
                               </div>
                             ) : null}
@@ -3737,7 +3737,7 @@ export function App({
                             onChangeTaskStatus(task.id, nextStatus)
                             setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
                             setBoardDragResult(`Moved ${task.title} to ${nextStatus === 'doing' ? 'Doing' : 'Done'}`)
-                            if (event.detail === 0) document.getElementById(`task-status-${task.id}`)?.focus()
+                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
                           }}>Move {task.title} to {task.status === 'todo' ? 'Doing' : 'Done'}</button>
                         ) : null}
                         {task.status !== 'todo' ? (
@@ -3746,7 +3746,7 @@ export function App({
                             onChangeTaskStatus(task.id, previousStatus)
                             setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
                             setBoardDragResult(`Moved ${task.title} to ${previousStatus === 'doing' ? 'Doing' : 'To do'}`)
-                            if (event.detail === 0) document.getElementById(`task-status-${task.id}`)?.focus()
+                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
                           }}>Move {task.title} to {task.status === 'done' ? 'Doing' : 'To do'}</button>
                         ) : null}
                         {task.status === 'todo' ? (
@@ -3754,7 +3754,7 @@ export function App({
                             onChangeTaskStatus(task.id, 'done')
                             setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
                             setBoardDragResult(`Moved ${task.title} to Done`)
-                            if (event.detail === 0) document.getElementById(`task-status-${task.id}`)?.focus()
+                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
                           }}>Move {task.title} directly to Done</button>
                         ) : null}
                         {task.status === 'done' ? (
@@ -3762,7 +3762,7 @@ export function App({
                             onChangeTaskStatus(task.id, 'todo')
                             setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
                             setBoardDragResult(`Moved ${task.title} to To do`)
-                            if (event.detail === 0) document.getElementById(`task-status-${task.id}`)?.focus()
+                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
                           }}>Move {task.title} directly to To do</button>
                         ) : null}
                           </div>
@@ -4157,7 +4157,7 @@ export function App({
                                   if (draggedTaskId && draggedTaskId !== task.id) {
                                     onMoveTaskAfter(draggedTaskId, task.id)
                                     const draggedTask = activeTasks.find((candidate) => candidate.id === draggedTaskId)
-                                    if (draggedTask) setTaskReorderResult(`Moved ${draggedTask.title} after ${task.title}`)
+                                    if (draggedTask) {setTaskReorderResult(`Moved ${draggedTask.title} after ${task.title}`)}
                                   }
                                 }}>Drop after {task.title}</button>
                             ) : null}
@@ -4166,7 +4166,7 @@ export function App({
                               onDrop={(event) => {
                                 event.preventDefault()
                                 const draggedTaskId = event.dataTransfer.getData('text/plain')
-                                if (draggedTaskId && draggedTaskId !== task.id) onMoveTaskBefore(draggedTaskId, task.id)
+                                if (draggedTaskId && draggedTaskId !== task.id) {onMoveTaskBefore(draggedTaskId, task.id)}
                               }}>Drop before {task.title}</button>
                           </>
                         ) : null}

@@ -28,8 +28,8 @@ function fixture(sharedPerson = true, viewMode: 'gantt' | 'list' = 'gantt') {
   }
   const first=commands.addPerson('First')
   commands.assignTaskAssignee(a.id,first.id)
-  if(sharedPerson) commands.assignTaskAssignee(b.id,first.id)
-  else commands.assignTaskAssignee(b.id,commands.addPerson('Second').id)
+  if(sharedPerson) {commands.assignTaskAssignee(b.id,first.id)}
+  else {commands.assignTaskAssignee(b.id,commands.addPerson('Second').id)}
   render(<WorkspaceRoot store={store} commands={commands}
     initialViewPreferences={updateViewPreferences(createDefaultViewPreferences(),{projectView:project.id,viewMode})}/>)
   return {store,a,b}

@@ -35,21 +35,21 @@ export function ManualEncryptedUploadPanel({ onUpload }: ManualEncryptedUploadPa
       <p>Only an explicit click uploads pending encrypted ciphertext. No automatic synchronization is enabled.</p>
       <form onSubmit={event => {
         event.preventDefault()
-        if (!valid || busy) return
+        if (!valid || busy) {return}
         const request = ++revision.current
         setBusy(true)
         setResult(null)
         setError(false)
         void onUpload({ serverUrl, room, token })
           .then(next => {
-            if (request !== revision.current) return
+            if (request !== revision.current) {return}
             if (!Number.isSafeInteger(next.uploaded) || next.uploaded < 0 ||
                 !Number.isSafeInteger(next.remaining) || next.remaining < 0)
-              throw new Error('Invalid encrypted upload result')
+              {throw new Error('Invalid encrypted upload result')}
             setResult(next)
           })
           .catch(() => {
-            if (request === revision.current) setError(true)
+            if (request === revision.current) {setError(true)}
           })
           .finally(() => setBusy(false))
       }}>

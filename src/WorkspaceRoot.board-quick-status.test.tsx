@@ -24,7 +24,7 @@ async function fixture(initialStatus: TaskStatus = 'todo') {
   })
   const project = commands.addProject('Quick Board')
   const task = commands.addTask(project.id, 'Alpha notes')
-  if (initialStatus !== 'todo') commands.changeTaskStatus(task.id, initialStatus)
+  if (initialStatus !== 'todo') {commands.changeTaskStatus(task.id, initialStatus)}
   render(<WorkspaceRoot store={store} commands={commands} />)
   await user.selectOptions(screen.getByLabelText('Task view'), 'board')
   return { user, store, task }

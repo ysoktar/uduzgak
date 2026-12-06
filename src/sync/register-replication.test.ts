@@ -18,7 +18,7 @@ function relay(){
   return {
     upload:async (_room:string,id:string,packet:Uint8Array)=>{
       const previous=data.get(id)
-      if(previous && (previous.length!==packet.length||previous.some((x,i)=>x!==packet[i])))throw new Error('Change ID conflict')
+      if(previous && (previous.length!==packet.length||previous.some((x,i)=>x!==packet[i]))){throw new Error('Change ID conflict')}
       data.set(id,Uint8Array.from(packet))
       return !previous
     },

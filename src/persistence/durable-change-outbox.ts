@@ -8,13 +8,13 @@ const roomPattern = /^[a-f0-9]{64}$/
 const idPattern = /^[a-f0-9]{32}$/
 function validate(room: string, id?: string): void {
   if (!roomPattern.test(room) || (id !== undefined && !idPattern.test(id)))
-    throw new Error('Invalid change identity')
+    {throw new Error('Invalid change identity')}
 }
 function key(room: string, id: string): string { return `encrypted-change:${room}:${id}` }
 function bytes(value: unknown): Uint8Array {
   if (!Array.isArray(value) || value.length < 29 || value.length > 65_536 ||
     !value.every(x => Number.isInteger(x) && x >= 0 && x <= 255) || value[0] !== 1)
-    throw new Error('Invalid encrypted change')
+    {throw new Error('Invalid encrypted change')}
   return Uint8Array.from(value)
 }
 /** Explicitly opt-in ciphertext queue; no Workspace migration or plaintext is stored. */
@@ -28,7 +28,7 @@ export function createDurableChangeOutbox(backend: ChangeOutboxBackend) {
       if (previous !== undefined) {
         const existing = bytes(previous)
         if (existing.length !== copy.length || existing.some((x,i) => x !== copy[i]))
-          throw new Error('Change ID conflict')
+          {throw new Error('Change ID conflict')}
         return
       }
       await backend.set(identifier, [...copy])
@@ -40,7 +40,7 @@ export function createDurableChangeOutbox(backend: ChangeOutboxBackend) {
       const result: Array<{ id: string; ciphertext: Uint8Array }> = []
       for (const identifier of ids) {
         const value = await backend.get(identifier)
-        if (value !== undefined) result.push({ id: identifier.slice(prefix.length), ciphertext: bytes(value) })
+        if (value !== undefined) {result.push({ id: identifier.slice(prefix.length), ciphertext: bytes(value) })}
       }
       return result
     },

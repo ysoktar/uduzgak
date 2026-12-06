@@ -20,28 +20,28 @@ export function planReviewedTaskChanges(
   return changes.map(change => {
     const task = taskById.get(change.taskId)
     if (!task || task.archivedAt !== undefined)
-      throw new Error('Unknown or archived reviewed Task')
+      {throw new Error('Unknown or archived reviewed Task')}
     const { field, after, taskId } = change
     if (field !== 'title' && field !== 'status' && field !== 'priority')
-      throw new Error('Invalid reviewed Task change')
+      {throw new Error('Invalid reviewed Task change')}
     const key = taskId + ':' + field
-    if (seen.has(key)) throw new Error('Duplicate reviewed Task field')
+    if (seen.has(key)) {throw new Error('Duplicate reviewed Task field')}
     seen.add(key)
     if (task[field] !== change.before)
-      throw new Error('Stale reviewed Task change')
+      {throw new Error('Stale reviewed Task change')}
 
     switch (field) {
       case 'title':
         if (typeof after === 'string' && after.trim())
-          return { type: 'task/titleChanged', taskId, title: after }
+          {return { type: 'task/titleChanged', taskId, title: after }}
         break
       case 'status':
         if (after === 'todo' || after === 'doing' || after === 'done')
-          return { type: 'task/statusChanged', taskId, status: after }
+          {return { type: 'task/statusChanged', taskId, status: after }}
         break
       case 'priority':
         if (after === 'low' || after === 'normal' || after === 'high')
-          return { type: 'task/priorityChanged', taskId, priority: after }
+          {return { type: 'task/priorityChanged', taskId, priority: after }}
     }
     throw new Error('Invalid reviewed Task change')
   })

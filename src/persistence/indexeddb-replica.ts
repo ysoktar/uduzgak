@@ -21,7 +21,7 @@ export class IndexedDbReplicaStore {
   }
 
   private validKey(key: string): void {
-    if (!key.trim()) throw new Error('Replica key is required')
+    if (!key.trim()) {throw new Error('Replica key is required')}
   }
 
   async read(key: string): Promise<string | null> {

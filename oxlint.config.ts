@@ -9,7 +9,6 @@ export default defineConfig({
   // Re-enable one rule at a time, preserving behavioral coverage.
   rules: {
     '@nkzw/no-instanceof': 'off',
-    'curly': 'off',
     'import/consistent-type-specifier-style': 'off',
     'import/no-namespace': 'off',
     'no-promise-executor-return': 'off',

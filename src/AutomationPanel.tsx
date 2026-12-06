@@ -247,7 +247,7 @@ function ActionValueSelect({
   state: WorkspaceState
   onChange(value: string): void
 }) {
-  if (kind === 'task.archive') return null
+  if (kind === 'task.archive') {return null}
 
   return (
     <>
@@ -327,7 +327,7 @@ function AutomationEditor({
 
   function submitRename(event: FormEvent) {
     event.preventDefault()
-    if (nameDraft.trim()) onRename(nameDraft)
+    if (nameDraft.trim()) {onRename(nameDraft)}
   }
 
   const pendingCondition = buildCondition(conditionKind, conditionValue)
@@ -480,7 +480,7 @@ function AutomationEditor({
         type="button"
         disabled={!pendingAction}
         onClick={() => {
-          if (pendingAction) onActionsChange([...automation.actions, pendingAction])
+          if (pendingAction) {onActionsChange([...automation.actions, pendingAction])}
         }}
       >
         Add action to {automation.name}
@@ -521,7 +521,7 @@ export function AutomationPanel({
 
   function submitNewAutomation(event: FormEvent) {
     event.preventDefault()
-    if (!name.trim()) return
+    if (!name.trim()) {return}
 
     onAddAutomation(name, {
       enabled,

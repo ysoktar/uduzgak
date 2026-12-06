@@ -12,7 +12,7 @@ export function commitReviewedTaskChanges(
   occurredAt: string,
   options: { maxAutomationActionApplications?: number; nextId?: () => string } = {},
 ): number {
-  if (changes.length === 0) return 0
+  if (changes.length === 0) {return 0}
   const instant = new Date(occurredAt)
   if (Number.isNaN(instant.getTime()) || instant.toISOString() !== occurredAt) {
     throw new Error('Task activity timestamp must be a canonical ISO instant')
@@ -22,14 +22,14 @@ export function commitReviewedTaskChanges(
   for (const action of actions) {
     const task = candidate.tasks.find(item => item.id === action.taskId)
     if (!task || task.archivedAt !== undefined)
-      throw new Error('Unknown or archived reviewed Task')
+      {throw new Error('Unknown or archived reviewed Task')}
     let nextAction: ActivityTrackableWorkspaceAction = action
     if (action.type === 'task/statusChanged' && action.status === 'done') {
       if (task.recurrence !== undefined && task.status !== 'done') {
-        if (!options.nextId) throw new Error('Reviewed recurring Task requires an ID allocator')
+        if (!options.nextId) {throw new Error('Reviewed recurring Task requires an ID allocator')}
         const nextId = options.nextId()
         if (!nextId || candidate.tasks.some(item => item.id === nextId))
-          throw new Error('Reviewed recurring Task ID conflict')
+          {throw new Error('Reviewed recurring Task ID conflict')}
         const occurrence = createNextRecurringTaskOccurrence(
           { ...task, status: 'done' },
           { id: nextId, now: occurredAt },

@@ -7,7 +7,7 @@ export interface GanttResourceDatesProps {
 
 /** Read-only projection; does not modify stored Task dates. */
 export function GanttResourceDates({ taskTitle, dates }: GanttResourceDatesProps) {
-  if (!dates) return null
+  if (!dates) {return null}
   return (
     <span aria-label={`Gantt resource dates for ${taskTitle}`}>
       {dates.startDate} to {dates.finishDate} (estimated)
