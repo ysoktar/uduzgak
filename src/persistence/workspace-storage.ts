@@ -46,7 +46,7 @@ export function migrateWorkspaceStorageDocument(
       (error.code === 'unsupported-version' ||
         error.code === 'missing-migration')
     ) {
-      throw new Error('Unsupported workspace storage version')
+      throw new Error('Unsupported workspace storage version', { cause: error })
     }
 
     invalidStorage()
