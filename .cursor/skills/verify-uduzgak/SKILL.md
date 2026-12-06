@@ -44,4 +44,4 @@ The script closes only its own browser contexts and browser, terminates its own 
 
 ## Helpers
 
-[scripts/verify.py](scripts/verify.py) implements launch, doctor, real browser drive, evidence, and cleanup. A successful Linux container run used `VERIFY_CHROMIUM=/tmp/chromium` with the temporary `@sparticuz/chromium@158.0.0` binary because the preinstalled Chromium symlink was broken and Playwright's browser download was denied. This was not added to project dependencies. The original five mapped journeys passed; the normal Playwright-managed browser installation and Windows execution remain unverified in that container. Use the ordinary Playwright install on a machine that permits it.
+[scripts/verify.py](scripts/verify.py) implements launch, doctor, real browser drive, evidence, and cleanup.

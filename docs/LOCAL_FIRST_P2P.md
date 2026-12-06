@@ -1,16 +1,16 @@
 # Local-first and peer-to-peer storage RFC
 
-Status: proposed, not implemented.
+Status: local-first Workspace and manual encrypted Room staging/upload/preview implemented; complete peer-to-peer synchronization remains proposed.
 
 ## Product objective
 
 Uduzgak should work without a mandatory account, central application database, or continuous network connection. The current browser data model is persisted in localStorage with existing workspace-app keys. Do not silently reset or overwrite those keys.
 
-## Decisions
+## Design direction
 
 1. Keep the current version-1 Workspace data compatible. Add a versioned migration and tested rollback/export before changing durable storage.
-2. Introduce an asynchronous IndexedDB persistence adapter, retaining the current synchronous storage abstraction until callers can be migrated safely.
-3. Use a CRDT document layer such as Automerge to represent collaborative changes. Do not copy entire Workspace JSON snapshots between peers as last-writer-wins data.
+2. IndexedDB currently stores encrypted Room packets and clocks. A move of the main Workspace to asynchronous storage remains optional future work, not a completed migration.
+3. Current Room changes are authenticated scalar registers. For full collaboration, evaluate a CRDT document layer; do not copy entire Workspace snapshots as last-writer-wins data.
 4. Use authenticated peer identities and encrypted transport, with capability-based authorization for shared workspaces. WebRTC alone is not an application authorization scheme.
 5. Treat discovery/signaling and TURN relay as optional infrastructure. P2P connections may fail on restricted networks, and no online peer implies no remote availability.
 6. Maintain durable local change history, snapshots, export/import and a conflict recovery interface. Peer acknowledgements must not be equated with durable backups.
@@ -28,10 +28,10 @@ Uduzgak should work without a mandatory account, central application database, o
 - Peer loss, expired signaling, denied storage quota and interrupted migrations preserve recoverable local data.
 - Import/export round trips preserve all supported entities including relationships, goals, documents and automation rules.
 
-## Delivery stages
+## Remaining delivery stages
 
-1. UI accessibility, global layout and data integrity checks.
-2. IndexedDB adapter and explicit reversible storage migration.
+1. Finish UI accessibility, global layout and data integrity checks.
+2. Evaluate whether the main Workspace needs an IndexedDB adapter and reversible migration.
 3. CRDT model adapter with two-peer simulation tests.
 4. Encrypted invite and identity flow.
 5. WebRTC transport with offline recovery, optional signaling and relay.
