@@ -2,19 +2,18 @@
 
 ## Sub-features
 
-- Switch from List to Board.
-- Move Task status without dragging, then undo it.
-
-## How to get to it (user POV)
-
-Create a Project and Task. Use `Task view` to choose `Board`; use `Move Verification task to Doing` and `Undo Board status change`.
+- Switch from List to Board, move using a status button and reverse the last move.
+- Drag a Task into another status column.
+- Invalidate Undo after a subsequent Workspace edit.
+- Complete a recurring Task without offering a partial reversal; persist both occurrences.
 
 ## Driving it with Playwright
 
 Run `python .cursor/skills/verify-uduzgak/scripts/verify.py --feature board`.
-After creating the fixture through the UI, select Board, click the named move action, and check the Task's status selector equals `doing`. Capture the moved state. Click Undo and verify status returns to `todo`. Save final evidence.
+Create the fixture through the UI, select Board, click the named move action, verify the status selector, and undo the move. Drag the Task into Doing and verify status and Undo. Set a due date to invalidate that Undo, enable daily recurrence, and complete the Task. Verify no Undo is offered, the stored Workspace contains two occurrences with distinct statuses, and both remain after reload.
 
 ## Gotchas
 
-- This journey verifies the keyboard-accessible action; a change that specifically affects pointer drag/drop requires a focused additional journey rather than inferring coverage.
-- Undo must restore the previous status, not just remove its button.
+- Undo reverses a verified simple status change, not an entire activity transaction.
+- Automation or recurrence can make a status change non-reversible.
+- A later Workspace mutation invalidates the receipt; view preferences alone do not.

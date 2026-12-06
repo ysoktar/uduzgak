@@ -19,3 +19,24 @@ Baseline: `36aa495` (reviewed automation branch, PR #103). This quality pass tar
 - Durable register cache authentication is addressed in [ADR 0001](adr/0001-authenticated-room-cache.md). Remote preview remains manual and read-only; no Apply or automatic sync is introduced.
 - Other lint exceptions are deliberate migration backlog, not suppressed findings to call a clean migration.
 - Review remaining tests by unique behavioral coverage; do not delete regressions, persistence validation, or crypto isolation merely to satisfy a percentage.
+
+## Board status interaction (architecture follow-up)
+
+The interaction module owns pointer and keyboard moves, drop validation,
+announcements, focus and a single pending reversal. Workspace commands provide
+the actual committed status and an optional reversal receipt; UI feedback no
+longer assumes guarded commands succeeded.
+
+A reversal is a new tracked edit, not a transaction rollback. Recurring
+completion, reversing into recurring completion, and automation in either
+direction are not reversible by this UI. The receipt is valid only against the
+exact committed Workspace snapshot, conservatively expiring after any later
+Workspace mutation. Changing a view or dismissing feedback does not expire it.
+Activity history is retained. The shared tracked-edit module prepares the
+transaction before committing, so even a failed inverse cannot partially apply.
+
+Fifteen repetitive Board test files (71 cases) are replaced by seven behavior
+scenarios. The independent Board view/sort/grouping integration test remains.
+The scenarios also cover persistence errors, recurrence and automation in
+both directions. The browser journey exercises actual pointer drag and
+recurrence persistence after reload.

@@ -11,6 +11,7 @@ import type { createTaskRelationship, TaskRelationshipType } from '../domain/tas
 import type { createTag } from '../domain/tag'
 import type { createSubtask, createTask, duplicateTask as duplicateTaskDomain, createTaskTemplate, TaskPriority, TaskRecurrenceRule, TaskStatus } from '../domain/task'
 import type { MoveDirection } from '../domain/manual-order'
+import type { TaskStatusTransition } from './task-status-transition'
 
 export interface WorkspaceRuntime {
   nextId(): string
@@ -141,7 +142,7 @@ export interface WorkspaceCommands {
   renameProject(projectId: string, name: string): void
   changeProjectDescription(projectId: string, description: string | null): void
   renameTask(taskId: string, title: string): void
-  changeTaskStatus(taskId: string, status: TaskStatus): void
+  changeTaskStatus(taskId: string, status: TaskStatus): TaskStatusTransition | undefined
   changeTaskRecurrence(taskId: string, recurrence: TaskRecurrenceRule | null): void
   changeTaskTimeEstimate(taskId: string, estimateMinutes: number | null): void
   addTaskTrackedMinutes(taskId: string, minutes: number): void

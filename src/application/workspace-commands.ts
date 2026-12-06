@@ -1,5 +1,4 @@
-import type { ActivityTrackableWorkspaceAction } from '../domain/workspace'
-import { executeAutomationTransaction } from './automation-execution'
+import { createTrackedWorkspaceEdit } from './tracked-workspace-edit'
 import type { WorkspaceStore } from './workspace-store'
 import type { WorkspaceRuntime, WorkspaceCommands } from './workspace-command-contract'
 import { createKnowledgeAndRulesCommands } from './workspace-knowledge-and-rules-commands'
@@ -13,26 +12,13 @@ export function createWorkspaceCommands(
   store: WorkspaceStore,
   runtime: WorkspaceRuntime,
 ): WorkspaceCommands {
-  function dispatchTracked(
-    action: ActivityTrackableWorkspaceAction,
-    occurredAt: string,
-  ) {
-    const result = executeAutomationTransaction(store.getState(), {
-      action,
-      occurredAt,
-      maxActionApplications: runtime.maxAutomationActionApplications ?? 100,
-    })
-
-    store.dispatch({
-      type: 'workspace/automationTransactionCommitted',
-      workspace: result.workspace,
-    })
-  }
+  const edits = createTrackedWorkspaceEdit(store, runtime)
+  const dispatchTracked = edits.dispatch
 
   return {
     ...createKnowledgeAndRulesCommands(store, runtime),
     ...createMetadataCommands(store, runtime, dispatchTracked),
     ...createProjectsAndTemplatesCommands(store, runtime, dispatchTracked),
-    ...createTasksCommands(store, runtime, dispatchTracked),
+    ...createTasksCommands(store, runtime, edits),
   }
 }
