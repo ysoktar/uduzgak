@@ -53,3 +53,8 @@ The root retains shared task selection and Workspace command wiring.
 The browser verification journey checks keyboard schedule application,
 calendar changes, switching views and persisted dates/preferences after
 reload. Existing dependency, resource and scheduling behavior is retained.
+
+The core task view projection now consumes the exact same filtered and ordered
+Tasks as the visible selection. It creates only the active view's entries and,
+for Table or Timeline, its matching summary. This removes a second filter/sort
+pass per Project and prevents unrelated views from constructing unused data.

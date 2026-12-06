@@ -8,18 +8,16 @@ import { GanttViewControls } from './GanttViewControls'
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
 import type { TaskGroup } from './domain/task-group'
-import { createTaskViewProjections } from './domain/task-view-projections'
+import { createTaskViewProjection } from './domain/task-view-projections'
 import { selectVisibleTasks } from './domain/visible-task-selection'
 
 import {
   createCustomFieldTaskFilter,
-  filterTasks,
   type CustomFieldTaskFilter,
   type TaskDueDateFilter,
 } from './domain/task-filter'
 import {
   createCustomFieldTaskSort,
-  sortTasks,
   type TaskSort,
 } from './domain/task-sort'
 import { summarizeTasks } from './domain/task-summary'
@@ -566,22 +564,20 @@ export function App({
       effectiveProjectView === 'all' || project.id === effectiveProjectView,
   )
   const visibleProjectIds = new Set(visibleProjects.map((project) => project.id))
-  const visibleTaskIds = sortTasks(
-    filterTasks(
-      activeTasks.filter((task) => visibleProjectIds.has(task.projectId)),
-      {
-        query: searchQuery,
-        status: statusFilter,
-        priority: priorityFilter,
-        dueDate: dueDateFilter,
-        customField: effectiveCustomFieldFilter,
-      },
-      customFields,
-    ),
+  const visibleTasks = selectVisibleTasks(
+    activeTasks.filter(task => visibleProjectIds.has(task.projectId)),
+    {
+      query: searchQuery,
+      status: statusFilter,
+      priority: priorityFilter,
+      dueDate: dueDateFilter,
+      customField: effectiveCustomFieldFilter,
+    },
     taskSort,
     customFields,
     effectiveCustomFieldSort,
-  ).map((task) => task.id)
+  )
+  const visibleTaskIds = visibleTasks.map(task => task.id)
   const visibleTaskIdSet = new Set(visibleTaskIds)
   const selectedVisibleTaskIds = selectedTaskIds.filter((taskId) =>
     visibleTaskIdSet.has(taskId),
@@ -1826,72 +1822,8 @@ export function App({
           const projectTasks = activeTasks.filter(
             (task) => task.projectId === project.id,
           )
-          const tasks = selectVisibleTasks(
-            projectTasks,
-            {
-              query: searchQuery,
-              status: statusFilter,
-              priority: priorityFilter,
-              dueDate: dueDateFilter,
-              customField: effectiveCustomFieldFilter,
-            },
-            taskSort,
-            customFields,
-            effectiveCustomFieldSort,
-          )
-          const {
-            groups: taskGroups,
-            board: boardColumns,
-            calendar: calendarSections,
-            table: tableRows,
-            timeline: timelineItems,
-          } = createTaskViewProjections(tasks, projectLists, taskGroup)
-          const taskEntries =
-            taskViewMode === 'board'
-              ? boardColumns.flatMap((column) => [
-                  {
-                    type: 'board-column' as const,
-                    key: column.key,
-                    label: column.label,
-                    count: column.tasks.length,
-                  },
-                  ...column.tasks.map((task) => ({
-                    type: 'task' as const,
-                    task,
-                  })),
-                ])
-              : taskViewMode === 'calendar'
-                ? calendarSections.flatMap((section) => [
-                    {
-                      type: 'calendar-section' as const,
-                      key: section.key,
-                      label: section.label,
-                    },
-                    ...section.tasks.map((task) => ({
-                      type: 'task' as const,
-                      task,
-                    })),
-                  ])
-                : taskViewMode === 'timeline'
-                  ? timelineItems.map((item) => ({
-                      type: 'task' as const,
-                      task: item.task,
-                    }))
-                  : taskViewMode === 'gantt' || taskViewMode === 'table'
-                    ? tasks.map((task) => ({ type: 'task' as const, task }))
-                    : taskGroup === 'none'
-                ? tasks.map((task) => ({ type: 'task' as const, task }))
-                : taskGroups.flatMap((group) => [
-                    {
-                      type: 'group' as const,
-                      key: group.key,
-                      label: group.label,
-                    },
-                    ...group.tasks.map((task) => ({
-                      type: 'task' as const,
-                      task,
-                    })),
-                  ])
+          const tasks = visibleTasks.filter(task => task.projectId === project.id)
+          const projection = createTaskViewProjection(taskViewMode, tasks, projectLists, taskGroup)
           const listName = listNames[project.id] ?? ''
           const taskTitle = taskTitles[project.id] ?? ''
           const newTaskListId = newTaskLists[project.id] ?? ''
@@ -2339,12 +2271,12 @@ export function App({
                       onCaptureTaskGanttBaseline={onCaptureTaskGanttBaseline}
                     />
                   ) : null}
-                  {taskViewMode === 'timeline' ? (
+                  {projection.mode === 'timeline' ? (
                     <ol
                       className="task-timeline-summary"
                       aria-label={`Task timeline for ${project.name}`}
                     >
-                      {timelineItems.map((item) => (
+                      {projection.items.map((item) => (
                         <li
                           key={item.task.id}
                           aria-label={`${item.dueDateLabel} timeline item ${item.task.title}`}
@@ -2355,7 +2287,7 @@ export function App({
                       ))}
                     </ol>
                   ) : null}
-                  {taskViewMode === 'table' ? (
+                  {projection.mode === 'table' ? (
                     <table
                       className="task-table-summary"
                       aria-label={`Task table for ${project.name}`}
@@ -2370,7 +2302,7 @@ export function App({
                         </tr>
                       </thead>
                       <tbody>
-                        {tableRows.map((row) => (
+                        {projection.rows.map((row) => (
                           <tr key={row.taskId}>
                             <td>{row.title}</td>
                             <td>{row.status}</td>
@@ -2413,7 +2345,7 @@ export function App({
                               : undefined
                     }
                   >
-                  {taskEntries.map((entry) => {
+                  {projection.entries.map((entry) => {
                     if (entry.type === 'group') {
                       return (
                         <li key={`task-group-${entry.key}`}>
