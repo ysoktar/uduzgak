@@ -1,3 +1,5 @@
+import { BulkTaskActions } from './BulkTaskActions'
+import type { BulkTaskCommands } from './BulkTaskActions'
 import { useTaskViewPreferences } from './useTaskViewPreferences'
 import { useTaskBulkSelection } from './useTaskBulkSelection'
 import { BoardColumn, BoardStatusActions, BoardStatusFeedback, boardStatusLabel, startBoardDrag, useBoardStatusInteraction } from './BoardStatusInteraction'
@@ -28,7 +30,7 @@ import type { CustomFieldFormula, CustomFieldType, CustomFieldValue } from './do
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
-export interface AppProps {
+export interface AppProps extends BulkTaskCommands {
   state?: WorkspaceState
   onCreateTaskRelationship?: (type: TaskRelationshipType, sourceTaskId: string, targetTaskId: string) => void | boolean
   onDeleteTaskRelationship?: (relationshipId: string) => void | boolean
@@ -41,17 +43,14 @@ export interface AppProps {
   onRenameCustomFieldOption?: (fieldId: string, optionId: string, name: string) => void | boolean
   onDeleteCustomFieldOption?: (fieldId: string, optionId: string) => void | boolean
   onChangeTaskCustomFieldValue?: (taskId: string, fieldId: string, value: CustomFieldValue | null) => void | boolean
-  onChangeTasksCustomFieldValue?: (taskIds: Array<string>, fieldId: string, value: CustomFieldValue | null) => void | boolean
   onCreatePerson?: (name: string) => void | boolean
   onRenamePerson?: (personId: string, name: string) => void | boolean
   onDeletePerson?: (personId: string) => void | boolean
   onChangeTaskAssignee?: (taskId: string, personId: string, assigned: boolean) => void | boolean
-  onChangeTasksAssignee?: (taskIds: Array<string>, personId: string, assigned: boolean) => void | boolean
   onCreateTag?: (name: string) => void | boolean
   onRenameTag?: (tagId: string, name: string) => void | boolean
   onDeleteTag?: (tagId: string) => void | boolean
   onChangeTaskTag?: (taskId: string, tagId: string, assigned: boolean) => void | boolean
-  onChangeTasksTag?: (taskIds: Array<string>, tagId: string, assigned: boolean) => void | boolean
   onCreateArea?: (name: string) => void | boolean
   onRenameArea?: (areaId: string, name: string) => void | boolean
   onDeleteArea?: (areaId: string) => void | boolean
@@ -64,7 +63,6 @@ export interface AppProps {
   onMoveTaskListBefore?: (listId: string, targetListId: string) => void | boolean
   onMoveTaskListAfter?: (listId: string, targetListId: string) => void | boolean
   onChangeTaskList?: (taskId: string, listId: string | null) => void | boolean
-  onChangeTasksList?: (taskIds: Array<string>, listId: string | null) => void | boolean
   onAddChecklistItem?: (taskId: string, text: string) => void | boolean
   onRenameChecklistItem?: (taskId: string, itemId: string, text: string) => void | boolean
   onChangeChecklistItemCompleted?: (taskId: string, itemId: string, completed: boolean) => void | boolean
@@ -93,7 +91,6 @@ export interface AppProps {
   onDeleteProject?: (projectId: string) => void | boolean
   onRenameTask?: (taskId: string, title: string) => void | boolean
   onDeleteTask?: (taskId: string) => void | boolean
-  onDeleteTasks?: (taskIds: Array<string>) => void | boolean
   onMoveTask?: (taskId: string, direction: MoveDirection) => void | boolean
   onMoveTaskBefore?: (taskId: string, targetTaskId: string) => void | boolean
   onMoveTaskAfter?: (taskId: string, targetTaskId: string) => void | boolean
@@ -109,20 +106,14 @@ export interface AppProps {
     input: { name: string; sizeBytes: number; mediaType?: string },
   ) => void | boolean
   onDeleteTaskAttachment?: (taskId: string, attachmentId: string) => void | boolean
-  onChangeTasksStatus?: (taskIds: Array<string>, status: TaskStatus) => void | boolean
   onChangeTaskPriority?: (taskId: string, priority: TaskPriority) => void | boolean
-  onChangeTasksPriority?: (taskIds: Array<string>, priority: TaskPriority) => void | boolean
-  onArchiveTasks?: (taskIds: Array<string>) => void | boolean
   onChangeTaskStartDate?: (taskId: string, startDate: string | null) => void | boolean
-  onChangeTasksStartDate?: (taskIds: Array<string>, startDate: string | null) => void | boolean
   onChangeTaskDueDate?: (taskId: string, dueDate: string | null) => void | boolean
-  onChangeTasksDueDate?: (taskIds: Array<string>, dueDate: string | null) => void | boolean
   onChangeTaskMilestone?: (taskId: string, isMilestone: boolean) => void | boolean
   onCaptureTaskGanttBaseline?: (taskId: string) => void | boolean
   onChangeTaskGanttSchedule?: (taskId: string, startDate: string, dueDate: string) => void | boolean
   onChangeTaskDescription?: (taskId: string, description: string | null) => void | boolean
   onChangeTaskProject?: (taskId: string, projectId: string) => void | boolean
-  onChangeTasksProject?: (taskIds: Array<string>, projectId: string) => void | boolean
   initialViewPreferences?: ViewPreferences
   onViewPreferencesChange?: (preferences: ViewPreferences) => void
 }
@@ -295,17 +286,6 @@ export function App({
   const [taskTemplateLists, setTaskTemplateLists] = useState<Record<string, string>>({})
   const [filterSetName, setFilterSetName] = useState('')
   const [savedViewName, setSavedViewName] = useState('')
-  const [bulkStatus, setBulkStatus] = useState<TaskStatus>('todo')
-  const [bulkPriority, setBulkPriority] = useState<TaskPriority>('normal')
-  const [bulkStartDate, setBulkStartDate] = useState('')
-  const [bulkDueDate, setBulkDueDate] = useState('')
-  const [bulkTagId, setBulkTagId] = useState('')
-  const [bulkPersonId, setBulkPersonId] = useState('')
-  const [bulkCustomFieldId, setBulkCustomFieldId] = useState('')
-  const [bulkCustomFieldValue, setBulkCustomFieldValue] = useState('')
-  const [bulkCustomFieldChecked, setBulkCustomFieldChecked] = useState(false)
-  const [bulkProjectId, setBulkProjectId] = useState('')
-  const [bulkListId, setBulkListId] = useState('')
   const [error, setError] = useState<string | null>(null)
   const customFields = state.customFields ?? []
   const view = useTaskViewPreferences(initialViewPreferences, customFields, onViewPreferencesChange, setError)
@@ -407,7 +387,6 @@ export function App({
     allSelected: allVisibleTasksSelected,
     change: changeVisibleTaskSelection,
     changeAll: changeAllVisibleTaskSelection,
-    run: runBulkAction,
   } = bulk.active
   const {
     selected: selectedVisibleArchivedTaskIds,
@@ -417,34 +396,7 @@ export function App({
     changeAll: changeAllArchivedTaskSelection,
     run: runArchivedBulkAction,
   } = bulk.archived
-  const { enabled: bulkSelectionMode, deletePending: bulkDeletePending, setDeletePending: setBulkDeletePending } = bulk
-  const selectedVisibleProjectIds = [
-    ...new Set(
-      activeTasks
-        .filter((task) => selectedVisibleTaskIdSet.has(task.id))
-        .map((task) => task.projectId),
-    ),
-  ]
-  const selectedVisibleProjectId =
-    selectedVisibleProjectIds.length === 1
-      ? selectedVisibleProjectIds[0] ?? null
-      : null
-  const compatibleBulkLists =
-    selectedVisibleProjectId === null
-      ? []
-      : lists.filter((list) => list.projectId === selectedVisibleProjectId)
-  const bulkListValue = compatibleBulkLists.some(
-    (list) => list.id === bulkListId,
-  )
-    ? bulkListId
-    : ''
-  const editableBulkCustomFields = customFields.filter(
-    (field) => field.type !== 'formula',
-  )
-  const bulkCustomField =
-    editableBulkCustomFields.find((field) => field.id === bulkCustomFieldId) ??
-    null
-
+  const bulkSelectionMode = bulk.enabled
   const gantt = useGanttInteraction({
     preferences: viewPreferences,
     updatePreferences,
@@ -780,475 +732,16 @@ export function App({
         </span>
       ) : null}
 
-      {bulkSelectionMode ? (
-        <button
-          type="button"
-          onClick={bulk.exit}
-        >
-          Exit bulk selection mode
-        </button>
-      ) : null}
-
-      {onChangeTasksStatus ? (
-        <>
-          <label htmlFor="bulk-task-status">Bulk status</label>
-          <select
-            id="bulk-task-status"
-            value={bulkStatus}
-            onChange={(event) =>
-              setBulkStatus(event.target.value as TaskStatus)
-            }
-          >
-            <option value="todo">To do</option>
-            <option value="doing">Doing</option>
-            <option value="done">Done</option>
-          </select>
-          <button
-            type="button"
-            disabled={selectedVisibleTaskIds.length === 0}
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksStatus(selectedVisibleTaskIds, bulkStatus),
-              )
-            }
-          >
-            Apply bulk status
-          </button>
-        </>
-      ) : null}
-
-      {onChangeTasksPriority ? (
-        <>
-          <label htmlFor="bulk-task-priority">Bulk priority</label>
-          <select
-            id="bulk-task-priority"
-            value={bulkPriority}
-            onChange={(event) =>
-              setBulkPriority(event.target.value as TaskPriority)
-            }
-          >
-            <option value="low">Low</option>
-            <option value="normal">Normal</option>
-            <option value="high">High</option>
-          </select>
-          <button
-            type="button"
-            disabled={selectedVisibleTaskIds.length === 0}
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksPriority(selectedVisibleTaskIds, bulkPriority),
-              )
-            }
-          >
-            Apply bulk priority
-          </button>
-        </>
-      ) : null}
-
-      {onChangeTasksTag && tags.length > 0 ? (
-        <>
-          <label htmlFor="bulk-task-tag">Bulk tag</label>
-          <select
-            id="bulk-task-tag"
-            value={bulkTagId}
-            onChange={(event) => setBulkTagId(event.target.value)}
-          >
-            <option value="">Choose tag</option>
-            {tags.map((tag) => (
-              <option key={tag.id} value={tag.id}>
-                {tag.name}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            disabled={selectedVisibleTaskIds.length === 0 || bulkTagId === ''}
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksTag(selectedVisibleTaskIds, bulkTagId, true),
-              )
-            }
-          >
-            Add bulk tag
-          </button>
-          <button
-            type="button"
-            disabled={selectedVisibleTaskIds.length === 0 || bulkTagId === ''}
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksTag(selectedVisibleTaskIds, bulkTagId, false),
-              )
-            }
-          >
-            Remove bulk tag
-          </button>
-        </>
-      ) : null}
-
-      {onChangeTasksAssignee && people.length > 0 ? (
-        <>
-          <label htmlFor="bulk-task-assignee">Bulk assignee</label>
-          <select
-            id="bulk-task-assignee"
-            value={bulkPersonId}
-            onChange={(event) => setBulkPersonId(event.target.value)}
-          >
-            <option value="">Choose person</option>
-            {people.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            disabled={selectedVisibleTaskIds.length === 0 || bulkPersonId === ''}
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksAssignee(
-                  selectedVisibleTaskIds,
-                  bulkPersonId,
-                  true,
-                ),
-              )
-            }
-          >
-            Assign bulk person
-          </button>
-          <button
-            type="button"
-            disabled={selectedVisibleTaskIds.length === 0 || bulkPersonId === ''}
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksAssignee(
-                  selectedVisibleTaskIds,
-                  bulkPersonId,
-                  false,
-                ),
-              )
-            }
-          >
-            Unassign bulk person
-          </button>
-        </>
-      ) : null}
-
-      {onChangeTasksStartDate ? (
-        <>
-          <label htmlFor="bulk-task-start-date">Bulk start date</label>
-          <input
-            id="bulk-task-start-date"
-            type="date"
-            value={bulkStartDate}
-            onChange={(event) => setBulkStartDate(event.target.value)}
-          />
-          <button
-            type="button"
-            disabled={
-              selectedVisibleTaskIds.length === 0 || bulkStartDate === ''
-            }
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksStartDate(
-                  selectedVisibleTaskIds,
-                  bulkStartDate,
-                ),
-              )
-            }
-          >
-            Apply bulk start date
-          </button>
-          <button
-            type="button"
-            disabled={selectedVisibleTaskIds.length === 0}
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksStartDate(selectedVisibleTaskIds, null),
-              )
-            }
-          >
-            Clear bulk start date
-          </button>
-        </>
-      ) : null}
-
-      {onChangeTasksDueDate ? (
-        <>
-          <label htmlFor="bulk-task-due-date">Bulk due date</label>
-          <input
-            id="bulk-task-due-date"
-            type="date"
-            value={bulkDueDate}
-            onChange={(event) => setBulkDueDate(event.target.value)}
-          />
-          <button
-            type="button"
-            disabled={
-              selectedVisibleTaskIds.length === 0 || bulkDueDate === ''
-            }
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksDueDate(
-                  selectedVisibleTaskIds,
-                  bulkDueDate,
-                ),
-              )
-            }
-          >
-            Apply bulk due date
-          </button>
-          <button
-            type="button"
-            disabled={selectedVisibleTaskIds.length === 0}
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksDueDate(selectedVisibleTaskIds, null),
-              )
-            }
-          >
-            Clear bulk due date
-          </button>
-        </>
-      ) : null}
-
-      {onChangeTasksCustomFieldValue && editableBulkCustomFields.length > 0 ? (
-        <>
-          <label htmlFor="bulk-task-custom-field">Bulk custom field</label>
-          <select
-            id="bulk-task-custom-field"
-            value={bulkCustomField?.id ?? ''}
-            onChange={(event) => {
-              setBulkCustomFieldId(event.target.value)
-              setBulkCustomFieldValue('')
-              setBulkCustomFieldChecked(false)
-            }}
-          >
-            <option value="">Choose custom field</option>
-            {editableBulkCustomFields.map((field) => (
-              <option key={field.id} value={field.id}>
-                {field.name}
-              </option>
-            ))}
-          </select>
-
-          {bulkCustomField?.type === 'select' ? (
-            <>
-              <label htmlFor="bulk-task-custom-field-select-value">
-                Bulk custom field value
-              </label>
-              <select
-                id="bulk-task-custom-field-select-value"
-                value={bulkCustomFieldValue}
-                onChange={(event) => setBulkCustomFieldValue(event.target.value)}
-              >
-                <option value="">No selection</option>
-                {(bulkCustomField.options ?? []).map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
-              </select>
-            </>
-          ) : bulkCustomField?.type === 'checkbox' ? (
-            <>
-              <label htmlFor="bulk-task-custom-field-checkbox-value">
-                Bulk custom field value
-              </label>
-              <input
-                id="bulk-task-custom-field-checkbox-value"
-                type="checkbox"
-                checked={bulkCustomFieldChecked}
-                onChange={(event) =>
-                  setBulkCustomFieldChecked(event.target.checked)
-                }
-              />
-            </>
-          ) : bulkCustomField ? (
-            <>
-              <label htmlFor="bulk-task-custom-field-value">
-                Bulk custom field value
-              </label>
-              <input
-                id="bulk-task-custom-field-value"
-                type={
-                  bulkCustomField.type === 'number'
-                    ? 'number'
-                    : bulkCustomField.type === 'date'
-                      ? 'date'
-                      : 'text'
-                }
-                value={bulkCustomFieldValue}
-                onChange={(event) => setBulkCustomFieldValue(event.target.value)}
-              />
-            </>
-          ) : null}
-
-          <button
-            type="button"
-            disabled={
-              selectedVisibleTaskIds.length === 0 ||
-              bulkCustomField === null ||
-              ((bulkCustomField.type === 'number' ||
-                bulkCustomField.type === 'date' ||
-                bulkCustomField.type === 'select') &&
-                bulkCustomFieldValue === '')
-            }
-            onClick={() => {
-              if (!bulkCustomField) {
-                return
-              }
-
-              const value: CustomFieldValue =
-                bulkCustomField.type === 'checkbox'
-                  ? bulkCustomFieldChecked
-                  : bulkCustomField.type === 'number'
-                    ? Number(bulkCustomFieldValue)
-                    : bulkCustomFieldValue
-
-              runBulkAction(() =>
-                onChangeTasksCustomFieldValue(
-                  selectedVisibleTaskIds,
-                  bulkCustomField.id,
-                  value,
-                ),
-              )
-            }}
-          >
-            Apply bulk custom field
-          </button>
-          <button
-            type="button"
-            disabled={
-              selectedVisibleTaskIds.length === 0 || bulkCustomField === null
-            }
-            onClick={() => {
-              if (!bulkCustomField) {
-                return
-              }
-
-              runBulkAction(() =>
-                onChangeTasksCustomFieldValue(
-                  selectedVisibleTaskIds,
-                  bulkCustomField.id,
-                  null,
-                ),
-              )
-            }}
-          >
-            Clear bulk custom field
-          </button>
-        </>
-      ) : null}
-
-      {onChangeTasksProject ? (
-        <>
-          <label htmlFor="bulk-task-project">Bulk project</label>
-          <select
-            id="bulk-task-project"
-            value={bulkProjectId}
-            onChange={(event) => setBulkProjectId(event.target.value)}
-          >
-            <option value="">Choose project</option>
-            {activeProjects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            disabled={
-              selectedVisibleTaskIds.length === 0 || bulkProjectId === ''
-            }
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksProject(selectedVisibleTaskIds, bulkProjectId),
-              )
-            }
-          >
-            Move selected tasks to project
-          </button>
-        </>
-      ) : null}
-
-      {onChangeTasksList ? (
-        <>
-          <label htmlFor="bulk-task-list">Bulk list</label>
-          <select
-            id="bulk-task-list"
-            value={bulkListValue}
-            onChange={(event) => setBulkListId(event.target.value)}
-          >
-            <option value="">No list</option>
-            {compatibleBulkLists.map((list) => (
-              <option key={list.id} value={list.id}>
-                {list.name}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            disabled={selectedVisibleTaskIds.length === 0}
-            onClick={() =>
-              runBulkAction(() =>
-                onChangeTasksList(
-                  selectedVisibleTaskIds,
-                  bulkListValue || null,
-                ),
-              )
-            }
-          >
-            Apply bulk list
-          </button>
-          {selectedVisibleTaskIds.length > 0 &&
-          selectedVisibleProjectId === null ? (
-            <span>Only list clearing is available across projects.</span>
-          ) : null}
-        </>
-      ) : null}
-
-      {onArchiveTasks ? (
-        <button
-          type="button"
-          disabled={selectedVisibleTaskIds.length === 0}
-          onClick={() =>
-            runBulkAction(() => onArchiveTasks(selectedVisibleTaskIds))
-          }
-        >
-          Archive selected tasks
-        </button>
-      ) : null}
-
-      {onDeleteTasks ? (
-        <>
-          <button
-            type="button"
-            disabled={selectedVisibleTaskIds.length === 0}
-            onClick={() => setBulkDeletePending(true)}
-          >
-            Delete selected tasks
-          </button>
-          {bulkDeletePending && selectedVisibleTaskIds.length > 0 ? (
-            <div role="group" aria-label="Confirm bulk task delete">
-              <p>Delete {selectedVisibleTaskIds.length} selected tasks?</p>
-              <button
-                type="button"
-                onClick={() =>
-                  runBulkAction(() => onDeleteTasks(selectedVisibleTaskIds))
-                }
-              >
-                Confirm delete selected tasks
-              </button>
-              <button
-                type="button"
-                onClick={() => setBulkDeletePending(false)}
-              >
-                Cancel bulk delete
-              </button>
-            </div>
-          ) : null}
-        </>
-      ) : null}
+      <BulkTaskActions
+        bulk={bulk}
+        commands={{ onChangeTasksStatus, onChangeTasksPriority, onChangeTasksTag, onChangeTasksAssignee, onChangeTasksStartDate, onChangeTasksDueDate, onChangeTasksCustomFieldValue, onChangeTasksProject, onChangeTasksList, onArchiveTasks, onDeleteTasks }}
+        visibleTasks={visibleTasks}
+        projects={activeProjects}
+        lists={lists}
+        customFields={customFields}
+        tags={tags}
+        people={people}
+      />
 
       <label htmlFor="filter-set-name">Filter set name</label>
       <input

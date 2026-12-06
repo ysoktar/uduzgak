@@ -6,6 +6,8 @@
 - Change Task status and restore from local storage after reload.
 - Reject a synthetic storage write, retain the edited title, retry explicitly and verify after reload.
 
+- Apply a bulk status change only to the visible selection, leaving hidden Tasks unchanged.
+
 ## How to get to it (user POV)
 
 Open uduzgak; use `Project name`, `Add project`, then `Task title for Verification project` and `Add task`.
@@ -13,7 +15,7 @@ Open uduzgak; use `Project name`, `Add project`, then `Task title for Verificati
 ## Driving it with Playwright
 
 Run `python .cursor/skills/verify-uduzgak/scripts/verify.py --feature workspace`.
-The fresh context starts with `No projects yet.`. Create `Verification project` and `Verification task`, select `doing` from `Status for Verification task`, reload, and confirm the Project heading and selected status. Read the persisted workspace document without mutating it and confirm the Task has `doing` status. Then simulate a write failure only for the Workspace storage key in the disposable context. Attempt a title edit, confirm the alert, retained draft and unchanged stored Workspace, restore normal writes, and retry. Verify the new title after reload. Capture before, rejected and after evidence.
+The fresh context starts with `No projects yet.`. Create `Verification project` and `Verification task`, select `doing` from `Status for Verification task`, reload, and confirm the Project heading and selected status. Read the persisted workspace document without mutating it and confirm the Task has `doing` status. Then simulate a write failure only for the Workspace storage key in the disposable context. Attempt a title edit, confirm the alert, retained draft and unchanged stored Workspace, restore normal writes, and retry. Verify the new title after reload. Create a second Task, select all, filter to To do, and apply Done. Clear filters and verify only the visible Task changed and selection cleared. Capture before, rejected, bulk and after evidence.
 
 ## Gotchas
 

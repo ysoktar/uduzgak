@@ -20,13 +20,14 @@
 - All views share one filtered/sorted Task set. Only the active projection
   runs, and Table/Timeline summaries use the same entries as Task details.
 - Bulk selection owns visible IDs, archived selection, delete confirmation and
-  clearing selection only after an accepted command.
+  clearing selection only after an accepted command. Bulk edit controls own
+  their form drafts and accept only the bulk command interface.
 - View preferences own per-view filters, saved sets, custom filter drafts and
   explicit user-event persistence. React render/updater callbacks stay pure.
 
 ## Remaining work
 
-- Separate remaining Task metadata editing and bulk action controls from root UI orchestration
+- Separate remaining Task metadata editing from root UI orchestration
   without moving an entire root interface to another file.
 - Reintroduce [remaining lint rules](OXLINT_MIGRATION.md) at meaningful boundaries.
 - Consolidate overlapping tests while preserving unique behavioral and security
