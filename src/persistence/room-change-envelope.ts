@@ -16,13 +16,13 @@ export async function prepareRoomChange(
   room: string, secret: string, payload: Uint8Array,
 ): Promise<{ id: string; ciphertext: Uint8Array }> {
   validate(room)
-  if (!(payload instanceof Uint8Array) || payload.byteLength === 0 || payload.byteLength > 48000)
+  if (!(payload instanceof Uint8Array) || payload.byteLength === 0 || payload.byteLength > 48_000)
     throw new Error('Invalid change payload')
   const nonce = crypto.getRandomValues(new Uint8Array(16))
   const id = asHex(nonce)
   const document = { room, id, payload: [...payload] }
   const ciphertext = await sealRelayChange(secret, encoder.encode(JSON.stringify(document)))
-  if (ciphertext.byteLength > 65536) throw new Error('Invalid change payload')
+  if (ciphertext.byteLength > 65_536) throw new Error('Invalid change payload')
   return { id, ciphertext }
 }
 export async function openRoomChange(
@@ -36,7 +36,7 @@ export async function openRoomChange(
     throw new Error('Invalid encrypted change payload')
   if (value.room !== room) throw new Error('Encrypted change room mismatch')
   if (value.id !== id) throw new Error('Encrypted change ID mismatch')
-  if (!Array.isArray(value.payload) || !value.payload.length || value.payload.length > 48000 ||
+  if (!Array.isArray(value.payload) || !value.payload.length || value.payload.length > 48_000 ||
     !value.payload.every(byte => Number.isInteger(byte) && byte >= 0 && byte <= 255))
     throw new Error('Invalid encrypted change payload')
   return Uint8Array.from(value.payload)

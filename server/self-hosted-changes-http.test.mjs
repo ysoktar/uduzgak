@@ -36,7 +36,7 @@ it('TDD 759: authenticated clients can retrieve opaque encrypted changes', async
 it('TDD 760: oversized uploads are rejected before hitting the database', async () => {
   let writes = 0
   const url = await start({ kind: 'couchdb', health: async () => true, put: async () => { writes++; return { created: true } }, list: async () => [] })
-  const response = await fetch(`${url}/v1/rooms/${room}/changes/${id}`, { method: 'PUT', headers: { ...header, 'Content-Type': 'application/octet-stream' }, body: new Uint8Array(65537) })
+  const response = await fetch(`${url}/v1/rooms/${room}/changes/${id}`, { method: 'PUT', headers: { ...header, 'Content-Type': 'application/octet-stream' }, body: new Uint8Array(65_537) })
   expect(response.status).toBe(413)
   expect(writes).toBe(0)
 })

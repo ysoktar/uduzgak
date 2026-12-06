@@ -2,7 +2,7 @@ import { normalizeSelfHostedUrl } from './self-hosted-connection'
 
 const roomPattern = /^[a-f0-9]{64}$/
 const changePattern = /^[a-f0-9]{32}$/
-const maxBytes = 65536
+const maxBytes = 65_536
 
 function validate(room: string, id?: string) {
   if (!roomPattern.test(room) || (id !== undefined && !changePattern.test(id)))
@@ -10,7 +10,7 @@ function validate(room: string, id?: string) {
 }
 
 function decodeCiphertext(value: unknown): Uint8Array {
-  if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value) || value.length > 87384)
+  if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value) || value.length > 87_384)
     throw new Error('Invalid encrypted change')
   try {
     const encoded = value.replaceAll('-', '+').replaceAll('_', '/')

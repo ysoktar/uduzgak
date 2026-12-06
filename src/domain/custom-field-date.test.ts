@@ -60,7 +60,7 @@ describe('Date custom field domain', () => {
       '2025-02-29',
       '2026-13-01',
       'not-a-date',
-      20260913,
+      20_260_913,
     ]) {
       expect(() => normalize!(value)).toThrow(
         'Date custom field value must use YYYY-MM-DD',

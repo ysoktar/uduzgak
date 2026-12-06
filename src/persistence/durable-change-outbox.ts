@@ -12,7 +12,7 @@ function validate(room: string, id?: string): void {
 }
 function key(room: string, id: string): string { return `encrypted-change:${room}:${id}` }
 function bytes(value: unknown): Uint8Array {
-  if (!Array.isArray(value) || value.length < 29 || value.length > 65536 ||
+  if (!Array.isArray(value) || value.length < 29 || value.length > 65_536 ||
     !value.every(x => Number.isInteger(x) && x >= 0 && x <= 255) || value[0] !== 1)
     throw new Error('Invalid encrypted change')
   return Uint8Array.from(value)

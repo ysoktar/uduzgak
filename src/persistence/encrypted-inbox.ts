@@ -9,12 +9,12 @@ function validate(room: string, id?: string): void {
     throw new Error('Invalid change identity')
 }
 function copyCiphertext(input: unknown): number[] {
-  if (!(input instanceof Uint8Array) || input.length < 29 || input.length > 65536 || input[0] !== 1)
+  if (!(input instanceof Uint8Array) || input.length < 29 || input.length > 65_536 || input[0] !== 1)
     throw new Error('Invalid encrypted change')
   return Array.from(input)
 }
 function storedCiphertext(value: unknown): Uint8Array {
-  if (!Array.isArray(value) || value.length < 29 || value.length > 65536 ||
+  if (!Array.isArray(value) || value.length < 29 || value.length > 65_536 ||
     value[0] !== 1 || !value.every(x => Number.isInteger(x) && x >= 0 && x <= 255))
     throw new Error('Invalid encrypted change')
   return Uint8Array.from(value)

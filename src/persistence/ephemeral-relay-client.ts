@@ -6,11 +6,11 @@ function validate(room:string,id?:string):void {
     throw new Error('Invalid change identity')
 }
 function sealed(bytes:Uint8Array):void {
-  if(bytes.length<29||bytes.length>65536||bytes[0]!==1)
+  if(bytes.length<29||bytes.length>65_536||bytes[0]!==1)
     throw new Error('Invalid encrypted change')
 }
 function decode(value:unknown):Uint8Array {
-  if(typeof value!=='string'||!/^[A-Za-z0-9_-]+$/.test(value)||value.length>87384)
+  if(typeof value!=='string'||!/^[A-Za-z0-9_-]+$/.test(value)||value.length>87_384)
     throw new Error('Invalid encrypted change')
   try {
     const binary=atob(value.replaceAll('-','+').replaceAll('_','/'))

@@ -87,7 +87,7 @@ export function createSelfHostedServer({ token, adapter, allowedOrigins = [], ro
           let bytes = 0
           for await (const part of request) {
             bytes += part.length
-            if (bytes > 65536) {
+            if (bytes > 65_536) {
               response.writeHead(413).end()
               return
             }

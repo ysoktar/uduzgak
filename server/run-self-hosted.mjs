@@ -9,7 +9,7 @@ const password = process.env.COUCHDB_PASSWORD
 const host = process.env.UDUZGAK_SERVER_HOST || '127.0.0.1'
 const port = Number(process.env.UDUZGAK_SERVER_PORT || '8788')
 const allowedOrigins = (process.env.UDUZGAK_ALLOWED_ORIGINS || '').split(',').map(v => v.trim()).filter(Boolean)
-if (!token || !dbUrl || !username || !password || !Number.isSafeInteger(port) || port < 1 || port > 65535) {
+if (!token || !dbUrl || !username || !password || !Number.isSafeInteger(port) || port < 1 || port > 65_535) {
   throw new Error('Server token, CouchDB URL, database credentials and valid port are required')
 }
 const health = createCouchDbHealthAdapter({ url: dbUrl, username, password })

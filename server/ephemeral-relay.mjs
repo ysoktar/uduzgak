@@ -29,12 +29,12 @@ export function createRelayRateLimiter({
 }
 
 export function createEphemeralMailboxStore({
-  now = Date.now, ttlMs = 3600_000, maxMessageBytes = 64 * 1024,
+  now = Date.now, ttlMs = 3_600_000, maxMessageBytes = 64 * 1024,
   maxRoomBytes = 2 * 1024 * 1024, maxTotalBytes = 32 * 1024 * 1024,
   maxMessagesPerRoom = 128,
 } = {}) {
   if (![ttlMs, maxMessageBytes, maxRoomBytes, maxTotalBytes, maxMessagesPerRoom]
-    .every(n => Number.isSafeInteger(n) && n > 0) || ttlMs > 24 * 3600_000) {
+    .every(n => Number.isSafeInteger(n) && n > 0) || ttlMs > 24 * 3_600_000) {
     throw new Error('Invalid relay limits')
   }
   const rooms = new Map()

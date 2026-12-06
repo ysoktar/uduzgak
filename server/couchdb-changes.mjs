@@ -28,7 +28,7 @@ export function createCouchDbChangeAdapter({ url, database, username, password, 
     kind: 'couchdb',
     async put(room, id, sealed) {
       validate(room, id)
-      if (!(sealed instanceof Uint8Array) || sealed.length < 29 || sealed.length > 65536 || sealed[0] !== 1)
+      if (!(sealed instanceof Uint8Array) || sealed.length < 29 || sealed.length > 65_536 || sealed[0] !== 1)
         throw new Error('Invalid encrypted change')
       const ciphertext = Buffer.from(sealed).toString('base64url')
       const doc = { _id: key(room,id), room, messageId: id, ciphertext }
