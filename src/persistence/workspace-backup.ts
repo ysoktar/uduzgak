@@ -115,7 +115,7 @@ export function serializeWorkspaceBackup(backup: WorkspaceBackupV1): string {
 export function createWorkspaceBackupFilename(exportedAt: string): string {
   assertCanonicalInstant(exportedAt)
 
-  return `yonlek-backup-${exportedAt.replace(/[:.]/g, '-')}.json`
+  return `yonlek-backup-${exportedAt.replaceAll(/[:.]/g, '-')}.json`
 }
 
 export function parseWorkspaceBackup(contents: string): WorkspaceBackupV1 {

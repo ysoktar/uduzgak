@@ -37,7 +37,6 @@ export default defineConfig({
     'unicorn/consistent-function-scoping': 'off',
     'unicorn/numeric-separators-style': 'off',
     'unicorn/prefer-native-coercion-functions': 'off',
-    'unicorn/prefer-string-replace-all': 'off',
     'unicorn/prefer-structured-clone': 'off'
   },
 })
