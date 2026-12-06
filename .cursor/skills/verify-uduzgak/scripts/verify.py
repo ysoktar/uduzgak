@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[4]
 PROJECT = 'Verification project'
 TASK = 'Verification task'
-FEATURES = ('workspace', 'board', 'search', 'backup', 'staging', 'remote-preview')
+FEATURES = ('workspace', 'board', 'gantt', 'search', 'backup', 'staging', 'remote-preview')
 
 
 def free_port():
@@ -182,6 +182,31 @@ def run_feature(feature, browser, url, evidence):
             assert sorted(task['status'] for task in occurrences) == ['done', 'todo']
             page.reload(wait_until='domcontentloaded')
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_count(2)
+        elif feature == 'gantt':
+            page.get_by_label('Task view', exact=True).select_option('gantt')
+            page.get_by_label(f'Gantt start for {TASK}', exact=True).fill('2026-12-06')
+            page.get_by_label(f'Gantt due for {TASK}', exact=True).fill('2026-12-08')
+            page.get_by_role('button', name=f'Apply Gantt schedule for {TASK}', exact=True).press('Enter')
+            expect(page.get_by_label(f'Start date for {TASK}', exact=True)).to_have_value('2026-12-06')
+            expect(page.get_by_label(f'Due date for {TASK}', exact=True)).to_have_value('2026-12-08')
+            page.get_by_role('button', name='Show Gantt working-day analysis', exact=True).click()
+            workweek = page.get_by_role('button', name='Use Sunday-Thursday Gantt workweek', exact=True)
+            workweek.click()
+            expect(workweek).to_have_attribute('aria-pressed', 'true')
+            page.get_by_label('Gantt non-working date', exact=True).fill('2026-12-07')
+            page.get_by_role('button', name='Add Gantt non-working date', exact=True).click()
+            expect(page.get_by_role('list', name='Gantt non-working dates')).to_contain_text('2026-12-07')
+            snapshot(page, evidence, 'gantt-calendar')
+            page.get_by_label('Task view', exact=True).select_option('list')
+            expect(page.get_by_role('list', name=f'Task Gantt for {PROJECT}', exact=True)).to_have_count(0)
+            page.get_by_label('Task view', exact=True).select_option('gantt')
+            expect(workweek).to_have_attribute('aria-pressed', 'true')
+            page.reload(wait_until='domcontentloaded')
+            expect(page.get_by_label(f'Start date for {TASK}', exact=True)).to_have_value('2026-12-06')
+            expect(page.get_by_label(f'Due date for {TASK}', exact=True)).to_have_value('2026-12-08')
+            page.get_by_role('button', name='Show Gantt working-day analysis', exact=True).click()
+            expect(workweek).to_have_attribute('aria-pressed', 'true')
+            expect(page.get_by_role('list', name='Gantt non-working dates')).to_contain_text('2026-12-07')
         elif feature == 'search':
             create_task(page, 'Unrelated task')
             query = page.get_by_label('Search tasks', exact=True)

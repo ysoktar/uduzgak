@@ -40,3 +40,16 @@ scenarios. The independent Board view/sort/grouping integration test remains.
 The scenarios also cover persistence errors, recurrence and automation in
 both directions. The browser journey exercises actual pointer drag and
 recurrence persistence after reload.
+
+## Gantt interaction (architecture follow-up)
+
+The Gantt interaction owns schedule drafts, analysis toggles, calendar edits
+and critical-task selection. Persisted workweek and excluded dates are read
+directly from view preferences, rather than duplicated in local state.
+Project-level Gantt analysis and rendering are mounted only in the Gantt
+view, so List, Board, Table and Timeline no longer compute its projections.
+The root retains shared task selection and Workspace command wiring.
+
+The browser verification journey checks keyboard schedule application,
+calendar changes, switching views and persisted dates/preferences after
+reload. Existing dependency, resource and scheduling behavior is retained.

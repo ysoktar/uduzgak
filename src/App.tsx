@@ -3,24 +3,10 @@ import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import { errorMessage } from './workspace-ui-error'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { GanttResourceSummary } from './GanttResourceSummary'
 import { GanttViewControls } from './GanttViewControls'
-import { GanttResourceDates } from './GanttResourceDates'
-import { GanttCriticalSummary } from './GanttCriticalSummary'
-import { GanttWorkingSummary } from './GanttWorkingSummary'
 
-import {
-  createTaskGanttDependencyEdges,
-  createTaskGanttItems,
-  createTaskGanttBaselineComparison,
-  createTaskGanttCriticalPath,
-  createTaskGanttScheduleConflicts,
-  normalizeTaskGanttNonWorkingDates,
-  createTaskGanttWorkingCriticalPath,
-  createTaskGanttWorkingDateProjection,
-} from './domain/task-gantt'
-import { createTaskGanttResourceOverview } from './domain/task-gantt-resource-overview'
-import { createTaskGanttOverviewSelection } from './domain/task-gantt-overview-selection'
+import { useGanttInteraction } from './GanttInteraction'
+import { GanttProjectOverview } from './GanttProjectOverview'
 import type { TaskGroup } from './domain/task-group'
 import { createTaskViewProjections } from './domain/task-view-projections'
 import { selectVisibleTasks } from './domain/visible-task-selection'
@@ -363,22 +349,6 @@ export function App({
   const [bulkCustomFieldChecked, setBulkCustomFieldChecked] = useState(false)
   const [bulkProjectId, setBulkProjectId] = useState('')
   const [bulkListId, setBulkListId] = useState('')
-  const [ganttScheduleDrafts, setGanttScheduleDrafts] = useState<
-    Record<string, { startDate: string; dueDate: string }>
-  >({})
-  const [ganttOverviewCriticalOnly, setGanttOverviewCriticalOnly] = useState(false)
-  const [ganttShowLogicalOffsets, setGanttShowLogicalOffsets] = useState(false)
-  const [ganttShowWorkingDays, setGanttShowWorkingDays] = useState(false)
-  const [ganttShowProjectedWorkingDates, setGanttShowProjectedWorkingDates] = useState(false)
-  const [ganttSundayThursdayWeek, setGanttSundayThursdayWeek] = useState(
-    initialViewPreferences.ganttWorkingWeek === 'sun-thu',
-  )
-  const ganttWorkingWeekdays = ganttSundayThursdayWeek ? [0, 1, 2, 3, 4] : [1, 2, 3, 4, 5]
-  const [ganttOverviewWorkingCriticalOnly, setGanttOverviewWorkingCriticalOnly] = useState(false)
-  const [ganttNonWorkingDateDraft, setGanttNonWorkingDateDraft] = useState('')
-  const [ganttNonWorkingDates, setGanttNonWorkingDates] = useState<string[]>(
-    () => [...(initialViewPreferences.ganttNonWorkingDates ?? [])],
-  )
   const [customFieldFilterFieldId, setCustomFieldFilterFieldId] = useState(
     initialViewPreferences.customFieldFilter?.fieldId ?? '',
   )
@@ -692,55 +662,21 @@ export function App({
     }
   }
 
-  function runGanttScheduleAction(
-    taskId: string,
-    startDate: string,
-    dueDate: string,
-  ) {
-    if (!onChangeTaskGanttSchedule) {
-      return
-    }
-
-    try {
-      onChangeTaskGanttSchedule(taskId, startDate, dueDate)
-      setError(null)
-    } catch (error_) {
-      setError(errorMessage(error_))
-    }
-  }
-
-  function selectVisibleCriticalGanttTasks() {
-    const criticalTaskIds = visibleProjects.flatMap((project) =>
-      createTaskGanttCriticalPath(
-        activeTasks.filter(
-          (task) => task.projectId === project.id && visibleTaskIdSet.has(task.id),
-        ),
-        relationships,
-      ).criticalTaskIds,
-    )
-    if (criticalTaskIds.length === 0) {return}
-    setBulkSelectionMode(true)
-    setSelectedTaskIds(criticalTaskIds)
-    setBulkDeletePending(false)
-  }
-
-
-  function selectVisibleWorkingCriticalGanttTasks() {
-    const criticalTaskIds = visibleProjects.flatMap((project) =>
-      createTaskGanttWorkingCriticalPath(
-        activeTasks.filter(
-          (task) => task.projectId === project.id && visibleTaskIdSet.has(task.id),
-        ),
-        relationships,
-        ganttNonWorkingDates,
-        ganttWorkingWeekdays,
-      ).criticalTaskIds,
-    )
-    if (criticalTaskIds.length === 0) {return}
-    setBulkSelectionMode(true)
-    setSelectedTaskIds(criticalTaskIds)
-    setBulkDeletePending(false)
-  }
+  const gantt = useGanttInteraction({
+    preferences: viewPreferences,
+    updatePreferences,
+    onError: setError,
+    onChangeSchedule: onChangeTaskGanttSchedule,
+    visibleProjects,
+    visibleTasks: activeTasks.filter(task => visibleTaskIdSet.has(task.id)),
+    relationships,
+    onSelect(taskIds) {
+      if (taskIds.length === 0) {return}
+      setBulkSelectionMode(true)
+      setSelectedTaskIds(taskIds)
+      setBulkDeletePending(false)
+    },
+  })
 
   function changeArchivedTaskSelection(taskId: string, selected: boolean) {
     setSelectedArchivedTaskIds((current) => {
@@ -1877,54 +1813,7 @@ export function App({
       ) : null}
 
       {taskViewMode === 'gantt' && activeProjects.length > 0 ? (
-        <GanttViewControls
-          criticalOnly={ganttOverviewCriticalOnly}
-          showLogicalOffsets={ganttShowLogicalOffsets}
-          showWorkingDays={ganttShowWorkingDays}
-          showProjectedDates={ganttShowProjectedWorkingDates}
-          sundayThursday={ganttSundayThursdayWeek}
-          workingCriticalOnly={ganttOverviewWorkingCriticalOnly}
-          nonWorkingDateDraft={ganttNonWorkingDateDraft}
-          nonWorkingDates={ganttNonWorkingDates}
-          onToggleCritical={() => {
-            setGanttOverviewCriticalOnly(current => !current)
-            setGanttOverviewWorkingCriticalOnly(false)
-          }}
-          onToggleLogicalOffsets={() => setGanttShowLogicalOffsets(current => !current)}
-          onToggleWorkingDays={() => {
-            setGanttShowWorkingDays(current => !current)
-            setGanttOverviewWorkingCriticalOnly(false)
-          }}
-          onToggleProjectedDates={() => setGanttShowProjectedWorkingDates(current => !current)}
-          onToggleWorkweek={() => {
-            const next = !ganttSundayThursdayWeek
-            setGanttSundayThursdayWeek(next)
-            updatePreferences({ ganttWorkingWeek: next ? 'sun-thu' : 'mon-fri' })
-          }}
-          onDraftChange={setGanttNonWorkingDateDraft}
-          onAddNonWorkingDate={() => {
-            try {
-              const next = normalizeTaskGanttNonWorkingDates([...ganttNonWorkingDates, ganttNonWorkingDateDraft])
-              setGanttNonWorkingDates(next)
-              updatePreferences({ ganttNonWorkingDates: next })
-              setGanttNonWorkingDateDraft('')
-              setError(null)
-            } catch (error_) {
-              setError(errorMessage(error_))
-            }
-          }}
-          onRemoveNonWorkingDate={date => {
-            const next = ganttNonWorkingDates.filter(candidate => candidate !== date)
-            setGanttNonWorkingDates(next)
-            updatePreferences({ ganttNonWorkingDates: next })
-          }}
-          onToggleWorkingCritical={() => {
-            setGanttOverviewWorkingCriticalOnly(current => !current)
-            setGanttOverviewCriticalOnly(false)
-          }}
-          onSelectVisibleWorkingCritical={selectVisibleWorkingCriticalGanttTasks}
-          onSelectVisibleCritical={selectVisibleCriticalGanttTasks}
-        />
+        <GanttViewControls {...gantt.controls} />
       ) : null}
 
       {activeProjects.length === 0 ? (
@@ -1957,54 +1846,6 @@ export function App({
             table: tableRows,
             timeline: timelineItems,
           } = createTaskViewProjections(tasks, projectLists, taskGroup)
-          const ganttItems = createTaskGanttItems(tasks)
-          const ganttDependencyEdges = createTaskGanttDependencyEdges(
-            tasks,
-            relationships,
-          )
-          const ganttCriticalPath = taskViewMode === 'gantt'
-            ? createTaskGanttCriticalPath(tasks, relationships)
-            : null
-          const ganttCriticalRows = new Map(
-            (ganttCriticalPath?.rows ?? []).map((row) => [row.taskId, row] as const),
-          )
-          const ganttWorkingPath = taskViewMode === 'gantt' && ganttShowWorkingDays
-            ? createTaskGanttWorkingCriticalPath(tasks, relationships, ganttNonWorkingDates, ganttWorkingWeekdays)
-            : null
-          const ganttResourceOverview = taskViewMode === 'gantt'
-            ? createTaskGanttResourceOverview(tasks, relationships, ganttNonWorkingDates, ganttWorkingWeekdays)
-            : null
-          const ganttResourcePlan = ganttResourceOverview?.plan ?? null
-          const ganttResourceRows = new Map((ganttResourcePlan?.rows ?? []).map(row => [row.taskId, row] as const))
-          const ganttWorkingRows = new Map(
-            (ganttWorkingPath?.rows ?? []).map((row) => [row.taskId, row] as const),
-          )
-          const ganttAnchorDate = tasks
-            .filter((task) => task.startDate !== undefined && task.dueDate !== undefined)
-            .map((task) => task.startDate!)
-            .sort()[0]
-          const ganttResourceForecast = ganttResourceOverview?.forecast ?? null
-          const ganttResourceDatesByTask = new Map((ganttResourceForecast?.rows ?? []).map(row => [row.taskId, row] as const))
-          const ganttProjectedWorkingDates = ganttShowWorkingDays && ganttShowProjectedWorkingDates && ganttAnchorDate
-            ? createTaskGanttWorkingDateProjection(
-                tasks, relationships, ganttAnchorDate, ganttNonWorkingDates, ganttWorkingWeekdays,
-              )
-            : null
-          const ganttProjectedWorkingRows = new Map(
-            (ganttProjectedWorkingDates?.rows ?? []).map((row) => [row.taskId, row] as const),
-          )
-          const { items: ganttOverviewItems, edges: ganttOverviewEdges } = createTaskGanttOverviewSelection(
-            ganttItems,
-            ganttDependencyEdges,
-            new Set([...ganttCriticalRows.values()].filter(row => row.isCritical).map(row => row.taskId)),
-            new Set([...ganttWorkingRows.values()].filter(row => row.isCritical).map(row => row.taskId)),
-            ganttOverviewCriticalOnly,
-            ganttOverviewWorkingCriticalOnly,
-          )
-          const ganttScheduleConflicts = taskViewMode === 'gantt'
-            ? createTaskGanttScheduleConflicts(tasks, relationships)
-            : []
-          const ganttTaskNames = new Map(tasks.map((task) => [task.id, task.title] as const))
           const taskEntries =
             taskViewMode === 'board'
               ? boardColumns.flatMap((column) => [
@@ -2036,12 +1877,7 @@ export function App({
                       type: 'task' as const,
                       task: item.task,
                     }))
-                  : taskViewMode === 'gantt'
-                    ? ganttItems.map((item) => ({
-                        type: 'task' as const,
-                        task: item.task,
-                      }))
-                  : taskViewMode === 'table'
+                  : taskViewMode === 'gantt' || taskViewMode === 'table'
                     ? tasks.map((task) => ({ type: 'task' as const, task }))
                     : taskGroup === 'none'
                 ? tasks.map((task) => ({ type: 'task' as const, task }))
@@ -2497,218 +2333,11 @@ export function App({
                 <p>{projectTasks.length === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
               ) : (
                 <>
-                  {taskViewMode === 'gantt' && ganttCriticalPath ? (
-                    <GanttCriticalSummary
-                      projectName={project.name}
-                      durationDays={ganttCriticalPath.durationDays}
-                      scheduledCount={ganttCriticalPath.rows.length}
-                    />
-                  ) : null}
-                  {taskViewMode === 'gantt' && ganttResourcePlan ? (
-                    <GanttResourceSummary
-                      projectName={project.name}
-                      plan={ganttResourcePlan}
-                      forecast={ganttResourceForecast}
-                    />
-                  ) : null}
-                  {taskViewMode === 'gantt' && ganttWorkingPath ? (
-                    <GanttWorkingSummary
-                      projectName={project.name}
-                      durationDays={ganttWorkingPath.durationDays}
-                      scheduledCount={ganttWorkingPath.rows.length}
-                      sundayThursday={ganttSundayThursdayWeek}
-                      excludedDateCount={ganttNonWorkingDates.length}
-                    />
-                  ) : null}
                   {taskViewMode === 'gantt' ? (
-                    <ol
-                      className="task-gantt-summary"
-                      aria-label={`Task Gantt for ${project.name}`}
-                    >
-                      {ganttOverviewItems.map((item) => {
-                        const criticalRow = ganttCriticalRows.get(item.task.id)
-                        const draft = ganttScheduleDrafts[item.task.id] ?? {
-                          startDate: item.startDate ?? '',
-                          dueDate: item.dueDate ?? '',
-                        }
-
-                        return (
-                          <li
-                            key={item.task.id}
-                            className={criticalRow?.isCritical ? 'task-gantt-critical' : undefined}
-                            draggable={onChangeTaskGanttSchedule !== undefined}
-                            onDragStart={(event) =>
-                              event.dataTransfer.setData('text/plain', item.task.id)
-                            }
-                            aria-label={
-                              item.isScheduled
-                                ? `${item.startDate} to ${item.dueDate} Gantt item ${item.task.title}`
-                                : `Unscheduled Gantt item ${item.task.title}`
-                            }
-                          >
-                            <span>{item.task.title}</span>
-                            <GanttResourceDates taskTitle={item.task.title} dates={ganttResourceDatesByTask.get(item.task.id)} />
-                            {(ganttResourceRows.get(item.task.id)?.resourceWaitDays ?? 0) > 0 ? (
-                              <span aria-label={`Gantt resource wait for ${item.task.title}`}>
-                                {ganttResourceRows.get(item.task.id)!.resourceWaitDays} working days waiting for an assigned person
-                              </span>
-                            ) : null}
-                            {ganttResourceRows.has(item.task.id) ? (
-                              <span aria-label={`Gantt resource slot for ${item.task.title}`}>
-                                {ganttResourceRows.get(item.task.id)!.earliestStart}–{ganttResourceRows.get(item.task.id)!.earliestFinish} logical working-day slots
-                              </span>
-                            ) : null}
-                            {criticalRow ? (
-                              <span aria-label={`Critical path status for ${item.task.title}`}>
-                                {criticalRow.isCritical
-                                  ? 'Critical (0 days slack)'
-                                  : `Not critical (${criticalRow.slackDays} days slack)`}
-                              </span>
-                            ) : null}
-                            {ganttWorkingPath && ganttWorkingRows.has(item.task.id) ? (
-                              <span aria-label={`Gantt working-day status for ${item.task.title}`}>
-                                {ganttWorkingRows.get(item.task.id)!.isCritical
-                                  ? 'Critical (0 working days slack)'
-                                  : `Not critical (${ganttWorkingRows.get(item.task.id)!.slackDays} working days slack)`}
-                              </span>
-                            ) : null}
-                            {ganttShowWorkingDays && ganttShowProjectedWorkingDates && ganttProjectedWorkingRows.has(item.task.id) ? (
-                              <span aria-label={`Gantt projected working dates for ${item.task.title}`}>
-                                {`Earliest ${ganttProjectedWorkingRows.get(item.task.id)!.earliestStartDate} to ${ganttProjectedWorkingRows.get(item.task.id)!.earliestFinishDate}; latest ${ganttProjectedWorkingRows.get(item.task.id)!.latestStartDate} to ${ganttProjectedWorkingRows.get(item.task.id)!.latestFinishDate} (derived, not saved)`}
-                              </span>
-                            ) : null}
-                            {ganttShowLogicalOffsets && criticalRow ? (
-                              <span aria-label={`Gantt logical offsets for ${item.task.title}`}>
-                                {`Earliest ${criticalRow.earliestStart} to ${criticalRow.earliestFinish} days; latest ${criticalRow.latestStart} to ${criticalRow.latestFinish} days`}
-                              </span>
-                            ) : null}
-                            {item.task.isMilestone ? <span>Milestone</span> : null}
-                            {item.task.ganttBaseline ? (
-                              <span>Baseline {createTaskGanttBaselineComparison(item.task)}</span>
-                            ) : null}
-                            {onChangeTaskMilestone ? (
-                              <button
-                                type="button"
-                                onClick={() => onChangeTaskMilestone(item.task.id, !item.task.isMilestone)}
-                              >
-                                {item.task.isMilestone ? `Unmark milestone ${item.task.title}` : `Mark milestone ${item.task.title}`}
-                              </button>
-                            ) : null}
-                            {onCaptureTaskGanttBaseline ? (
-                              <button
-                                type="button"
-                                disabled={!item.isScheduled}
-                                onClick={() => onCaptureTaskGanttBaseline(item.task.id)}
-                              >
-                                Capture Gantt baseline for {item.task.title}
-                              </button>
-                            ) : null}
-                            {item.isScheduled ? (
-                              <span>{item.startDate} to {item.dueDate}</span>
-                            ) : (
-                              <span>Unscheduled</span>
-                            )}
-                            {onChangeTaskGanttSchedule ? (
-                              <span>
-                                <label>
-                                  Gantt start for {item.task.title}
-                                  <input
-                                    type="date"
-                                    value={draft.startDate}
-                                    onChange={(event) =>
-                                      setGanttScheduleDrafts((current) => ({
-                                        ...current,
-                                        [item.task.id]: {
-                                          ...draft,
-                                          startDate: event.target.value,
-                                        },
-                                      }))
-                                    }
-                                  />
-                                </label>
-                                <label>
-                                  Gantt due for {item.task.title}
-                                  <input
-                                    type="date"
-                                    value={draft.dueDate}
-                                    onChange={(event) =>
-                                      setGanttScheduleDrafts((current) => ({
-                                        ...current,
-                                        [item.task.id]: {
-                                          ...draft,
-                                          dueDate: event.target.value,
-                                        },
-                                      }))
-                                    }
-                                  />
-                                </label>
-                                <span
-                                  aria-label={`Drop Gantt schedule for ${item.task.title}`}
-                                  onDragOver={(event) => event.preventDefault()}
-                                  onDrop={(event) => {
-                                    event.preventDefault()
-                                    if (
-                                      event.dataTransfer.getData('text/plain') !==
-                                      item.task.id
-                                    ) {
-                                      return
-                                    }
-                                    runGanttScheduleAction(
-                                      item.task.id,
-                                      draft.startDate,
-                                      draft.dueDate,
-                                    )
-                                  }}
-                                >
-                                  Drop schedule here
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    runGanttScheduleAction(
-                                      item.task.id,
-                                      draft.startDate,
-                                      draft.dueDate,
-                                    )
-                                  }
-                                >
-                                  Apply Gantt schedule for {item.task.title}
-                                </button>
-                              </span>
-                            ) : null}
-                          </li>
-                        )
-                      })}
-                    </ol>
-                  ) : null}
-                  {taskViewMode === 'gantt' &&
-                  ganttOverviewEdges.length > 0 ? (
-                    <ol
-                      className="task-gantt-dependency-lines"
-                      aria-label={`Gantt dependencies for ${project.name}`}
-                    >
-                      {ganttOverviewEdges.map((edge) => (
-                        <li
-                          key={edge.relationshipId}
-                          className="task-gantt-dependency-line"
-                          aria-label={`Gantt dependency ${edge.directionLabel}`}
-                        >
-                          {edge.directionLabel}
-                        </li>
-                      ))}
-                    </ol>
-                  ) : null}
-                  {taskViewMode === 'gantt' && ganttScheduleConflicts.length > 0 ? (
-                    <div className="task-gantt-schedule-warning">
-                      <p>{`${ganttScheduleConflicts.length} Gantt dependency schedule conflict${ganttScheduleConflicts.length === 1 ? '' : 's'}`}</p>
-                      <ul aria-label={`Gantt schedule conflicts for ${project.name}`}>
-                        {ganttScheduleConflicts.map((conflict) => (
-                          <li key={`${conflict.sourceTaskId}-${conflict.targetTaskId}`}>
-                            {`${ganttTaskNames.get(conflict.sourceTaskId)} ends ${conflict.sourceFinishDate}; ${ganttTaskNames.get(conflict.targetTaskId)} starts ${conflict.targetStartDate}`}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                    <GanttProjectOverview projectName={project.name} tasks={tasks} relationships={relationships} gantt={gantt}
+                      onChangeTaskMilestone={onChangeTaskMilestone}
+                      onCaptureTaskGanttBaseline={onCaptureTaskGanttBaseline}
+                    />
                   ) : null}
                   {taskViewMode === 'timeline' ? (
                     <ol
