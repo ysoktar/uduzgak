@@ -1,23 +1,15 @@
 # Contributing
 
-## Current repository contract
+## Repository workflow
 
-The current user-confirmed behavior baseline is:
+- Open an issue for a nontrivial defect, improvement or design decision; record the outcome and acceptance criteria.
+- Use one focused branch and one PR per coherent change. Use draft PRs while work is ongoing; close superseded PRs once their code is safely included elsewhere.
+- Link the issue using `Closes #N` when the PR resolves it. Do not create a new PR for each test or checkpoint.
+- Use the single [verification policy](docs/LOCAL_VERIFICATION.md). Record the checks actually run and any remaining risks before review.
+- Target `ysoktar/uduzgak` only. The `ROGOYATO/uduzgak` original is not modified by this workflow.
 
-- branch: `main`
-- confirmed starting commit for TDD 261-265: `f24f767` (`TDD 256-260: add Task time tracking`)
-- local repository: `C:\Users\yavuz\git\yonlek`
-- remote: `https://github.com/ROGOYATO/yonlek.git`
-- verified suite at that checkpoint: 482 tests across 140 files
-- lint: 0 warnings and 0 errors
-- production build: passed
-- post-commit tree: clean
-- push: `origin/main` updated successfully
-
-The npm package and product-facing identity use `uduzgak`. The GitHub repository
-and local working folder retain the legacy `yonlek` slug for now. Browser storage
-keys intentionally keep the established `workspace-app.*` prefix; renaming those
-keys requires a tested migration.
+Browser storage keys intentionally keep the established `workspace-app.*` prefix;
+renaming those keys requires a tested migration.
 
 ## Checkpoint documentation
 
@@ -1485,25 +1477,12 @@ Critical-path functions in `src/domain/task-gantt.ts` must be pure projections o
 
 ## Test selection and delivery gates
 
-For domain behavior changes, add tests that exercise invariants, edge cases, and
-observable behavior before implementing the change. Do not create one test file
-per trivial statement, label, or mechanical rename; extend the closest existing
-test when a contract changes. Existing test assertions must not be deleted,
-weakened, or rewritten merely to turn a failure green.
+Cover distinct behavior, invariants, edge cases, and regressions. Extend the closest
+existing test instead of creating files for trivial statements or static labels.
+Consolidate or remove demonstrably redundant assertions, preserving meaningful
+coverage of persistence, security, and user workflows. Never weaken a test solely
+to turn a failing behavior green.
 
-After EACH TDD GREEN, run the current accumulated new tests, a small relevant
-existing regression smoke, zero-warning lint, and a TypeScript/production
-build before starting the next TDD. Do not defer these gates until the
-end of a five-cycle batch. A simple text or metadata change may reuse
-existing tests instead of introducing a new test file.
-
-Before live mutation, run the full suite once and require every test to
-pass. Verify focused tests, lint, build, and final smoke again on the
-live checkout before commit. A runner-level timeout allowance for
-slow Windows UI tests may change execution time limits but not
-test assertions, skips, or expected results. Any failure must stop
-commit/push; a retry is diagnostic, not an acceptance condition.
-
-## Current test-selection policy (after TDD 410)
-
-Use meaningful test-first coverage for domain rules, persistence, regressions, and risky UI flows, not one new test file per trivial edit. At the end of **each** TDD cycle, run accumulated focused tests, a small smoke set selected for the touched subsystem, lint with zero warnings, and TypeScript/build when practical; stop immediately on failure. Final release checks should cover changed functionality with focused suites, lint, TypeScript, build, and Git integrity checks. **Do not automatically run the entire Vitest suite at each TDD or at batch completion.** Request approval before changing tests to work around failures. Remove proven duplicate coverage only as a deliberate test-suite maintenance change, preserving critical assertions and recording the replacement coverage.
+During development, use the relevant focused suites. Run lint and build for
+application changes. Run the full suite before review of cross-cutting changes;
+see [verification policy](docs/LOCAL_VERIFICATION.md) for CI selection.

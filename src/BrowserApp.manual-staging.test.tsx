@@ -38,8 +38,9 @@ it('TDD 908: explicit user selection is passed to the staging boundary', async (
   const onStage = vi.fn(async () => ['id'])
   fixture(onStage)
   configure()
+  fireEvent.change(screen.getByLabelText('Status for Private'), { target: { value: 'doing' } })
   fireEvent.click(screen.getByRole('button', { name: 'Stage encrypted changes' }))
-  await waitFor(() => expect(onStage).toHaveBeenCalledWith({ room, secret }, task, ['title']))
+  await waitFor(() => expect(onStage).toHaveBeenCalledWith({ room, secret }, expect.objectContaining({ id: task.id, status: 'doing' }), ['title']))
 })
 
 it('TDD 909: local staging does not change persisted Workspace data', async () => {

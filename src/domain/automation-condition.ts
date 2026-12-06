@@ -44,7 +44,7 @@ export function matchesAutomationConditions(
 ): boolean {
   validateAutomation(automation)
   const task = workspace.tasks.find((candidate) => candidate.id === taskId)
-  if (!task) return false
+  if (!task) {return false}
 
   return automation.conditions.every((condition) =>
     matchesConditionAgainstTask(condition, task),

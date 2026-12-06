@@ -1,0 +1,175 @@
+import type { createAutomation, AutomationAction, AutomationCondition, AutomationTrigger } from '../domain/automation'
+import type { createChecklistItem } from '../domain/checklist'
+import type { createGoal, GoalTargetType } from '../domain/goal'
+import type { createKnowledgeDocument, KnowledgeDocumentKind } from '../domain/knowledge-document'
+import type { createCustomField, CustomFieldFormula, CustomFieldOption, CustomFieldType, CustomFieldValue } from '../domain/custom-field'
+import type { createArea } from '../domain/area'
+import type { createProject, createProjectTemplate } from '../domain/project'
+import type { createPerson } from '../domain/person'
+import type { createTaskList } from '../domain/task-list'
+import type { createTaskRelationship, TaskRelationshipType } from '../domain/task-relationship'
+import type { createTag } from '../domain/tag'
+import type { createSubtask, createTask, duplicateTask as duplicateTaskDomain, createTaskTemplate, TaskPriority, TaskRecurrenceRule, TaskStatus } from '../domain/task'
+import type { MoveDirection } from '../domain/manual-order'
+
+export interface WorkspaceRuntime {
+  nextId(): string
+  now(): string
+  maxAutomationActionApplications?: number
+}
+
+export interface WorkspaceCommands {
+  addKnowledgeDocument(
+    title: string,
+    input: {
+      kind: KnowledgeDocumentKind
+      content: string
+      projectId?: string
+      sourceOfTruth?: boolean
+    },
+  ): ReturnType<typeof createKnowledgeDocument>
+  renameKnowledgeDocument(documentId: string, title: string): void
+  changeKnowledgeDocumentContent(documentId: string, content: string): void
+  changeKnowledgeDocumentKind(documentId: string, kind: KnowledgeDocumentKind): void
+  changeKnowledgeDocumentSourceOfTruth(
+    documentId: string,
+    sourceOfTruth: boolean,
+  ): void
+  changeKnowledgeDocumentProject(
+    documentId: string,
+    projectId: string | null,
+  ): void
+  deleteKnowledgeDocument(documentId: string): void
+  addGoal(
+    name: string,
+    input: {
+      description?: string
+      targetType: GoalTargetType
+      targetValue: number
+      currentValue: number
+    },
+  ): ReturnType<typeof createGoal>
+  renameGoal(goalId: string, name: string): void
+  changeGoalDescription(goalId: string, description: string | null): void
+  changeGoalTargetType(goalId: string, targetType: GoalTargetType): void
+  changeGoalValues(goalId: string, targetValue: number, currentValue: number): void
+  linkGoalTask(goalId: string, taskId: string): void
+  unlinkGoalTask(goalId: string, taskId: string): void
+  deleteGoal(goalId: string): void
+  addAutomation(
+    name: string,
+    input: {
+      enabled: boolean
+      trigger: AutomationTrigger
+      conditions?: AutomationCondition[]
+      actions?: AutomationAction[]
+    },
+  ): ReturnType<typeof createAutomation>
+  renameAutomation(automationId: string, name: string): void
+  setAutomationEnabled(automationId: string, enabled: boolean): void
+  changeAutomationTrigger(automationId: string, trigger: AutomationTrigger): void
+  changeAutomationConditions(
+    automationId: string,
+    conditions: AutomationCondition[],
+  ): void
+  changeAutomationActions(
+    automationId: string,
+    actions: AutomationAction[],
+  ): void
+  deleteAutomation(automationId: string): void
+  addTaskRelationship(type: TaskRelationshipType, sourceTaskId: string, targetTaskId: string): ReturnType<typeof createTaskRelationship>
+  deleteTaskRelationship(relationshipId: string): void
+  addCustomField(name: string, type: CustomFieldType): ReturnType<typeof createCustomField>
+  renameCustomField(fieldId: string, name: string): void
+  changeCustomFieldType(fieldId: string, nextType: CustomFieldType): void
+  deleteCustomField(fieldId: string): void
+  configureCustomFieldFormula(fieldId: string, formula: CustomFieldFormula | null): void
+  addCustomFieldOption(fieldId: string, name: string): CustomFieldOption
+  renameCustomFieldOption(fieldId: string, optionId: string, name: string): void
+  deleteCustomFieldOption(fieldId: string, optionId: string): void
+  changeTaskCustomFieldValue(taskId: string, fieldId: string, value: CustomFieldValue | null): void
+  changeTasksCustomFieldValue(taskIds: string[], fieldId: string, value: CustomFieldValue | null): void
+  addPerson(name: string): ReturnType<typeof createPerson>
+  renamePerson(personId: string, name: string): void
+  deletePerson(personId: string): void
+  assignTaskAssignee(taskId: string, personId: string): void
+  removeTaskAssignee(taskId: string, personId: string): void
+  changeTasksAssignee(taskIds: string[], personId: string, assigned: boolean): void
+  addTag(name: string): ReturnType<typeof createTag>
+  renameTag(tagId: string, name: string): void
+  deleteTag(tagId: string): void
+  assignTaskTag(taskId: string, tagId: string): void
+  removeTaskTag(taskId: string, tagId: string): void
+  changeTasksTag(taskIds: string[], tagId: string, assigned: boolean): void
+  addArea(name: string): ReturnType<typeof createArea>
+  renameArea(areaId: string, name: string): void
+  deleteArea(areaId: string): void
+  moveArea(areaId: string, direction: MoveDirection): void
+  changeProjectArea(projectId: string, areaId: string | null): void
+  addTaskList(projectId: string, name: string): ReturnType<typeof createTaskList>
+  renameTaskList(listId: string, name: string): void
+  deleteTaskList(listId: string): void
+  moveTaskList(listId: string, direction: MoveDirection): void
+  moveTaskListBefore(listId: string, targetListId: string): void
+  moveTaskListAfter(listId: string, targetListId: string): void
+  changeTaskList(taskId: string, listId: string | null): void
+  changeTasksList(taskIds: string[], listId: string | null): void
+  addChecklistItem(taskId: string, text: string): ReturnType<typeof createChecklistItem>
+  renameChecklistItem(taskId: string, itemId: string, text: string): void
+  changeChecklistItemCompleted(taskId: string, itemId: string, completed: boolean): void
+  deleteChecklistItem(taskId: string, itemId: string): void
+  moveChecklistItem(taskId: string, itemId: string, direction: MoveDirection): void
+  moveProject(projectId: string, direction: MoveDirection): void
+  moveProjectBefore(projectId: string, targetProjectId: string): void
+  moveProjectAfter(projectId: string, targetProjectId: string): void
+  addProject(name: string): ReturnType<typeof createProject>
+  saveProjectTemplate(projectId: string, name: string): ReturnType<typeof createProjectTemplate>
+  createProjectFromTemplate(templateId: string): ReturnType<typeof createProject>
+  deleteProjectTemplate(templateId: string): void
+  saveTaskTemplate(taskId: string, name: string): ReturnType<typeof createTaskTemplate>
+  createTaskFromTemplate(templateId: string, projectId: string, listId?: string): ReturnType<typeof createTask>
+  deleteTaskTemplate(templateId: string): void
+  addTask(projectId: string, title: string, listId?: string): ReturnType<typeof createTask>
+  addSubtask(parentTaskId: string, title: string): ReturnType<typeof createSubtask>
+  duplicateTask(taskId: string): ReturnType<typeof duplicateTaskDomain>
+  archiveTask(taskId: string): void
+  archiveTasks(taskIds: string[]): void
+  restoreTask(taskId: string): void
+  restoreTasks(taskIds: string[]): void
+  archiveProject(projectId: string): void
+  restoreProject(projectId: string): void
+  renameProject(projectId: string, name: string): void
+  changeProjectDescription(projectId: string, description: string | null): void
+  renameTask(taskId: string, title: string): void
+  changeTaskStatus(taskId: string, status: TaskStatus): void
+  changeTaskRecurrence(taskId: string, recurrence: TaskRecurrenceRule | null): void
+  changeTaskTimeEstimate(taskId: string, estimateMinutes: number | null): void
+  addTaskTrackedMinutes(taskId: string, minutes: number): void
+  startTaskTimer(taskId: string): void
+  stopTaskTimer(taskId: string): void
+  deleteTaskTimeEntry(taskId: string, entryId: string): void
+  addTaskAttachment(
+    taskId: string,
+    input: { name: string; sizeBytes: number; mediaType?: string },
+  ): void
+  deleteTaskAttachment(taskId: string, attachmentId: string): void
+  changeTasksStatus(taskIds: string[], status: TaskStatus): void
+  changeTaskPriority(taskId: string, priority: TaskPriority): void
+  changeTasksPriority(taskIds: string[], priority: TaskPriority): void
+  changeTaskStartDate(taskId: string, startDate: string | null): void
+  changeTasksStartDate(taskIds: string[], startDate: string | null): void
+  changeTaskDueDate(taskId: string, dueDate: string | null): void
+  changeTasksDueDate(taskIds: string[], dueDate: string | null): void
+  captureTaskGanttBaseline(taskId: string): void
+  changeTaskMilestone(taskId: string, isMilestone: boolean): void
+  changeTaskGanttSchedule(taskId: string, startDate: string, dueDate: string): void
+  changeTaskDescription(taskId: string, description: string | null): void
+  changeTaskProject(taskId: string, projectId: string): void
+  changeTasksProject(taskIds: string[], projectId: string): void
+  moveTask(taskId: string, direction: MoveDirection): void
+  moveTaskBefore(taskId: string, targetTaskId: string): void
+  moveTaskAfter(taskId: string, targetTaskId: string): void
+  deleteTask(taskId: string): void
+  deleteTasks(taskIds: string[]): void
+  deleteProject(projectId: string): void
+}

@@ -22,7 +22,7 @@ function fixture(withTask = true) {
     now: () => '2026-10-26T08:00:00.000Z',
   })
   const project = commands.addProject('Discovery')
-  if (withTask) commands.addTask(project.id, 'Alpha notes')
+  if (withTask) {commands.addTask(project.id, 'Alpha notes')}
   render(<WorkspaceRoot store={store} commands={commands} />)
   return { user, store }
 }

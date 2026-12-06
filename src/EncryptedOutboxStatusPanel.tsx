@@ -19,23 +19,23 @@ export function EncryptedOutboxStatusPanel({ room, onInspect }: EncryptedOutboxS
   return (
     <section aria-label="Local encrypted queue status">
       <button type="button" disabled={!valid || busy} onClick={() => {
-        if (!valid || busy) return
+        if (!valid || busy) {return}
         const request = ++generation.current
         setResult(null)
         setError(null)
         setInFlight({ room })
         void onInspect(room)
           .then(status => {
-            if (request !== generation.current) return
+            if (request !== generation.current) {return}
             if (!Number.isSafeInteger(status.pending) || status.pending < 0)
-              throw new Error('Invalid queue status')
+              {throw new Error('Invalid queue status')}
             setResult({ room, pending: status.pending })
           })
           .catch(() => {
-            if (request === generation.current) setError({ room })
+            if (request === generation.current) {setError({ room })}
           })
           .finally(() => {
-            if (request === generation.current) setInFlight(null)
+            if (request === generation.current) {setInFlight(null)}
           })
       }}>Check local encrypted queue</button>
       {error?.room === room ? <p role="alert">Could not inspect local encrypted queue.</p> : null}

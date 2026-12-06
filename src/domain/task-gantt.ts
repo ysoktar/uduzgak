@@ -21,8 +21,8 @@ export type TaskGanttBaselineStatus = 'none' | 'unchanged' | 'changed' | 'unsche
 
 export function createTaskGanttBaselineComparison(task: Task): TaskGanttBaselineStatus {
   const baseline = task.ganttBaseline
-  if (!baseline) return 'none'
-  if (task.startDate === undefined || task.dueDate === undefined) return 'unscheduled'
+  if (!baseline) {return 'none'}
+  if (task.startDate === undefined || task.dueDate === undefined) {return 'unscheduled'}
   return task.startDate === baseline.startDate && task.dueDate === baseline.dueDate
     ? 'unchanged'
     : 'changed'
@@ -94,8 +94,8 @@ export function createTaskGanttScheduleChange(
 
 /** Inclusive UTC calendar duration; milestones are zero-duration events. */
 export function getTaskGanttDurationDays(task: Task): number | null {
-  if (task.startDate === undefined || task.dueDate === undefined) return null
-  if (task.isMilestone === true) return 0
+  if (task.startDate === undefined || task.dueDate === undefined) {return null}
+  if (task.isMilestone === true) {return 0}
   const start = Date.parse(`${task.startDate}T00:00:00.000Z`)
   const end = Date.parse(`${task.dueDate}T00:00:00.000Z`)
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
@@ -123,7 +123,7 @@ export function createTaskGanttCriticalGraph(
   const nodes: TaskGanttCriticalNode[] = []
   const ids = new Set<string>()
   for (const task of tasks) {
-    if (ids.has(task.id)) throw new Error('Duplicate Gantt Task ID')
+    if (ids.has(task.id)) {throw new Error('Duplicate Gantt Task ID')}
     ids.add(task.id)
     const durationDays = getTaskGanttDurationDays(task)
     if (durationDays !== null) {
@@ -138,7 +138,7 @@ export function createTaskGanttCriticalGraph(
       continue
     }
     const key = `${edge.sourceTaskId}\u0000${edge.targetTaskId}`
-    if (seenEdges.has(key)) continue
+    if (seenEdges.has(key)) {continue}
     seenEdges.add(key)
     edges.push({ sourceTaskId: edge.sourceTaskId, targetTaskId: edge.targetTaskId })
   }
@@ -159,7 +159,7 @@ export function createTaskGanttCriticalOrder(
   const ordered: string[] = []
   while (ordered.length < graph.nodes.length) {
     const next = graph.nodes.find((node) => !processed.has(node.taskId) && indegree.get(node.taskId) === 0)
-    if (!next) throw new Error('Gantt dependency cycle')
+    if (!next) {throw new Error('Gantt dependency cycle')}
     processed.add(next.taskId)
     ordered.push(next.taskId)
     for (const edge of graph.edges) {
@@ -272,12 +272,12 @@ export function createTaskGanttScheduleConflicts(
   const seen = new Set<string>()
   const conflicts: TaskGanttScheduleConflict[] = []
   for (const relationship of relationships) {
-    if (relationship.type !== 'blocks') continue
+    if (relationship.type !== 'blocks') {continue}
     const source = scheduled.get(relationship.sourceTaskId)
     const target = scheduled.get(relationship.targetTaskId)
-    if (!source || !target) continue
+    if (!source || !target) {continue}
     const key = `${source.id}\u0000${target.id}`
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     const sourceFinishDate = source.dueDate!
     const targetStartDate = target.startDate!
@@ -297,8 +297,8 @@ export function countTaskGanttWorkingDays(
 ): number | null {
   const exceptions = new Set(normalizeTaskGanttNonWorkingDates(nonWorkingDates))
   const workingDays = new Set(normalizeTaskGanttWorkingWeekdays(workingWeekdays))
-  if (task.startDate === undefined || task.dueDate === undefined) return null
-  if (task.isMilestone === true) return 0
+  if (task.startDate === undefined || task.dueDate === undefined) {return null}
+  if (task.isMilestone === true) {return 0}
   const start = Date.parse(`${task.startDate}T00:00:00.000Z`)
   const end = Date.parse(`${task.dueDate}T00:00:00.000Z`)
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) {
@@ -309,7 +309,7 @@ export function countTaskGanttWorkingDays(
     const date = new Date(instant)
     const weekday = date.getUTCDay()
     if (workingDays.has(weekday) &&
-      !exceptions.has(date.toISOString().slice(0, 10))) days++
+      !exceptions.has(date.toISOString().slice(0, 10))) {days++}
   }
   return days
 }
@@ -420,11 +420,11 @@ export function shiftTaskGanttWorkingDate(
   while (true) {
     const day = date.toISOString().slice(0, 10)
     if (weekdays.has(date.getUTCDay()) && !excluded.has(day)) {
-      if (remaining === 0) return day
+      if (remaining === 0) {return day}
       remaining--
     }
     date.setUTCDate(date.getUTCDate() + 1)
-    if (!Number.isFinite(date.getTime())) throw new Error('Gantt working date out of range')
+    if (!Number.isFinite(date.getTime())) {throw new Error('Gantt working date out of range')}
   }
 }
 

@@ -8,20 +8,20 @@ export function createRelayRateLimiter({
   now = Date.now, windowMs = 60_000, maxRequests = 120, maxBuckets = 10_000,
 } = {}) {
   if (![windowMs, maxRequests, maxBuckets].every(value => Number.isSafeInteger(value) && value > 0))
-    throw new Error('Invalid relay rate limits')
+    {throw new Error('Invalid relay rate limits')}
   const buckets = new Map()
   function allow(identity) {
     const time = now()
     for (const [key, bucket] of buckets) {
-      if (bucket.until <= time) buckets.delete(key)
+      if (bucket.until <= time) {buckets.delete(key)}
     }
     const current = buckets.get(identity)
     if (current) {
-      if (current.count >= maxRequests) return false
+      if (current.count >= maxRequests) {return false}
       current.count++
       return true
     }
-    if (buckets.size >= maxBuckets) return false
+    if (buckets.size >= maxBuckets) {return false}
     buckets.set(identity, { count: 1, until: time + windowMs })
     return true
   }
@@ -29,12 +29,12 @@ export function createRelayRateLimiter({
 }
 
 export function createEphemeralMailboxStore({
-  now = Date.now, ttlMs = 3600_000, maxMessageBytes = 64 * 1024,
+  now = Date.now, ttlMs = 3_600_000, maxMessageBytes = 64 * 1024,
   maxRoomBytes = 2 * 1024 * 1024, maxTotalBytes = 32 * 1024 * 1024,
   maxMessagesPerRoom = 128,
 } = {}) {
   if (![ttlMs, maxMessageBytes, maxRoomBytes, maxTotalBytes, maxMessagesPerRoom]
-    .every(n => Number.isSafeInteger(n) && n > 0) || ttlMs > 24 * 3600_000) {
+    .every(n => Number.isSafeInteger(n) && n > 0) || ttlMs > 24 * 3_600_000) {
     throw new Error('Invalid relay limits')
   }
   const rooms = new Map()
@@ -48,26 +48,26 @@ export function createEphemeralMailboxStore({
           messages.delete(id)
         }
       }
-      if (!messages.size) rooms.delete(room)
+      if (!messages.size) {rooms.delete(room)}
     }
   }
   function valid(room, id) {
-    if (!hex64.test(room) || (id !== undefined && !hex32.test(id))) throw new Error('Invalid mailbox ID')
+    if (!hex64.test(room) || (id !== undefined && !hex32.test(id))) {throw new Error('Invalid mailbox ID')}
   }
   function put(room, id, ciphertext) {
     valid(room, id)
     if (!(ciphertext instanceof Uint8Array) || ciphertext.length < 29 || ciphertext[0] !== 1 ||
-      ciphertext.length > maxMessageBytes) throw new Error('Message too large')
+      ciphertext.length > maxMessageBytes) {throw new Error('Message too large')}
     purge()
     const messages = rooms.get(room) ?? new Map()
     const previous = messages.get(id)
     if (previous) {
-      if (!same(previous.ciphertext, ciphertext)) throw new Error('Message ID conflict')
+      if (!same(previous.ciphertext, ciphertext)) {throw new Error('Message ID conflict')}
       return { id, expiresAt: previous.expiresAt, created: false }
     }
     const roomBytes = [...messages.values()].reduce((sum, msg) => sum + msg.ciphertext.length, 0)
     if (messages.size >= maxMessagesPerRoom || roomBytes + ciphertext.length > maxRoomBytes ||
-      totalBytes + ciphertext.length > maxTotalBytes) throw new Error('Room capacity exceeded')
+      totalBytes + ciphertext.length > maxTotalBytes) {throw new Error('Room capacity exceeded')}
     const record = { id, expiresAt: now() + ttlMs, ciphertext: Uint8Array.from(ciphertext) }
     messages.set(id, record)
     rooms.set(room, messages)

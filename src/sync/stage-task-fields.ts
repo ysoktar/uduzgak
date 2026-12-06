@@ -13,7 +13,7 @@ const allowedFields = new Set<ShareableTaskField>(['title', 'status', 'priority'
 
 /** Check runtime input shape without widening readonly field element types. */
 function assertArray(value: unknown): void {
-  if (!Array.isArray(value)) throw new Error('Invalid Task fields')
+  if (!Array.isArray(value)) {throw new Error('Invalid Task fields')}
 }
 
 /**
@@ -30,28 +30,28 @@ export async function stageTaskFields(
   startingClock: number,
 ): Promise<string[]> {
   assertArray(fields)
-  if (fields.length === 0) return []
+  if (fields.length === 0) {return []}
 
   if (typeof actor !== 'string' || !actor.trim() || actor !== actor.trim())
-    throw new Error('Invalid register actor')
+    {throw new Error('Invalid register actor')}
   if (!Number.isSafeInteger(startingClock) || startingClock < 1 ||
       startingClock > Number.MAX_SAFE_INTEGER - fields.length + 1)
-    throw new Error('Invalid register clock')
+    {throw new Error('Invalid register clock')}
   if (!task || typeof task.id !== 'string' || !task.id ||
       task.archivedAt !== undefined)
-    throw new Error('Invalid shareable Task')
+    {throw new Error('Invalid shareable Task')}
 
   const uniqueFields = new Set<ShareableTaskField>()
   const changes: RegisterChange[] = []
   for (const field of fields) {
     if (!allowedFields.has(field) || uniqueFields.has(field))
-      throw new Error('Invalid or duplicated Task field')
+      {throw new Error('Invalid or duplicated Task field')}
     uniqueFields.add(field)
     const value = task[field]
     if (typeof value !== 'string' || (field === 'title' && !value.trim()) ||
         (field === 'status' && !statuses.has(value)) ||
         (field === 'priority' && !priorities.has(value)))
-      throw new Error('Invalid shareable Task field value')
+      {throw new Error('Invalid shareable Task field value')}
     const clock = startingClock + changes.length
     changes.push({
       id: actor + ':' + clock,

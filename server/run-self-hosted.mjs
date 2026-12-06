@@ -9,7 +9,7 @@ const password = process.env.COUCHDB_PASSWORD
 const host = process.env.UDUZGAK_SERVER_HOST || '127.0.0.1'
 const port = Number(process.env.UDUZGAK_SERVER_PORT || '8788')
 const allowedOrigins = (process.env.UDUZGAK_ALLOWED_ORIGINS || '').split(',').map(v => v.trim()).filter(Boolean)
-if (!token || !dbUrl || !username || !password || !Number.isSafeInteger(port) || port < 1 || port > 65535) {
+if (!token || !dbUrl || !username || !password || !Number.isSafeInteger(port) || port < 1 || port > 65_535) {
   throw new Error('Server token, CouchDB URL, database credentials and valid port are required')
 }
 const health = createCouchDbHealthAdapter({ url: dbUrl, username, password })
@@ -21,7 +21,7 @@ const changes = createCouchDbChangeAdapter({
 })
 const adapter = { kind: 'couchdb', health: health.health, put: changes.put, list: changes.list }
 const rawGrants = process.env.UDUZGAK_ROOM_CAPABILITIES_JSON
-if (!rawGrants) throw new Error('UDUZGAK_ROOM_CAPABILITIES_JSON must define per-room credentials')
+if (!rawGrants) {throw new Error('UDUZGAK_ROOM_CAPABILITIES_JSON must define per-room credentials')}
 const roomAuthorizer = createRoomCapabilityAuthorizer(JSON.parse(rawGrants))
 const server = createSelfHostedServer({ token, adapter, allowedOrigins, roomAuthorizer })
 server.listen(port, host, () => {

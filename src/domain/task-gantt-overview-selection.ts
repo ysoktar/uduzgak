@@ -14,7 +14,7 @@ export function createTaskGanttOverviewSelection(
     : criticalOnly
       ? items.filter(item => dependencyCriticalIds.has(item.task.id))
       : [...items]
-  if (!workingCriticalOnly && !criticalOnly) return { items: selected, edges: [...edges] }
+  if (!workingCriticalOnly && !criticalOnly) {return { items: selected, edges: [...edges] }}
   const ids = new Set(selected.map(item => item.task.id))
   return {
     items: selected,

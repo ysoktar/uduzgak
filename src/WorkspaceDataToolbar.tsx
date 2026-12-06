@@ -18,7 +18,7 @@ export function WorkspaceDataToolbar({ onExport, onImport, error }: WorkspaceDat
           onChange={event => {
             const file = event.currentTarget.files?.[0]
             event.currentTarget.value = ''
-            if (file) onImport(file)
+            if (file) {onImport(file)}
           }}
         />
       </div>

@@ -14,7 +14,7 @@ function valid(change: RegisterChange): void {
       !Number.isSafeInteger(change.clock) || change.clock < 0 ||
       (change.value !== null && !['string','number','boolean'].includes(typeof change.value)) ||
       (typeof change.value === 'number' && !Number.isFinite(change.value)))
-    throw new Error('Invalid register change')
+    {throw new Error('Invalid register change')}
 }
 function ordinal(a: string, b: string): number {
   return a === b ? 0 : a < b ? -1 : 1
@@ -35,7 +35,7 @@ export function mergeRegisterChanges(
     valid(change)
     const previous = seen.get(change.id)
     if (previous && !equivalent(previous, change))
-      throw new Error('Conflicting change identity')
+      {throw new Error('Conflicting change identity')}
     seen.set(change.id, { ...change })
   }
   return [...seen.values()].sort((a,b) => ordinal(a.id, b.id))
@@ -48,7 +48,7 @@ export function materializeRegisters(
   for (const change of mergeRegisterChanges(changes, [])) {
     const fields = byEntity.get(change.entity) ?? new Map<string, RegisterChange>()
     const prior = fields.get(change.field)
-    if (!prior || compare(change, prior) > 0) fields.set(change.field, change)
+    if (!prior || compare(change, prior) > 0) {fields.set(change.field, change)}
     byEntity.set(change.entity, fields)
   }
   const output: Record<string, Record<string, string | number | boolean | null>> = Object.create(null)
@@ -56,10 +56,10 @@ export function materializeRegisters(
     const deletion = fields.get('$deleted')
     const latestEdit = [...fields.values()].filter(change => change.field !== '$deleted')
       .sort(compare).at(-1)
-    if (deletion?.value === true && (!latestEdit || compare(deletion, latestEdit) >= 0)) continue
+    if (deletion?.value === true && (!latestEdit || compare(deletion, latestEdit) >= 0)) {continue}
     const result: Record<string, string | number | boolean | null> = Object.create(null)
     for (const [field, change] of fields) {
-      if (field !== '$deleted') result[field] = change.value
+      if (field !== '$deleted') {result[field] = change.value}
     }
     output[entity] = result
   }

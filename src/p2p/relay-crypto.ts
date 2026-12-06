@@ -2,7 +2,7 @@ function hex(bytes: Uint8Array): string {
   return [...bytes].map(value => value.toString(16).padStart(2, '0')).join('')
 }
 function fromHex(value: string): Uint8Array {
-  if (!/^[a-f0-9]{64}$/.test(value)) throw new Error('Invalid relay secret')
+  if (!/^[a-f0-9]{64}$/.test(value)) {throw new Error('Invalid relay secret')}
   return Uint8Array.from(value.match(/../g)!.map(part => Number.parseInt(part, 16)))
 }
 export function createRelayInvitation(): { roomId: string; secret: string } {
@@ -23,7 +23,7 @@ export async function sealRelayChange(secret: string, plaintext: Uint8Array): Pr
 }
 export async function openRelayChange(secret: string, sealed: Uint8Array): Promise<Uint8Array> {
   const key = await aesKey(secret)
-  if (sealed.length < 29 || sealed[0] !== 1) throw new Error('Invalid sealed relay change')
+  if (sealed.length < 29 || sealed[0] !== 1) {throw new Error('Invalid sealed relay change')}
   try {
     return new Uint8Array(await crypto.subtle.decrypt(
       { name: 'AES-GCM', iv: sealed.slice(1, 13) as BufferSource },

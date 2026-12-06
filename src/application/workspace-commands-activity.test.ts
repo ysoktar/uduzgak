@@ -81,7 +81,7 @@ describe('Workspace commands Task activity', () => {
     const commands = createWorkspaceCommands(store, {
       nextId: () => {
         const id = ids.shift()
-        if (!id) throw new Error('Unexpected extra id request')
+        if (!id) {throw new Error('Unexpected extra id request')}
         return id
       },
       now: () => {

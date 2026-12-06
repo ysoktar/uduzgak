@@ -11,7 +11,7 @@ function fixture() {
     requests.push({ url, options })
     const key = decodeURIComponent(new URL(url).pathname.split('/').at(-1))
     if (options.method === 'PUT') {
-      if (documents.has(key)) return new Response('{"error":"conflict"}', { status: 409 })
+      if (documents.has(key)) {return new Response('{"error":"conflict"}', { status: 409 })}
       documents.set(key, JSON.parse(options.body))
       return new Response('{"ok":true}', { status: 201 })
     }

@@ -23,7 +23,7 @@ async function fixture(withSecondTask = false) {
   })
   const project = commands.addProject('Board project')
   commands.addTask(project.id, 'Alpha notes')
-  if (withSecondTask) commands.addTask(project.id, 'Beta review')
+  if (withSecondTask) {commands.addTask(project.id, 'Beta review')}
   render(<WorkspaceRoot store={store} commands={commands} />)
   await user.selectOptions(screen.getByLabelText('Task view'), 'board')
   return { user, store }

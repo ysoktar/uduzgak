@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 
 import {
   createWorkspaceCommands,
@@ -62,6 +62,9 @@ export interface BrowserAppProps {
     fields: readonly ShareableTaskField[],
   ) => Promise<readonly string[]>
 }
+
+const subscribeEmpty = () => () => undefined
+const getEmptyWorkspace = () => emptyWorkspace
 
 const defaultRuntime: WorkspaceRuntime = {
   nextId: () => globalThis.crypto.randomUUID(),
@@ -138,6 +141,11 @@ export function BrowserApp({
   const [backupImportError, setBackupImportError] = useState<string | null>(null)
   const [remoteTransport, setRemoteTransport] = useState<OptionalRoomTransport>('durable')
 
+  const workspace = useSyncExternalStore(
+    application.store?.subscribe ?? subscribeEmpty,
+    application.store?.getState ?? getEmptyWorkspace,
+  )
+
   if (
     application.error ||
     !application.store ||
@@ -201,7 +209,8 @@ export function BrowserApp({
         onInspect={inspectEncryptedQueue ?? (async room => inspectEncryptedRoomOutbox(
           createDurableChangeOutbox(createIndexedDbOutboxBackend()), room,
         ))}
-        tasks={application.store.getState().tasks}
+        key={applicationRevision}
+        tasks={workspace.tasks}
         onStage={stageEncryptedTask ?? (async (settings, task, fields) => {
           const backend = createIndexedDbOutboxBackend()
           const reserve = createIndexedDbRoomClockReservation()
@@ -227,7 +236,7 @@ export function BrowserApp({
           Temporary encrypted relay
         </label>
       </fieldset>
-      <ManualRoomSyncPanel key={remoteTransport} onPreview={async ({ serverUrl, room, secret, token }) => {
+      <ManualRoomSyncPanel key={`${applicationRevision}:${remoteTransport}`} onPreview={async ({ serverUrl, room, secret, token }) => {
         const backend = createIndexedDbOutboxBackend()
         const inbox = createEncryptedInbox(backend)
         const client = createOptionalRoomTransport(remoteTransport, serverUrl, token)
@@ -238,7 +247,7 @@ export function BrowserApp({
         key={applicationRevision}
         store={application.store}
         commands={application.commands}
-        initialViewPreferences={application.viewPreferences as ViewPreferences}
+        initialViewPreferences={application.viewPreferences}
         onViewPreferencesChange={(preferences) => {
           persistViewPreferences(storage, preferences)
           viewPreferencesRef.current = preferences

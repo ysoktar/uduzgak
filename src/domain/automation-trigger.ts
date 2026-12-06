@@ -54,7 +54,7 @@ export function matchAutomationTriggers(
   for (const entry of entries) {
     for (const automation of automations) {
       const match = matchAutomationTrigger(automation, entry)
-      if (match) matches.push(match)
+      if (match) {matches.push(match)}
     }
   }
 

@@ -68,7 +68,7 @@ export function executeAutomationTransaction(
 
   for (let entryIndex = 0; entryIndex < pendingEntries.length; entryIndex += 1) {
     const entry = pendingEntries[entryIndex]
-    if (!entry) continue
+    if (!entry) {continue}
 
     const snapshot = nextWorkspace
     const automations = snapshot.automations ?? []

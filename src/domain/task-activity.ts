@@ -121,7 +121,7 @@ function listName(
   workspace: TaskActivityWorkspaceSnapshot,
   listId: string | null | undefined,
 ): string | null {
-  if (!listId) return null
+  if (!listId) {return null}
   return workspace.lists?.find((list) => list.id === listId)?.name ?? listId
 }
 
@@ -152,9 +152,9 @@ export function deriveTaskActivityEntries(
   }
 
   function appendCreated(taskId: string) {
-    if (taskById(before, taskId)) return
+    if (taskById(before, taskId)) {return}
     const task = taskById(after, taskId)
-    if (!task) return
+    if (!task) {return}
     const capturedListName = listName(after, task.listId)
 
     append(task, {
@@ -170,7 +170,7 @@ export function deriveTaskActivityEntries(
   function appendStatusChanged(taskId: string) {
     const previous = taskById(before, taskId)
     const next = taskById(after, taskId)
-    if (!previous || !next || previous.status === next.status) return
+    if (!previous || !next || previous.status === next.status) {return}
     append(next, {
       kind: 'task.statusChanged',
       from: previous.status,
@@ -181,7 +181,7 @@ export function deriveTaskActivityEntries(
   function appendPriorityChanged(taskId: string) {
     const previous = taskById(before, taskId)
     const next = taskById(after, taskId)
-    if (!previous || !next || previous.priority === next.priority) return
+    if (!previous || !next || previous.priority === next.priority) {return}
     append(next, {
       kind: 'task.priorityChanged',
       from: previous.priority,
@@ -196,7 +196,7 @@ export function deriveTaskActivityEntries(
 
     case 'taskTemplate/instantiated':
     case 'projectTemplate/instantiated':
-      for (const task of action.tasks) appendCreated(task.id)
+      for (const task of action.tasks) {appendCreated(task.id)}
       break
 
     case 'task/recurringCompleted':
@@ -224,7 +224,7 @@ export function deriveTaskActivityEntries(
     case 'task/statusChangedBulk': {
       const requested = new Set(action.taskIds)
       for (const task of before.tasks) {
-        if (requested.has(task.id)) appendStatusChanged(task.id)
+        if (requested.has(task.id)) {appendStatusChanged(task.id)}
       }
       break
     }
@@ -236,7 +236,7 @@ export function deriveTaskActivityEntries(
     case 'task/priorityChangedBulk': {
       const requested = new Set(action.taskIds)
       for (const task of before.tasks) {
-        if (requested.has(task.id)) appendPriorityChanged(task.id)
+        if (requested.has(task.id)) {appendPriorityChanged(task.id)}
       }
       break
     }
@@ -255,7 +255,7 @@ export function deriveTaskActivityEntries(
     case 'task/startDateChangedBulk': {
       const requested = new Set(action.taskIds)
       for (const previous of before.tasks) {
-        if (!requested.has(previous.id)) continue
+        if (!requested.has(previous.id)) {continue}
         const next = taskById(after, previous.id)
         const from = previous.startDate ?? null
         const to = next?.startDate ?? null
@@ -280,7 +280,7 @@ export function deriveTaskActivityEntries(
     case 'task/dueDateChangedBulk': {
       const requested = new Set(action.taskIds)
       for (const previous of before.tasks) {
-        if (!requested.has(previous.id)) continue
+        if (!requested.has(previous.id)) {continue}
         const next = taskById(after, previous.id)
         const from = previous.dueDate ?? null
         const to = next?.dueDate ?? null
@@ -295,7 +295,7 @@ export function deriveTaskActivityEntries(
     case 'task/projectChangedBulk':
       for (const previous of before.tasks) {
         const next = taskById(after, previous.id)
-        if (!next || previous.projectId === next.projectId) continue
+        if (!next || previous.projectId === next.projectId) {continue}
         append(next, {
           kind: 'task.projectChanged',
           fromProjectId: previous.projectId,
@@ -329,7 +329,7 @@ export function deriveTaskActivityEntries(
     case 'task/archivedBulk':
       for (const previous of before.tasks) {
         const next = taskById(after, previous.id)
-        if (!next || isArchived(previous) || !isArchived(next)) continue
+        if (!next || isArchived(previous) || !isArchived(next)) {continue}
         append(next, { kind: 'task.archived' })
       }
       break
@@ -338,7 +338,7 @@ export function deriveTaskActivityEntries(
     case 'task/restoredBulk':
       for (const previous of before.tasks) {
         const next = taskById(after, previous.id)
-        if (!next || !isArchived(previous) || isArchived(next)) continue
+        if (!next || !isArchived(previous) || isArchived(next)) {continue}
         append(next, { kind: 'task.restored' })
       }
       break

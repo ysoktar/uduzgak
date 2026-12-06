@@ -45,7 +45,7 @@ function fixture() {
                 }
                 void previous.then(() => {
                   queueMicrotask(() => {
-                    if (aborted) return
+                    if (aborted) {return}
                     getRequest.result = records.get(key)
                     getRequest.onsuccess?.()
                     queueMicrotask(() => {

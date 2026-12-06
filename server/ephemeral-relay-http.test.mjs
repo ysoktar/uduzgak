@@ -8,12 +8,12 @@ const sealed = Uint8Array.from([1, ...new Uint8Array(12), ...new Uint8Array(16),
 const running = []
 async function start(options = {}) {
   const server = createRelayHttpServer(options)
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve) })
   running.push(server)
   return `http://127.0.0.1:${server.address().port}`
 }
 afterEach(async () => {
-  await Promise.all(running.splice(0).map(server => new Promise(resolve => server.close(resolve))))
+  await Promise.all(running.splice(0).map(server => new Promise(resolve => { server.close(resolve) })))
 })
 it('TDD 732: encrypted opaque bytes can be uploaded and fetched after sender disconnects', async () => {
   const url = await start()

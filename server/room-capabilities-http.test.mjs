@@ -11,10 +11,10 @@ async function start(){
   [roomA]:{readers:['reader-a'],writers:['writer-a']},
   [roomB]:{readers:['reader-b'],writers:['writer-b']},
  })})
- await new Promise(ok=>server.listen(0,'127.0.0.1',ok));active.push(server)
+ await new Promise(ok => { server.listen(0,'127.0.0.1',ok) });active.push(server)
  return {url:`http://127.0.0.1:${server.address().port}`,getWrites:()=>writes}
 }
-afterEach(async()=>Promise.all(active.splice(0).map(server=>new Promise(ok=>server.close(ok)))))
+afterEach(async()=>Promise.all(active.splice(0).map(server=>new Promise(ok => { server.close(ok) }))))
 it('TDD 767: a read-only room capability can fetch ciphertext but cannot upload',async()=>{
  const {url,getWrites}=await start()
  const headers={Authorization:'Bearer reader-a'}

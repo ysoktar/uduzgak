@@ -13,7 +13,7 @@ export interface LocalReplicaTransport {
 }
 
 function isChange(value: unknown): value is LocalReplicaChange {
-  if (typeof value !== 'object' || value === null) return false
+  if (typeof value !== 'object' || value === null) {return false}
   const record = value as Record<string, unknown>
   return record.version === 1
     && typeof record.workspaceId === 'string' && record.workspaceId.length > 0
@@ -26,10 +26,10 @@ export class LocalReplicaBus {
   private readonly seen = new Set<string>()
   private readonly listeners = new Set<(change: LocalReplicaChange) => void>()
   private readonly receive = (event: { data: unknown }) => {
-    if (!isChange(event.data) || event.data.workspaceId !== this.workspaceId) return
-    if (this.seen.has(event.data.changeId)) return
+    if (!isChange(event.data) || event.data.workspaceId !== this.workspaceId) {return}
+    if (this.seen.has(event.data.changeId)) {return}
     this.seen.add(event.data.changeId)
-    for (const listener of this.listeners) listener(event.data)
+    for (const listener of this.listeners) {listener(event.data)}
   }
 
   constructor(
@@ -40,7 +40,7 @@ export class LocalReplicaBus {
   }
 
   publish(changeId: string, payload: string): void {
-    if (!changeId.trim()) throw new Error('Change ID is required')
+    if (!changeId.trim()) {throw new Error('Change ID is required')}
     const change: LocalReplicaChange = {
       version: 1, workspaceId: this.workspaceId, changeId, payload,
     }

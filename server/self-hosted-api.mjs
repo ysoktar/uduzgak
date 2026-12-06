@@ -25,7 +25,7 @@ export function createCouchDbHealthAdapter({ url, username, password, fetchImpl 
 }
 
 function authorized(header, token) {
-  if (typeof header !== 'string') return false
+  if (typeof header !== 'string') {return false}
   const candidate = Buffer.from(header)
   const expected = Buffer.from(`Bearer ${token}`)
   return candidate.length === expected.length && timingSafeEqual(candidate, expected)
@@ -33,7 +33,7 @@ function authorized(header, token) {
 
 export function createSelfHostedServer({ token, adapter, allowedOrigins = [], roomAuthorizer }) {
   if (typeof token !== 'string' || token.length < 8 || !adapter ||
-    typeof adapter.kind !== 'string' || typeof adapter.health !== 'function') throw new Error('Invalid server configuration')
+    typeof adapter.kind !== 'string' || typeof adapter.health !== 'function') {throw new Error('Invalid server configuration')}
   return createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store')
     response.setHeader('X-Content-Type-Options', 'nosniff')
@@ -87,7 +87,7 @@ export function createSelfHostedServer({ token, adapter, allowedOrigins = [], ro
           let bytes = 0
           for await (const part of request) {
             bytes += part.length
-            if (bytes > 65536) {
+            if (bytes > 65_536) {
               response.writeHead(413).end()
               return
             }

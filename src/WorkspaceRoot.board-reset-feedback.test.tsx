@@ -22,7 +22,7 @@ async function fixture(withCustomField = false) {
   })
   const project = commands.addProject('Filter Board')
   const task = commands.addTask(project.id, 'Alpha notes')
-  if (withCustomField) commands.addCustomField('Reviewed', 'checkbox')
+  if (withCustomField) {commands.addCustomField('Reviewed', 'checkbox')}
   render(<WorkspaceRoot store={store} commands={commands} />)
   await user.selectOptions(screen.getByLabelText('Task view'), 'board')
   return { user, store, task }

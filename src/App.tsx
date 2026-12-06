@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
+import { errorMessage } from './workspace-ui-error'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { GanttResourceSummary } from './GanttResourceSummary'
 import { GanttViewControls } from './GanttViewControls'
 import { GanttResourceDates } from './GanttResourceDates'
@@ -66,7 +68,6 @@ import {
   evaluateCustomFieldFormula,
   type CustomFieldDefinition,
   type CustomFieldFormula,
-  type CustomFieldFormulaOperator,
   type CustomFieldType,
   type CustomFieldValue,
 } from './domain/custom-field'
@@ -173,10 +174,6 @@ export interface AppProps {
   onChangeTasksProject?: (taskIds: string[], projectId: string) => void
   initialViewPreferences?: ViewPreferences
   onViewPreferencesChange?: (preferences: ViewPreferences) => void
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : 'Unable to complete action'
 }
 
 function formatTrackedMinutes(minutes: number): string {
@@ -292,7 +289,7 @@ export function App({
     }
   }, [showTaskFilters])
 
-  function focusTaskSearch() {
+  const focusTaskSearch = useCallback(() => {
     if (!showTaskFilters) {
       focusSearchOnOpen.current = true
       setShowTaskFilters(true)
@@ -300,7 +297,7 @@ export function App({
       taskSearchRef.current?.focus()
       taskSearchRef.current?.select()
     }
-  }
+  }, [showTaskFilters])
   useEffect(() => {
     function handleTaskSearchShortcut(event: KeyboardEvent) {
       const target = event.target
@@ -308,20 +305,20 @@ export function App({
       const appHeader = document.querySelector('.workspace-app-header')
       if (target instanceof Node && target !== document.body &&
         target !== document.documentElement &&
-        !appMain?.contains(target) && !appHeader?.contains(target)) return
+        !appMain?.contains(target) && !appHeader?.contains(target)) {return}
       const slash = event.key === '/' && !event.ctrlKey && !event.metaKey
       const controlSearch = event.key.toLowerCase() === 'k' && (event.ctrlKey !== event.metaKey)
       const editable = target instanceof HTMLInputElement ||
         target instanceof HTMLTextAreaElement ||
         target instanceof HTMLSelectElement ||
         (target instanceof HTMLElement && target.isContentEditable)
-      if (event.defaultPrevented || event.repeat || event.isComposing || (!slash && !controlSearch) || event.altKey || (slash && editable)) return
+      if (event.defaultPrevented || event.repeat || event.isComposing || (!slash && !controlSearch) || event.altKey || (slash && editable)) {return}
       event.preventDefault()
       focusTaskSearch()
     }
     document.addEventListener('keydown', handleTaskSearchShortcut)
     return () => document.removeEventListener('keydown', handleTaskSearchShortcut)
-  }, [showTaskFilters])
+  }, [focusTaskSearch])
   const [showProjects, setShowProjects] = useState(true)
   const [relationshipTypes, setRelationshipTypes] = useState<
     Record<string, TaskRelationshipType>
@@ -329,26 +326,9 @@ export function App({
   const [relationshipTargets, setRelationshipTargets] = useState<
     Record<string, string>
   >({})
-  const [customFieldName, setCustomFieldName] = useState('')
-  const [customFieldType, setCustomFieldType] = useState<CustomFieldType>('text')
-  const [customFieldTypeMigrations, setCustomFieldTypeMigrations] = useState<
-    Record<string, CustomFieldType>
-  >({})
-  const [customFieldEdits, setCustomFieldEdits] = useState<Record<string, string>>({})
-  const [customFieldOptionNames, setCustomFieldOptionNames] = useState<Record<string, string>>({})
-  const [customFieldOptionEdits, setCustomFieldOptionEdits] = useState<Record<string, string>>({})
-  const [customFieldFormulaLeftOperands, setCustomFieldFormulaLeftOperands] = useState<Record<string, string>>({})
-  const [customFieldFormulaOperators, setCustomFieldFormulaOperators] = useState<Record<string, CustomFieldFormulaOperator>>({})
-  const [customFieldFormulaRightOperands, setCustomFieldFormulaRightOperands] = useState<Record<string, string>>({})
   const [customFieldValueDrafts, setCustomFieldValueDrafts] = useState<
     Record<string, string>
   >({})
-  const [personName, setPersonName] = useState('')
-  const [personEdits, setPersonEdits] = useState<Record<string, string>>({})
-  const [tagName, setTagName] = useState('')
-  const [tagEdits, setTagEdits] = useState<Record<string, string>>({})
-  const [areaName, setAreaName] = useState('')
-  const [areaEdits, setAreaEdits] = useState<Record<string, string>>({})
   const [listNames, setListNames] = useState<Record<string, string>>({})
   const [listEdits, setListEdits] = useState<Record<string, string>>({})
   const [projectName, setProjectName] = useState('')
@@ -473,70 +453,6 @@ export function App({
     taskTitle: string
   } | null>(null)
 
-  function submitCustomField(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    if (!onCreateCustomField) {
-      return
-    }
-
-    try {
-      onCreateCustomField(customFieldName, customFieldType)
-      setCustomFieldName('')
-      setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
-    }
-  }
-
-  function submitPerson(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    if (!onCreatePerson) {
-      return
-    }
-
-    try {
-      onCreatePerson(personName)
-      setPersonName('')
-      setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
-    }
-  }
-
-  function submitTag(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    if (!onCreateTag) {
-      return
-    }
-
-    try {
-      onCreateTag(tagName)
-      setTagName('')
-      setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
-    }
-  }
-
-  function submitArea(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    if (!onCreateArea) {
-      return
-    }
-
-    try {
-      onCreateArea(areaName)
-      setAreaName('')
-      setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
-    }
-  }
-
   function submitProject(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -548,8 +464,8 @@ export function App({
       onCreateProject(projectName)
       setProjectName('')
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -590,8 +506,8 @@ export function App({
       const filter = createCustomFieldTaskFilter(field, value)
       updateFilterSortPreferences({ customFieldFilter: filter })
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -774,8 +690,8 @@ export function App({
       setSelectedTaskIds([])
       setBulkDeletePending(false)
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -791,8 +707,8 @@ export function App({
     try {
       onChangeTaskGanttSchedule(taskId, startDate, dueDate)
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -805,7 +721,7 @@ export function App({
         relationships,
       ).criticalTaskIds,
     )
-    if (criticalTaskIds.length === 0) return
+    if (criticalTaskIds.length === 0) {return}
     setBulkSelectionMode(true)
     setSelectedTaskIds(criticalTaskIds)
     setBulkDeletePending(false)
@@ -823,7 +739,7 @@ export function App({
         ganttWorkingWeekdays,
       ).criticalTaskIds,
     )
-    if (criticalTaskIds.length === 0) return
+    if (criticalTaskIds.length === 0) {return}
     setBulkSelectionMode(true)
     setSelectedTaskIds(criticalTaskIds)
     setBulkDeletePending(false)
@@ -848,8 +764,8 @@ export function App({
       action()
       setSelectedArchivedTaskIds([])
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -935,7 +851,7 @@ export function App({
           onChangeTaskStatus(lastBoardStatusChange.taskId, lastBoardStatusChange.previousStatus)
           setBoardDragResult(`Restored ${lastBoardStatusChange.taskTitle} to ${lastBoardStatusChange.previousStatus === 'todo' ? 'To do' : lastBoardStatusChange.previousStatus === 'doing' ? 'Doing' : 'Done'}`)
           setLastBoardStatusChange(null)
-          if (event.detail === 0) document.getElementById(`task-status-${lastBoardStatusChange.taskId}`)?.focus()
+          if (event.detail === 0) {document.getElementById(`task-status-${lastBoardStatusChange.taskId}`)?.focus()}
         }}>Undo Board status change</button>
       ) : null}
 
@@ -1767,8 +1683,8 @@ export function App({
             onViewPreferencesChange?.(next)
             setFilterSetName('')
             setError(null)
-          } catch (caught) {
-            setError(errorMessage(caught))
+          } catch (error_) {
+            setError(errorMessage(error_))
           }
         }}
       >
@@ -1795,8 +1711,8 @@ export function App({
                       syncCustomFieldFilterEditor(next)
                       onViewPreferencesChange?.(next)
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -1815,8 +1731,8 @@ export function App({
                       syncCustomFieldFilterEditor(next)
                       onViewPreferencesChange?.(next)
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -1843,8 +1759,8 @@ export function App({
             onViewPreferencesChange?.(next)
             setSavedViewName('')
             setError(null)
-          } catch (caught) {
-            setError(errorMessage(caught))
+          } catch (error_) {
+            setError(errorMessage(error_))
           }
         }}
       >
@@ -1871,8 +1787,8 @@ export function App({
                       syncCustomFieldFilterEditor(next)
                       onViewPreferencesChange?.(next)
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -1890,8 +1806,8 @@ export function App({
                       setViewPreferences(next)
                       onViewPreferencesChange?.(next)
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -1925,709 +1841,35 @@ export function App({
         {showProjects ? "Hide projects and tasks" : "Show projects and tasks"}
       </button>
       <div id="workspace-projects" role="region" aria-label="Projects and tasks" className="workspace-projects" hidden={!showProjects}>
-      {onCreateArea ? (
-        <section>
-          <h2>Areas</h2>
-          <form onSubmit={submitArea}>
-            <label htmlFor="area-name">Area name</label>
-            <input
-              id="area-name"
-              value={areaName}
-              onChange={(event) => setAreaName(event.target.value)}
-            />
-            <button type="submit">Add area</button>
-          </form>
-
-          {areas.length === 0 ? (
-            <p>No areas yet.</p>
-          ) : (
-            <ul>
-              {areas.map((area) => {
-                const editedAreaName = areaEdits[area.id] ?? area.name
-
-                return (
-                  <li key={area.id}>
-                    <span>
-                      {area.name} (
-                      {
-                        activeProjects.filter(
-                          (project) => project.areaId === area.id,
-                        ).length
-                      }{' '}
-                      {
-                        activeProjects.filter(
-                          (project) => project.areaId === area.id,
-                        ).length === 1
-                          ? 'project'
-                          : 'projects'
-                      }
-                      )
-                    </span>
-                    {onMoveArea ? (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => onMoveArea(area.id, 'up')}
-                        >
-                          Move area {area.name} up
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onMoveArea(area.id, 'down')}
-                        >
-                          Move area {area.name} down
-                        </button>
-                      </>
-                    ) : null}
-                    {onRenameArea ? (
-                      <form
-                        onSubmit={(event) => {
-                          event.preventDefault()
-
-                          try {
-                            onRenameArea(area.id, editedAreaName)
-                            setAreaEdits((current) => {
-                              const next = { ...current }
-                              delete next[area.id]
-                              return next
-                            })
-                            setError(null)
-                          } catch (caught) {
-                            setError(errorMessage(caught))
-                          }
-                        }}
-                      >
-                        <label htmlFor={`area-edit-${area.id}`}>
-                          Name for area {area.name}
-                        </label>
-                        <input
-                          id={`area-edit-${area.id}`}
-                          value={editedAreaName}
-                          onChange={(event) =>
-                            setAreaEdits((current) => ({
-                              ...current,
-                              [area.id]: event.target.value,
-                            }))
-                          }
-                        />
-                        <button type="submit">
-                          Save area name for {area.name}
-                        </button>
-                      </form>
-                    ) : null}
-                    {onDeleteArea ? (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteArea(area.id)}
-                      >
-                        Delete area {area.name}
-                      </button>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-      ) : null}
-
-      {onCreateCustomField ? (
-        <section>
-          <h2>Custom fields</h2>
-          <form onSubmit={submitCustomField}>
-            <label htmlFor="custom-field-name">Custom field name</label>
-            <input
-              id="custom-field-name"
-              value={customFieldName}
-              onChange={(event) =>
-                setCustomFieldName(event.target.value)
-              }
-            />
-            <label htmlFor="custom-field-type">Custom field type</label>
-            <select
-              id="custom-field-type"
-              value={customFieldType}
-              onChange={(event) =>
-                setCustomFieldType(
-                  event.target.value as CustomFieldType,
-                )
-              }
-            >
-              <option value="text">Text</option>
-              <option value="number">Number</option>
-              <option value="checkbox">Checkbox</option>
-              <option value="select">Select</option>
-              <option value="date">Date</option>
-              <option value="formula">Formula</option>
-            </select>
-            <button type="submit">Add custom field</button>
-          </form>
-
-          {customFields.length === 0 ? (
-            <p>No custom fields yet.</p>
-          ) : (
-            <ul>
-              {customFields.map((field) => {
-                const editedName =
-                  customFieldEdits[field.id] ?? field.name
-
-                return (
-                  <li key={field.id}>
-                    <span>
-                      {field.name} ({field.type})
-                    </span>
-                    {onRenameCustomField ? (
-                      <form
-                        onSubmit={(event) => {
-                          event.preventDefault()
-
-                          try {
-                            onRenameCustomField(field.id, editedName)
-                            setCustomFieldEdits((current) => {
-                              const next = { ...current }
-                              delete next[field.id]
-                              return next
-                            })
-                            setError(null)
-                          } catch (caught) {
-                            setError(errorMessage(caught))
-                          }
-                        }}
-                      >
-                        <label htmlFor={`custom-field-edit-${field.id}`}>
-                          Name for custom field {field.name}
-                        </label>
-                        <input
-                          id={`custom-field-edit-${field.id}`}
-                          value={editedName}
-                          onChange={(event) =>
-                            setCustomFieldEdits((current) => ({
-                              ...current,
-                              [field.id]: event.target.value,
-                            }))
-                          }
-                        />
-                        <button type="submit">
-                          Save custom field name for {field.name}
-                        </button>
-                      </form>
-                    ) : null}
-                    {onChangeCustomFieldType ? (
-                      <>
-                        <label htmlFor={`custom-field-type-migrate-${field.id}`}>
-                          Type for custom field {field.name}
-                        </label>
-                        <select
-                          id={`custom-field-type-migrate-${field.id}`}
-                          value={customFieldTypeMigrations[field.id] ?? field.type}
-                          onChange={(event) =>
-                            setCustomFieldTypeMigrations((current) => ({
-                              ...current,
-                              [field.id]: event.target.value as CustomFieldType,
-                            }))
-                          }
-                        >
-                          <option value="text">Text</option>
-                          <option value="number">Number</option>
-                          <option value="checkbox">Checkbox</option>
-                          <option value="select">Select</option>
-                          <option value="date">Date</option>
-                          <option value="formula">Formula</option>
-                        </select>
-                        <button
-                          type="button"
-                          disabled={
-                            (customFieldTypeMigrations[field.id] ?? field.type) ===
-                            field.type
-                          }
-                          onClick={() => {
-                            const nextType =
-                              customFieldTypeMigrations[field.id] ?? field.type
-
-                            if (nextType === field.type) {
-                              return
-                            }
-
-                            try {
-                              onChangeCustomFieldType(field.id, nextType)
-                              setCustomFieldTypeMigrations((current) => {
-                                const next = { ...current }
-                                delete next[field.id]
-                                return next
-                              })
-                              setCustomFieldOptionNames((current) => {
-                                const next = { ...current }
-                                delete next[field.id]
-                                return next
-                              })
-                              setCustomFieldFormulaLeftOperands((current) => {
-                                const next = { ...current }
-                                delete next[field.id]
-                                return next
-                              })
-                              setCustomFieldFormulaOperators((current) => {
-                                const next = { ...current }
-                                delete next[field.id]
-                                return next
-                              })
-                              setCustomFieldFormulaRightOperands((current) => {
-                                const next = { ...current }
-                                delete next[field.id]
-                                return next
-                              })
-                              setCustomFieldValueDrafts((current) =>
-                                Object.fromEntries(
-                                  Object.entries(current).filter(
-                                    ([key]) => !key.endsWith(`:${field.id}`),
-                                  ),
-                                ),
-                              )
-                              setError(null)
-                            } catch (caught) {
-                              setError(errorMessage(caught))
-                            }
-                          }}
-                        >
-                          Change type for {field.name} and clear Task values
-                        </button>
-                      </>
-                    ) : null}
-                    {field.type === 'select' ? (
-                      <>
-                        {onAddCustomFieldOption ? (
-                          <form
-                            onSubmit={(event) => {
-                              event.preventDefault()
-
-                              try {
-                                onAddCustomFieldOption(
-                                  field.id,
-                                  customFieldOptionNames[field.id] ?? '',
-                                )
-                                setCustomFieldOptionNames((current) => ({
-                                  ...current,
-                                  [field.id]: '',
-                                }))
-                                setError(null)
-                              } catch (caught) {
-                                setError(errorMessage(caught))
-                              }
-                            }}
-                          >
-                            <label
-                              htmlFor={`custom-field-option-new-${field.id}`}
-                            >
-                              Option name for custom field {field.name}
-                            </label>
-                            <input
-                              id={`custom-field-option-new-${field.id}`}
-                              value={customFieldOptionNames[field.id] ?? ''}
-                              onChange={(event) =>
-                                setCustomFieldOptionNames((current) => ({
-                                  ...current,
-                                  [field.id]: event.target.value,
-                                }))
-                              }
-                            />
-                            <button type="submit">
-                              Add option to {field.name}
-                            </button>
-                          </form>
-                        ) : null}
-                        {(field.options ?? []).length === 0 ? (
-                          <p>No options yet.</p>
-                        ) : (
-                          <ul>
-                            {(field.options ?? []).map((option) => {
-                              const optionEditKey = `${field.id}:${option.id}`
-                              const editedOptionName =
-                                customFieldOptionEdits[optionEditKey] ??
-                                option.name
-
-                              return (
-                                <li key={option.id}>
-                                  <span>{option.name}</span>
-                                  {onRenameCustomFieldOption ? (
-                                    <form
-                                      onSubmit={(event) => {
-                                        event.preventDefault()
-
-                                        try {
-                                          onRenameCustomFieldOption(
-                                            field.id,
-                                            option.id,
-                                            editedOptionName,
-                                          )
-                                          setCustomFieldOptionEdits(
-                                            (current) => {
-                                              const next = { ...current }
-                                              delete next[optionEditKey]
-                                              return next
-                                            },
-                                          )
-                                          setError(null)
-                                        } catch (caught) {
-                                          setError(errorMessage(caught))
-                                        }
-                                      }}
-                                    >
-                                      <label
-                                        htmlFor={`custom-field-option-edit-${field.id}-${option.id}`}
-                                      >
-                                        Name for option {option.name} in custom field {field.name}
-                                      </label>
-                                      <input
-                                        id={`custom-field-option-edit-${field.id}-${option.id}`}
-                                        value={editedOptionName}
-                                        onChange={(event) =>
-                                          setCustomFieldOptionEdits(
-                                            (current) => ({
-                                              ...current,
-                                              [optionEditKey]: event.target.value,
-                                            }),
-                                          )
-                                        }
-                                      />
-                                      <button type="submit">
-                                        Save option name {option.name} in {field.name}
-                                      </button>
-                                    </form>
-                                  ) : null}
-                                  {onDeleteCustomFieldOption ? (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        onDeleteCustomFieldOption(
-                                          field.id,
-                                          option.id,
-                                        )
-                                      }
-                                    >
-                                      Delete option {option.name} from {field.name}
-                                    </button>
-                                  ) : null}
-                                </li>
-                              )
-                            })}
-                          </ul>
-                        )}
-                      </>
-                    ) : null}
-                    {field.type === 'formula' && onConfigureCustomFieldFormula ? (
-                      <>
-                        <form
-                          onSubmit={(event) => {
-                            event.preventDefault()
-
-                            const leftFieldId =
-                              customFieldFormulaLeftOperands[field.id] ??
-                              field.formula?.leftFieldId ??
-                              ''
-                            const operator =
-                              customFieldFormulaOperators[field.id] ??
-                              field.formula?.operator ??
-                              '+'
-                            const rightFieldId =
-                              customFieldFormulaRightOperands[field.id] ??
-                              field.formula?.rightFieldId ??
-                              ''
-
-                            try {
-                              onConfigureCustomFieldFormula(field.id, {
-                                leftFieldId,
-                                operator,
-                                rightFieldId,
-                              })
-                              setError(null)
-                            } catch (caught) {
-                              setError(errorMessage(caught))
-                            }
-                          }}
-                        >
-                          <label htmlFor={`formula-left-${field.id}`}>
-                            Left operand for formula {field.name}
-                          </label>
-                          <select
-                            id={`formula-left-${field.id}`}
-                            value={
-                              customFieldFormulaLeftOperands[field.id] ??
-                              field.formula?.leftFieldId ??
-                              ''
-                            }
-                            onChange={(event) =>
-                              setCustomFieldFormulaLeftOperands((current) => ({
-                                ...current,
-                                [field.id]: event.target.value,
-                              }))
-                            }
-                          >
-                            <option value="">Choose field</option>
-                            {customFields
-                              .filter(
-                                (candidate) =>
-                                  candidate.id !== field.id &&
-                                  (candidate.type === 'number' ||
-                                    candidate.type === 'formula'),
-                              )
-                              .map((candidate) => (
-                                <option key={candidate.id} value={candidate.id}>
-                                  {candidate.name}
-                                </option>
-                              ))}
-                          </select>
-                          <label htmlFor={`formula-operator-${field.id}`}>
-                            Operator for formula {field.name}
-                          </label>
-                          <select
-                            id={`formula-operator-${field.id}`}
-                            value={
-                              customFieldFormulaOperators[field.id] ??
-                              field.formula?.operator ??
-                              '+'
-                            }
-                            onChange={(event) =>
-                              setCustomFieldFormulaOperators((current) => ({
-                                ...current,
-                                [field.id]: event.target.value as CustomFieldFormulaOperator,
-                              }))
-                            }
-                          >
-                            <option value="+">+</option>
-                            <option value="-">-</option>
-                            <option value="*">*</option>
-                            <option value="/">/</option>
-                          </select>
-                          <label htmlFor={`formula-right-${field.id}`}>
-                            Right operand for formula {field.name}
-                          </label>
-                          <select
-                            id={`formula-right-${field.id}`}
-                            value={
-                              customFieldFormulaRightOperands[field.id] ??
-                              field.formula?.rightFieldId ??
-                              ''
-                            }
-                            onChange={(event) =>
-                              setCustomFieldFormulaRightOperands((current) => ({
-                                ...current,
-                                [field.id]: event.target.value,
-                              }))
-                            }
-                          >
-                            <option value="">Choose field</option>
-                            {customFields
-                              .filter(
-                                (candidate) =>
-                                  candidate.id !== field.id &&
-                                  (candidate.type === 'number' ||
-                                    candidate.type === 'formula'),
-                              )
-                              .map((candidate) => (
-                                <option key={candidate.id} value={candidate.id}>
-                                  {candidate.name}
-                                </option>
-                              ))}
-                          </select>
-                          <button type="submit">
-                            Configure formula {field.name}
-                          </button>
-                        </form>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            try {
-                              onConfigureCustomFieldFormula(field.id, null)
-                              setCustomFieldFormulaLeftOperands((current) => {
-                                const next = { ...current }
-                                delete next[field.id]
-                                return next
-                              })
-                              setCustomFieldFormulaOperators((current) => {
-                                const next = { ...current }
-                                delete next[field.id]
-                                return next
-                              })
-                              setCustomFieldFormulaRightOperands((current) => {
-                                const next = { ...current }
-                                delete next[field.id]
-                                return next
-                              })
-                              setError(null)
-                            } catch (caught) {
-                              setError(errorMessage(caught))
-                            }
-                          }}
-                        >
-                          Clear formula {field.name}
-                        </button>
-                      </>
-                    ) : null}
-                    {onDeleteCustomField ? (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteCustomField(field.id)}
-                      >
-                        Delete custom field {field.name}
-                      </button>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-      ) : null}
-
-      {onCreatePerson ? (
-        <section>
-          <h2>People</h2>
-          <form onSubmit={submitPerson}>
-            <label htmlFor="person-name">Person name</label>
-            <input
-              id="person-name"
-              value={personName}
-              onChange={(event) => setPersonName(event.target.value)}
-            />
-            <button type="submit">Add person</button>
-          </form>
-
-          {people.length === 0 ? (
-            <p>No people yet.</p>
-          ) : (
-            <ul>
-              {people.map((person) => {
-                const editedPersonName =
-                  personEdits[person.id] ?? person.name
-
-                return (
-                  <li key={person.id}>
-                    <span>{person.name}</span>
-                    {onRenamePerson ? (
-                      <form
-                        onSubmit={(event) => {
-                          event.preventDefault()
-
-                          try {
-                            onRenamePerson(person.id, editedPersonName)
-                            setPersonEdits((current) => {
-                              const next = { ...current }
-                              delete next[person.id]
-                              return next
-                            })
-                            setError(null)
-                          } catch (caught) {
-                            setError(errorMessage(caught))
-                          }
-                        }}
-                      >
-                        <label htmlFor={`person-edit-${person.id}`}>
-                          Name for person {person.name}
-                        </label>
-                        <input
-                          id={`person-edit-${person.id}`}
-                          value={editedPersonName}
-                          onChange={(event) =>
-                            setPersonEdits((current) => ({
-                              ...current,
-                              [person.id]: event.target.value,
-                            }))
-                          }
-                        />
-                        <button type="submit">
-                          Save person name for {person.name}
-                        </button>
-                      </form>
-                    ) : null}
-                    {onDeletePerson ? (
-                      <button
-                        type="button"
-                        onClick={() => onDeletePerson(person.id)}
-                      >
-                        Delete person {person.name}
-                      </button>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-      ) : null}
-
-      {onCreateTag ? (
-        <section>
-          <h2>Tags</h2>
-          <form onSubmit={submitTag}>
-            <label htmlFor="tag-name">Tag name</label>
-            <input
-              id="tag-name"
-              value={tagName}
-              onChange={(event) => setTagName(event.target.value)}
-            />
-            <button type="submit">Add tag</button>
-          </form>
-
-          {tags.length === 0 ? (
-            <p>No tags yet.</p>
-          ) : (
-            <ul>
-              {tags.map((tag) => {
-                const editedTagName = tagEdits[tag.id] ?? tag.name
-
-                return (
-                  <li key={tag.id}>
-                    <span>{tag.name}</span>
-                    {onRenameTag ? (
-                      <form
-                        onSubmit={(event) => {
-                          event.preventDefault()
-
-                          try {
-                            onRenameTag(tag.id, editedTagName)
-                            setTagEdits((current) => {
-                              const next = { ...current }
-                              delete next[tag.id]
-                              return next
-                            })
-                            setError(null)
-                          } catch (caught) {
-                            setError(errorMessage(caught))
-                          }
-                        }}
-                      >
-                        <label htmlFor={`tag-edit-${tag.id}`}>
-                          Name for tag {tag.name}
-                        </label>
-                        <input
-                          id={`tag-edit-${tag.id}`}
-                          value={editedTagName}
-                          onChange={(event) =>
-                            setTagEdits((current) => ({
-                              ...current,
-                              [tag.id]: event.target.value,
-                            }))
-                          }
-                        />
-                        <button type="submit">
-                          Save tag name for {tag.name}
-                        </button>
-                      </form>
-                    ) : null}
-                    {onDeleteTag ? (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteTag(tag.id)}
-                      >
-                        Delete tag {tag.name}
-                      </button>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
-      ) : null}
+      <WorkspaceMetadataPanels
+        areas={areas}
+        activeProjects={activeProjects}
+        customFields={customFields}
+        people={people}
+        tags={tags}
+        setError={setError}
+        clearTaskFieldDrafts={fieldId => setCustomFieldValueDrafts(current =>
+          Object.fromEntries(Object.entries(current).filter(([key]) => !key.endsWith(`:${fieldId}`))),
+        )}
+        onAddCustomFieldOption={onAddCustomFieldOption}
+        onChangeCustomFieldType={onChangeCustomFieldType}
+        onConfigureCustomFieldFormula={onConfigureCustomFieldFormula}
+        onCreateArea={onCreateArea}
+        onCreateCustomField={onCreateCustomField}
+        onCreatePerson={onCreatePerson}
+        onCreateTag={onCreateTag}
+        onDeleteArea={onDeleteArea}
+        onDeleteCustomField={onDeleteCustomField}
+        onDeleteCustomFieldOption={onDeleteCustomFieldOption}
+        onDeletePerson={onDeletePerson}
+        onDeleteTag={onDeleteTag}
+        onMoveArea={onMoveArea}
+        onRenameArea={onRenameArea}
+        onRenameCustomField={onRenameCustomField}
+        onRenameCustomFieldOption={onRenameCustomFieldOption}
+        onRenamePerson={onRenamePerson}
+        onRenameTag={onRenameTag}
+      />
 
       {activeProjects.length === 0 ? (
         <div role="status" aria-label="Empty workspace guidance" className="workspace-empty-guidance">
@@ -2681,8 +1923,8 @@ export function App({
               updatePreferences({ ganttNonWorkingDates: next })
               setGanttNonWorkingDateDraft('')
               setError(null)
-            } catch (caught) {
-              setError(errorMessage(caught))
+            } catch (error_) {
+              setError(errorMessage(error_))
             }
           }}
           onRemoveNonWorkingDate={date => {
@@ -2852,7 +2094,7 @@ export function App({
                       onDrop={event=>{
                         event.preventDefault()
                         const source=event.dataTransfer.getData('application/x-uduzgak-project')
-                        if(source && source!==project.id)onMoveProjectAfter(source,project.id)
+                        if(source && source!==project.id){onMoveProjectAfter(source,project.id)}
                       }}>Drop after project {project.name}</button>
                   ) : null}
                   <button type="button" aria-label={`Drop before project ${project.name}`}
@@ -2860,7 +2102,7 @@ export function App({
                     onDrop={event=>{
                       event.preventDefault()
                       const source=event.dataTransfer.getData('application/x-uduzgak-project')
-                      if(source && source!==project.id)onMoveProjectBefore(source,project.id)
+                      if(source && source!==project.id){onMoveProjectBefore(source,project.id)}
                     }}>Drop before project {project.name}</button>
                 </div>
               ) : null}
@@ -2935,8 +2177,8 @@ export function App({
                         return next
                       })
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -3008,8 +2250,8 @@ export function App({
                           [project.id]: '',
                         }))
                         setError(null)
-                      } catch (caught) {
-                        setError(errorMessage(caught))
+                      } catch (error_) {
+                        setError(errorMessage(error_))
                       }
                     }}
                   >
@@ -3069,7 +2311,7 @@ export function App({
                                     onDrop={event=>{
                                       event.preventDefault()
                                       const source=event.dataTransfer.getData('application/x-uduzgak-list')
-                                      if(source && source!==list.id)onMoveTaskListAfter(source,list.id)
+                                      if(source && source!==list.id){onMoveTaskListAfter(source,list.id)}
                                     }}>Drop after list {list.name}</button>
                                 ) : null}
                                 <button type="button" aria-label={`Drop before list ${list.name}`}
@@ -3077,7 +2319,7 @@ export function App({
                                   onDrop={event=>{
                                     event.preventDefault()
                                     const source=event.dataTransfer.getData('application/x-uduzgak-list')
-                                    if(source && source!==list.id)onMoveTaskListBefore(source,list.id)
+                                    if(source && source!==list.id){onMoveTaskListBefore(source,list.id)}
                                   }}>Drop before list {list.name}</button>
                               </div>
                             ) : null}
@@ -3163,8 +2405,8 @@ export function App({
                     try {
                       onSaveProjectTemplate(project.id, project.name)
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -3218,8 +2460,8 @@ export function App({
                         [project.id]: '',
                       }))
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -3737,7 +2979,7 @@ export function App({
                             onChangeTaskStatus(task.id, nextStatus)
                             setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
                             setBoardDragResult(`Moved ${task.title} to ${nextStatus === 'doing' ? 'Doing' : 'Done'}`)
-                            if (event.detail === 0) document.getElementById(`task-status-${task.id}`)?.focus()
+                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
                           }}>Move {task.title} to {task.status === 'todo' ? 'Doing' : 'Done'}</button>
                         ) : null}
                         {task.status !== 'todo' ? (
@@ -3746,7 +2988,7 @@ export function App({
                             onChangeTaskStatus(task.id, previousStatus)
                             setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
                             setBoardDragResult(`Moved ${task.title} to ${previousStatus === 'doing' ? 'Doing' : 'To do'}`)
-                            if (event.detail === 0) document.getElementById(`task-status-${task.id}`)?.focus()
+                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
                           }}>Move {task.title} to {task.status === 'done' ? 'Doing' : 'To do'}</button>
                         ) : null}
                         {task.status === 'todo' ? (
@@ -3754,7 +2996,7 @@ export function App({
                             onChangeTaskStatus(task.id, 'done')
                             setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
                             setBoardDragResult(`Moved ${task.title} to Done`)
-                            if (event.detail === 0) document.getElementById(`task-status-${task.id}`)?.focus()
+                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
                           }}>Move {task.title} directly to Done</button>
                         ) : null}
                         {task.status === 'done' ? (
@@ -3762,7 +3004,7 @@ export function App({
                             onChangeTaskStatus(task.id, 'todo')
                             setLastBoardStatusChange({ taskId: task.id, previousStatus: task.status, taskTitle: task.title })
                             setBoardDragResult(`Moved ${task.title} to To do`)
-                            if (event.detail === 0) document.getElementById(`task-status-${task.id}`)?.focus()
+                            if (event.detail === 0) {document.getElementById(`task-status-${task.id}`)?.focus()}
                           }}>Move {task.title} directly to To do</button>
                         ) : null}
                           </div>
@@ -3803,8 +3045,8 @@ export function App({
                                     [task.id]: '',
                                   }))
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             >
@@ -4157,7 +3399,7 @@ export function App({
                                   if (draggedTaskId && draggedTaskId !== task.id) {
                                     onMoveTaskAfter(draggedTaskId, task.id)
                                     const draggedTask = activeTasks.find((candidate) => candidate.id === draggedTaskId)
-                                    if (draggedTask) setTaskReorderResult(`Moved ${draggedTask.title} after ${task.title}`)
+                                    if (draggedTask) {setTaskReorderResult(`Moved ${draggedTask.title} after ${task.title}`)}
                                   }
                                 }}>Drop after {task.title}</button>
                             ) : null}
@@ -4166,7 +3408,7 @@ export function App({
                               onDrop={(event) => {
                                 event.preventDefault()
                                 const draggedTaskId = event.dataTransfer.getData('text/plain')
-                                if (draggedTaskId && draggedTaskId !== task.id) onMoveTaskBefore(draggedTaskId, task.id)
+                                if (draggedTaskId && draggedTaskId !== task.id) {onMoveTaskBefore(draggedTaskId, task.id)}
                               }}>Drop before {task.title}</button>
                           </>
                         ) : null}
@@ -4232,8 +3474,8 @@ export function App({
                                   [task.id]: '',
                                 }))
                                 setError(null)
-                              } catch (caught) {
-                                setError(errorMessage(caught))
+                              } catch (error_) {
+                                setError(errorMessage(error_))
                               }
                             }}
                           >
@@ -4276,8 +3518,8 @@ export function App({
                                     [task.id]: '',
                                   }))
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             >
@@ -4378,8 +3620,8 @@ export function App({
                                                 return next
                                               })
                                               setError(null)
-                                            } catch (caught) {
-                                              setError(errorMessage(caught))
+                                            } catch (error_) {
+                                              setError(errorMessage(error_))
                                             }
                                           }}
                                         >
@@ -4473,8 +3715,8 @@ export function App({
                                   return next
                                 })
                                 setError(null)
-                              } catch (caught) {
-                                setError(errorMessage(caught))
+                              } catch (error_) {
+                                setError(errorMessage(error_))
                               }
                             }}
                           >
@@ -4564,8 +3806,8 @@ export function App({
                                     raw === '' ? null : Number(raw),
                                   )
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             />
@@ -4611,8 +3853,8 @@ export function App({
                                     [task.id]: '',
                                   }))
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             >
@@ -4627,8 +3869,8 @@ export function App({
                                   try {
                                     onStartTaskTimer(task.id)
                                     setError(null)
-                                  } catch (caught) {
-                                    setError(errorMessage(caught))
+                                  } catch (error_) {
+                                    setError(errorMessage(error_))
                                   }
                                 }}
                               >
@@ -4646,8 +3888,8 @@ export function App({
                                     try {
                                       onStopTaskTimer(task.id)
                                       setError(null)
-                                    } catch (caught) {
-                                      setError(errorMessage(caught))
+                                    } catch (error_) {
+                                      setError(errorMessage(error_))
                                     }
                                   }}
                                 >
@@ -4668,8 +3910,8 @@ export function App({
                                         try {
                                           onDeleteTaskTimeEntry(task.id, entry.id)
                                           setError(null)
-                                        } catch (caught) {
-                                          setError(errorMessage(caught))
+                                        } catch (error_) {
+                                          setError(errorMessage(error_))
                                         }
                                       }}
                                     >
@@ -4706,8 +3948,8 @@ export function App({
                                   })
                                   input.value = ''
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             />
@@ -4730,8 +3972,8 @@ export function App({
                                             attachment.id,
                                           )
                                           setError(null)
-                                        } catch (caught) {
-                                          setError(errorMessage(caught))
+                                        } catch (error_) {
+                                          setError(errorMessage(error_))
                                         }
                                       }}
                                     >
@@ -4805,8 +4047,8 @@ export function App({
                                         },
                                   )
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             >
@@ -4834,8 +4076,8 @@ export function App({
                                         interval: Number(event.target.value),
                                       })
                                       setError(null)
-                                    } catch (caught) {
-                                      setError(errorMessage(caught))
+                                    } catch (error_) {
+                                      setError(errorMessage(error_))
                                     }
                                   }}
                                 />
@@ -4911,8 +4153,8 @@ export function App({
                               try {
                                 onSaveTaskTemplate(task.id, task.title)
                                 setError(null)
-                              } catch (caught) {
-                                setError(errorMessage(caught))
+                              } catch (error_) {
+                                setError(errorMessage(error_))
                               }
                             }}
                           >
@@ -5030,8 +4272,8 @@ export function App({
                             selectedListId || undefined,
                           )
                           setError(null)
-                        } catch (caught) {
-                          setError(errorMessage(caught))
+                        } catch (error_) {
+                          setError(errorMessage(error_))
                         }
                       }}
                     >
@@ -5067,8 +4309,8 @@ export function App({
                       try {
                         onCreateProjectFromTemplate(template.id)
                         setError(null)
-                      } catch (caught) {
-                        setError(errorMessage(caught))
+                      } catch (error_) {
+                        setError(errorMessage(error_))
                       }
                     }}
                   >
