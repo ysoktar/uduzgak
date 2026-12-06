@@ -484,8 +484,8 @@ export function App({
       onCreateCustomField(customFieldName, customFieldType)
       setCustomFieldName('')
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -500,8 +500,8 @@ export function App({
       onCreatePerson(personName)
       setPersonName('')
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -516,8 +516,8 @@ export function App({
       onCreateTag(tagName)
       setTagName('')
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -532,8 +532,8 @@ export function App({
       onCreateArea(areaName)
       setAreaName('')
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -548,8 +548,8 @@ export function App({
       onCreateProject(projectName)
       setProjectName('')
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -590,8 +590,8 @@ export function App({
       const filter = createCustomFieldTaskFilter(field, value)
       updateFilterSortPreferences({ customFieldFilter: filter })
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -774,8 +774,8 @@ export function App({
       setSelectedTaskIds([])
       setBulkDeletePending(false)
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -791,8 +791,8 @@ export function App({
     try {
       onChangeTaskGanttSchedule(taskId, startDate, dueDate)
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -848,8 +848,8 @@ export function App({
       action()
       setSelectedArchivedTaskIds([])
       setError(null)
-    } catch (caught) {
-      setError(errorMessage(caught))
+    } catch (error_) {
+      setError(errorMessage(error_))
     }
   }
 
@@ -1767,8 +1767,8 @@ export function App({
             onViewPreferencesChange?.(next)
             setFilterSetName('')
             setError(null)
-          } catch (caught) {
-            setError(errorMessage(caught))
+          } catch (error_) {
+            setError(errorMessage(error_))
           }
         }}
       >
@@ -1795,8 +1795,8 @@ export function App({
                       syncCustomFieldFilterEditor(next)
                       onViewPreferencesChange?.(next)
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -1815,8 +1815,8 @@ export function App({
                       syncCustomFieldFilterEditor(next)
                       onViewPreferencesChange?.(next)
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -1843,8 +1843,8 @@ export function App({
             onViewPreferencesChange?.(next)
             setSavedViewName('')
             setError(null)
-          } catch (caught) {
-            setError(errorMessage(caught))
+          } catch (error_) {
+            setError(errorMessage(error_))
           }
         }}
       >
@@ -1871,8 +1871,8 @@ export function App({
                       syncCustomFieldFilterEditor(next)
                       onViewPreferencesChange?.(next)
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -1890,8 +1890,8 @@ export function App({
                       setViewPreferences(next)
                       onViewPreferencesChange?.(next)
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -1992,8 +1992,8 @@ export function App({
                               return next
                             })
                             setError(null)
-                          } catch (caught) {
-                            setError(errorMessage(caught))
+                          } catch (error_) {
+                            setError(errorMessage(error_))
                           }
                         }}
                       >
@@ -2089,8 +2089,8 @@ export function App({
                               return next
                             })
                             setError(null)
-                          } catch (caught) {
-                            setError(errorMessage(caught))
+                          } catch (error_) {
+                            setError(errorMessage(error_))
                           }
                         }}
                       >
@@ -2183,8 +2183,8 @@ export function App({
                                 ),
                               )
                               setError(null)
-                            } catch (caught) {
-                              setError(errorMessage(caught))
+                            } catch (error_) {
+                              setError(errorMessage(error_))
                             }
                           }}
                         >
@@ -2209,8 +2209,8 @@ export function App({
                                   [field.id]: '',
                                 }))
                                 setError(null)
-                              } catch (caught) {
-                                setError(errorMessage(caught))
+                              } catch (error_) {
+                                setError(errorMessage(error_))
                               }
                             }}
                           >
@@ -2266,8 +2266,8 @@ export function App({
                                             },
                                           )
                                           setError(null)
-                                        } catch (caught) {
-                                          setError(errorMessage(caught))
+                                        } catch (error_) {
+                                          setError(errorMessage(error_))
                                         }
                                       }}
                                     >
@@ -2339,8 +2339,8 @@ export function App({
                                 rightFieldId,
                               })
                               setError(null)
-                            } catch (caught) {
-                              setError(errorMessage(caught))
+                            } catch (error_) {
+                              setError(errorMessage(error_))
                             }
                           }}
                         >
@@ -2453,8 +2453,8 @@ export function App({
                                 return next
                               })
                               setError(null)
-                            } catch (caught) {
-                              setError(errorMessage(caught))
+                            } catch (error_) {
+                              setError(errorMessage(error_))
                             }
                           }}
                         >
@@ -2515,8 +2515,8 @@ export function App({
                               return next
                             })
                             setError(null)
-                          } catch (caught) {
-                            setError(errorMessage(caught))
+                          } catch (error_) {
+                            setError(errorMessage(error_))
                           }
                         }}
                       >
@@ -2590,8 +2590,8 @@ export function App({
                               return next
                             })
                             setError(null)
-                          } catch (caught) {
-                            setError(errorMessage(caught))
+                          } catch (error_) {
+                            setError(errorMessage(error_))
                           }
                         }}
                       >
@@ -2681,8 +2681,8 @@ export function App({
               updatePreferences({ ganttNonWorkingDates: next })
               setGanttNonWorkingDateDraft('')
               setError(null)
-            } catch (caught) {
-              setError(errorMessage(caught))
+            } catch (error_) {
+              setError(errorMessage(error_))
             }
           }}
           onRemoveNonWorkingDate={date => {
@@ -2935,8 +2935,8 @@ export function App({
                         return next
                       })
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -3008,8 +3008,8 @@ export function App({
                           [project.id]: '',
                         }))
                         setError(null)
-                      } catch (caught) {
-                        setError(errorMessage(caught))
+                      } catch (error_) {
+                        setError(errorMessage(error_))
                       }
                     }}
                   >
@@ -3163,8 +3163,8 @@ export function App({
                     try {
                       onSaveProjectTemplate(project.id, project.name)
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -3218,8 +3218,8 @@ export function App({
                         [project.id]: '',
                       }))
                       setError(null)
-                    } catch (caught) {
-                      setError(errorMessage(caught))
+                    } catch (error_) {
+                      setError(errorMessage(error_))
                     }
                   }}
                 >
@@ -3803,8 +3803,8 @@ export function App({
                                     [task.id]: '',
                                   }))
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             >
@@ -4232,8 +4232,8 @@ export function App({
                                   [task.id]: '',
                                 }))
                                 setError(null)
-                              } catch (caught) {
-                                setError(errorMessage(caught))
+                              } catch (error_) {
+                                setError(errorMessage(error_))
                               }
                             }}
                           >
@@ -4276,8 +4276,8 @@ export function App({
                                     [task.id]: '',
                                   }))
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             >
@@ -4378,8 +4378,8 @@ export function App({
                                                 return next
                                               })
                                               setError(null)
-                                            } catch (caught) {
-                                              setError(errorMessage(caught))
+                                            } catch (error_) {
+                                              setError(errorMessage(error_))
                                             }
                                           }}
                                         >
@@ -4473,8 +4473,8 @@ export function App({
                                   return next
                                 })
                                 setError(null)
-                              } catch (caught) {
-                                setError(errorMessage(caught))
+                              } catch (error_) {
+                                setError(errorMessage(error_))
                               }
                             }}
                           >
@@ -4564,8 +4564,8 @@ export function App({
                                     raw === '' ? null : Number(raw),
                                   )
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             />
@@ -4611,8 +4611,8 @@ export function App({
                                     [task.id]: '',
                                   }))
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             >
@@ -4627,8 +4627,8 @@ export function App({
                                   try {
                                     onStartTaskTimer(task.id)
                                     setError(null)
-                                  } catch (caught) {
-                                    setError(errorMessage(caught))
+                                  } catch (error_) {
+                                    setError(errorMessage(error_))
                                   }
                                 }}
                               >
@@ -4646,8 +4646,8 @@ export function App({
                                     try {
                                       onStopTaskTimer(task.id)
                                       setError(null)
-                                    } catch (caught) {
-                                      setError(errorMessage(caught))
+                                    } catch (error_) {
+                                      setError(errorMessage(error_))
                                     }
                                   }}
                                 >
@@ -4668,8 +4668,8 @@ export function App({
                                         try {
                                           onDeleteTaskTimeEntry(task.id, entry.id)
                                           setError(null)
-                                        } catch (caught) {
-                                          setError(errorMessage(caught))
+                                        } catch (error_) {
+                                          setError(errorMessage(error_))
                                         }
                                       }}
                                     >
@@ -4706,8 +4706,8 @@ export function App({
                                   })
                                   input.value = ''
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             />
@@ -4730,8 +4730,8 @@ export function App({
                                             attachment.id,
                                           )
                                           setError(null)
-                                        } catch (caught) {
-                                          setError(errorMessage(caught))
+                                        } catch (error_) {
+                                          setError(errorMessage(error_))
                                         }
                                       }}
                                     >
@@ -4805,8 +4805,8 @@ export function App({
                                         },
                                   )
                                   setError(null)
-                                } catch (caught) {
-                                  setError(errorMessage(caught))
+                                } catch (error_) {
+                                  setError(errorMessage(error_))
                                 }
                               }}
                             >
@@ -4834,8 +4834,8 @@ export function App({
                                         interval: Number(event.target.value),
                                       })
                                       setError(null)
-                                    } catch (caught) {
-                                      setError(errorMessage(caught))
+                                    } catch (error_) {
+                                      setError(errorMessage(error_))
                                     }
                                   }}
                                 />
@@ -4911,8 +4911,8 @@ export function App({
                               try {
                                 onSaveTaskTemplate(task.id, task.title)
                                 setError(null)
-                              } catch (caught) {
-                                setError(errorMessage(caught))
+                              } catch (error_) {
+                                setError(errorMessage(error_))
                               }
                             }}
                           >
@@ -5030,8 +5030,8 @@ export function App({
                             selectedListId || undefined,
                           )
                           setError(null)
-                        } catch (caught) {
-                          setError(errorMessage(caught))
+                        } catch (error_) {
+                          setError(errorMessage(error_))
                         }
                       }}
                     >
@@ -5067,8 +5067,8 @@ export function App({
                       try {
                         onCreateProjectFromTemplate(template.id)
                         setError(null)
-                      } catch (caught) {
-                        setError(errorMessage(caught))
+                      } catch (error_) {
+                        setError(errorMessage(error_))
                       }
                     }}
                   >
