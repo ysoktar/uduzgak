@@ -1,3 +1,7 @@
+import { WorkspaceTemplates } from './WorkspaceTemplates'
+import type { WorkspaceTemplateCommands } from './WorkspaceTemplates'
+import { ProjectCreator, ProjectEditor, ListCreator, ListEditor, TaskCreator, SubtaskCreator, useWorkspaceHierarchyEditing } from './WorkspaceHierarchyEditing'
+import type { WorkspaceHierarchyCommands } from './WorkspaceHierarchyEditing'
 import { TaskCustomFieldEditor, useTaskCustomFieldEditing } from './TaskCustomFieldEditing'
 import type { TaskCustomFieldCommands } from './TaskCustomFieldEditing'
 import { TaskTimeEditor, useTaskTimeEditing } from './TaskTimeEditing'
@@ -14,7 +18,6 @@ import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import { TaskTextEditor, useTaskTextEditing } from './TaskTextEditing'
 import { errorMessage } from './workspace-ui-error'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
 import { GanttViewControls } from './GanttViewControls'
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
@@ -29,12 +32,12 @@ import type { TaskRelationshipType } from './domain/task-relationship'
 import { summarizeTaskRelationships } from './domain/task-relationship-summary'
 import { createDefaultViewPreferences } from './domain/view-preferences'
 import type { TaskViewMode, ViewPreferences } from './domain/view-preferences'
-import type { TaskPriority, TaskRecurrenceRule, TaskRecurrenceUnit, TaskStatus } from './domain/task'
+import type { TaskAttachmentInput, TaskPriority, TaskRecurrenceRule, TaskRecurrenceUnit, TaskStatus } from './domain/task'
 import type { CustomFieldFormula, CustomFieldType } from './domain/custom-field'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
-export interface AppProps extends TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands {
+export interface AppProps extends WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands {
   state?: WorkspaceState
   onCreateTaskRelationship?: (type: TaskRelationshipType, sourceTaskId: string, targetTaskId: string) => void | boolean
   onDeleteTaskRelationship?: (relationshipId: string) => void | boolean
@@ -59,8 +62,6 @@ export interface AppProps extends TaskCustomFieldCommands, BulkTaskCommands, Tas
   onDeleteArea?: (areaId: string) => void | boolean
   onMoveArea?: (areaId: string, direction: MoveDirection) => void | boolean
   onChangeProjectArea?: (projectId: string, areaId: string | null) => void | boolean
-  onCreateTaskList?: (projectId: string, name: string) => void | boolean
-  onRenameTaskList?: (listId: string, name: string) => void | boolean
   onDeleteTaskList?: (listId: string) => void | boolean
   onMoveTaskList?: (listId: string, direction: MoveDirection) => void | boolean
   onMoveTaskListBefore?: (listId: string, targetListId: string) => void | boolean
@@ -69,19 +70,8 @@ export interface AppProps extends TaskCustomFieldCommands, BulkTaskCommands, Tas
   onMoveProject?: (projectId: string, direction: MoveDirection) => void | boolean
   onMoveProjectBefore?: (projectId: string, targetProjectId: string) => void | boolean
   onMoveProjectAfter?: (projectId: string, targetProjectId: string) => void | boolean
-  onCreateProject?: (name: string) => void | boolean
-  onSaveProjectTemplate?: (projectId: string, name: string) => void | boolean
-  onCreateProjectFromTemplate?: (templateId: string) => void | boolean
-  onDeleteProjectTemplate?: (templateId: string) => void | boolean
-  onSaveTaskTemplate?: (taskId: string, name: string) => void | boolean
-  onCreateTaskFromTemplate?: (templateId: string, projectId: string, listId?: string) => void | boolean
-  onDeleteTaskTemplate?: (templateId: string) => void | boolean
   onArchiveProject?: (projectId: string) => void | boolean
   onRestoreProject?: (projectId: string) => void | boolean
-  onRenameProject?: (projectId: string, name: string) => void | boolean
-  onChangeProjectDescription?: (projectId: string, description: string | null) => void | boolean
-  onCreateTask?: (projectId: string, title: string, listId?: string) => void | boolean
-  onCreateSubtask?: (parentTaskId: string, title: string) => void | boolean
   onDuplicateTask?: (taskId: string) => void | boolean
   onArchiveTask?: (taskId: string) => void | boolean
   onRestoreTask?: (taskId: string) => void | boolean
@@ -96,7 +86,7 @@ export interface AppProps extends TaskCustomFieldCommands, BulkTaskCommands, Tas
   onChangeTaskRecurrence?: (taskId: string, recurrence: TaskRecurrenceRule | null) => void | boolean
   onAddTaskAttachment?: (
     taskId: string,
-    input: { name: string; sizeBytes: number; mediaType?: string },
+    input: TaskAttachmentInput,
   ) => void | boolean
   onDeleteTaskAttachment?: (taskId: string, attachmentId: string) => void | boolean
   onChangeTaskPriority?: (taskId: string, priority: TaskPriority) => void | boolean
@@ -255,16 +245,6 @@ export function App({
   const [relationshipTargets, setRelationshipTargets] = useState<
     Record<string, string>
   >({})
-  const [listNames, setListNames] = useState<Record<string, string>>({})
-  const [listEdits, setListEdits] = useState<Record<string, string>>({})
-  const [projectName, setProjectName] = useState('')
-  const [projectEdits, setProjectEdits] = useState<Record<string, string>>({})
-  const [projectDescriptions, setProjectDescriptions] = useState<Record<string, string>>({})
-  const [taskTitles, setTaskTitles] = useState<Record<string, string>>({})
-  const [newTaskLists, setNewTaskLists] = useState<Record<string, string>>({})
-  const [subtaskTitles, setSubtaskTitles] = useState<Record<string, string>>({})
-  const [taskTemplateProjects, setTaskTemplateProjects] = useState<Record<string, string>>({})
-  const [taskTemplateLists, setTaskTemplateLists] = useState<Record<string, string>>({})
   const [filterSetName, setFilterSetName] = useState('')
   const [savedViewName, setSavedViewName] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -281,29 +261,16 @@ export function App({
   const taskChecklistEditing = useTaskChecklistEditing({ onAddChecklistItem, onRenameChecklistItem, onChangeChecklistItemCompleted, onDeleteChecklistItem, onMoveChecklistItem }, setError)
   const [taskReorderResult, setTaskReorderResult] = useState('')
 
-  function submitProject(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    if (!onCreateProject) {
-      return
-    }
-
-    try {
-      if (onCreateProject(projectName) === false) {return}
-      setProjectName('')
-      setError(null)
-    } catch (error_) {
-      setError(errorMessage(error_))
-    }
-  }
+  const hierarchy = useWorkspaceHierarchyEditing({
+    onCreateProject, onRenameProject, onChangeProjectDescription,
+    onCreateTaskList, onRenameTaskList, onCreateTask, onCreateSubtask,
+  }, setError)
 
   const relationships = state.relationships ?? []
   const people = state.people ?? []
   const tags = state.tags ?? []
   const areas = state.areas ?? []
   const lists = state.lists ?? []
-  const projectTemplates = state.projectTemplates ?? []
-  const taskTemplates = state.taskTemplates ?? []
   const activeProjects = state.projects.filter(
     (project) => project.archivedAt === undefined,
   )
@@ -862,17 +829,7 @@ export function App({
         </div>
       ) : null}
       <span id="project-create" />
-      {onCreateProject ? (
-        <form onSubmit={submitProject}>
-          <label htmlFor="project-name">Project name</label>
-          <input
-            id="project-name"
-            value={projectName}
-            onChange={(event) => setProjectName(event.target.value)}
-          />
-          <button type="submit">Add project</button>
-        </form>
-      ) : null}
+      <ProjectCreator editing={hierarchy.project} />
 
       {taskViewMode === 'gantt' && activeProjects.length > 0 ? (
         <GanttViewControls {...gantt.controls} />
@@ -890,12 +847,6 @@ export function App({
           )
           const tasks = visibleTasks.filter(task => task.projectId === project.id)
           const projection = createTaskViewProjection(taskViewMode, tasks, projectLists, taskGroup)
-          const listName = listNames[project.id] ?? ''
-          const taskTitle = taskTitles[project.id] ?? ''
-          const newTaskListId = newTaskLists[project.id] ?? ''
-          const editedProjectName = projectEdits[project.id] ?? project.name
-          const editedProjectDescription =
-            projectDescriptions[project.id] ?? project.description ?? ''
           const projectSummary = summarizeTasks(projectTasks)
 
           return (
@@ -984,122 +935,18 @@ export function App({
                 </>
               ) : null}
 
-              {onRenameProject ? (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault()
+              <ProjectEditor project={project} editing={hierarchy.project} />
 
-                    try {
-                      if (onRenameProject(project.id, editedProjectName) === false) {return}
-                      setProjectEdits((current) => {
-                        const next = { ...current }
-                        delete next[project.id]
-                        return next
-                      })
-                      setError(null)
-                    } catch (error_) {
-                      setError(errorMessage(error_))
-                    }
-                  }}
-                >
-                  <label htmlFor={`project-edit-${project.id}`}>
-                    Name for {project.name}
-                  </label>
-                  <input
-                    id={`project-edit-${project.id}`}
-                    value={editedProjectName}
-                    onChange={(event) =>
-                      setProjectEdits((current) => ({
-                        ...current,
-                        [project.id]: event.target.value,
-                      }))
-                    }
-                  />
-                  <button type="submit">
-                    Save project name for {project.name}
-                  </button>
-                </form>
-              ) : null}
-
-              {onChangeProjectDescription ? (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault()
-
-                    if (onChangeProjectDescription(
-                      project.id,
-                      editedProjectDescription || null,
-                    ) === false) {return}
-                    setProjectDescriptions((current) => {
-                      const next = { ...current }
-                      delete next[project.id]
-                      return next
-                    })
-                  }}
-                >
-                  <label htmlFor={`project-description-${project.id}`}>
-                    Description for {project.name}
-                  </label>
-                  <textarea
-                    id={`project-description-${project.id}`}
-                    value={editedProjectDescription}
-                    onChange={(event) =>
-                      setProjectDescriptions((current) => ({
-                        ...current,
-                        [project.id]: event.target.value,
-                      }))
-                    }
-                  />
-                  <button type="submit">
-                    Save project description for {project.name}
-                  </button>
-                </form>
-              ) : null}
-
-              {onCreateTaskList ? (
+              {hierarchy.list.canCreate ? (
                 <section>
                   <h3>Lists for {project.name}</h3>
-                  <form
-                    onSubmit={(event) => {
-                      event.preventDefault()
-
-                      try {
-                        if (onCreateTaskList(project.id, listName) === false) {return}
-                        setListNames((current) => ({
-                          ...current,
-                          [project.id]: '',
-                        }))
-                        setError(null)
-                      } catch (error_) {
-                        setError(errorMessage(error_))
-                      }
-                    }}
-                  >
-                    <label htmlFor={`list-name-${project.id}`}>
-                      List name for {project.name}
-                    </label>
-                    <input
-                      id={`list-name-${project.id}`}
-                      value={listName}
-                      onChange={(event) =>
-                        setListNames((current) => ({
-                          ...current,
-                          [project.id]: event.target.value,
-                        }))
-                      }
-                    />
-                    <button type="submit">
-                      Add list to {project.name}
-                    </button>
-                  </form>
+                  <ListCreator project={project} editing={hierarchy.list} />
 
                   {projectLists.length === 0 ? (
                     <p>No lists yet.</p>
                   ) : (
                     <ul>
                       {projectLists.map((list) => {
-                        const editedName = listEdits[list.id] ?? list.name
-
                         return (
                           <li key={list.id}>
                             <span>
@@ -1172,36 +1019,7 @@ export function App({
                                 </button>
                               </>
                             ) : null}
-                            {onRenameTaskList ? (
-                              <form
-                                onSubmit={(event) => {
-                                  event.preventDefault()
-                                  if (onRenameTaskList(list.id, editedName) === false) {return}
-                                  setListEdits((current) => {
-                                    const next = { ...current }
-                                    delete next[list.id]
-                                    return next
-                                  })
-                                }}
-                              >
-                                <label htmlFor={`list-edit-${list.id}`}>
-                                  Name for list {list.name}
-                                </label>
-                                <input
-                                  id={`list-edit-${list.id}`}
-                                  value={editedName}
-                                  onChange={(event) =>
-                                    setListEdits((current) => ({
-                                      ...current,
-                                      [list.id]: event.target.value,
-                                    }))
-                                  }
-                                />
-                                <button type="submit">
-                                  Save list name for {list.name}
-                                </button>
-                              </form>
-                            ) : null}
+                            <ListEditor list={list} editing={hierarchy.list} />
                             {onDeleteTaskList ? (
                               <button
                                 type="button"
@@ -1262,68 +1080,7 @@ export function App({
                 </button>
               ) : null}
 
-              {onCreateTask ? (
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault()
-
-                    try {
-                      if (onCreateTask(
-                        project.id,
-                        taskTitle,
-                        newTaskListId || undefined,
-                      ) === false) {return}
-                      setTaskTitles((current) => ({
-                        ...current,
-                        [project.id]: '',
-                      }))
-                      setError(null)
-                    } catch (error_) {
-                      setError(errorMessage(error_))
-                    }
-                  }}
-                >
-                  {projectLists.length > 0 ? (
-                    <>
-                      <label htmlFor={`new-task-list-${project.id}`}>
-                        List for new task in {project.name}
-                      </label>
-                      <select
-                        id={`new-task-list-${project.id}`}
-                        value={newTaskListId}
-                        onChange={(event) =>
-                          setNewTaskLists((current) => ({
-                            ...current,
-                            [project.id]: event.target.value,
-                          }))
-                        }
-                      >
-                        <option value="">No list</option>
-                        {projectLists.map((list) => (
-                          <option key={list.id} value={list.id}>
-                            {list.name}
-                          </option>
-                        ))}
-                      </select>
-                    </>
-                  ) : null}
-
-                  <label htmlFor={`task-title-${project.id}`}>
-                    Task title for {project.name}
-                  </label>
-                  <input
-                    id={`task-title-${project.id}`}
-                    value={taskTitle}
-                    onChange={(event) =>
-                      setTaskTitles((current) => ({
-                        ...current,
-                        [project.id]: event.target.value,
-                      }))
-                    }
-                  />
-                  <button type="submit">Add task</button>
-                </form>
-              ) : null}
+              <TaskCreator project={project} lists={projectLists} editing={hierarchy.task} />
 
               {tasks.length === 0 && taskViewMode !== 'board' ? (
                 <p>{projectTasks.length === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
@@ -1464,7 +1221,6 @@ export function App({
                         : state.tasks.find(
                             (candidate) => candidate.id === task.parentTaskId,
                           )
-                    const subtaskTitle = subtaskTitles[task.id] ?? ''
                     const immediateSubtaskCount = activeTasks.filter(
                       (candidate) => candidate.parentTaskId === task.id,
                     ).length
@@ -1819,41 +1575,7 @@ export function App({
                           <span>Subtask of {parentTask.title}</span>
                         ) : null}
 
-                        {onCreateSubtask ? (
-                          <form
-                            onSubmit={(event) => {
-                              event.preventDefault()
-
-                              try {
-                                if (onCreateSubtask(task.id, subtaskTitle) === false) {return}
-                                setSubtaskTitles((current) => ({
-                                  ...current,
-                                  [task.id]: '',
-                                }))
-                                setError(null)
-                              } catch (error_) {
-                                setError(errorMessage(error_))
-                              }
-                            }}
-                          >
-                            <label htmlFor={`subtask-title-${task.id}`}>
-                              Subtask title for {task.title}
-                            </label>
-                            <input
-                              id={`subtask-title-${task.id}`}
-                              value={subtaskTitle}
-                              onChange={(event) =>
-                                setSubtaskTitles((current) => ({
-                                  ...current,
-                                  [task.id]: event.target.value,
-                                }))
-                              }
-                            />
-                            <button type="submit">
-                              Add subtask to {task.title}
-                            </button>
-                          </form>
-                        ) : null}
+                        <SubtaskCreator task={task} editing={hierarchy.task} />
 
                         <TaskChecklistEditor task={task} editing={taskChecklistEditing} />
 
@@ -1920,7 +1642,7 @@ export function App({
                                 }
 
                                 try {
-                                  const attachment: {name: string; sizeBytes: number; mediaType?: string} = {
+                                  const attachment: TaskAttachmentInput = {
                                     name: file.name, sizeBytes: file.size,
                                   }
                                   if (file.type) {attachment.mediaType = file.type}
@@ -2168,147 +1890,17 @@ export function App({
       )}
 
 
-      {taskTemplates.length > 0 ? (
-        <section>
-          <h2>Task templates</h2>
-          <ul>
-            {taskTemplates.map((template) => {
-              const selectedProjectId =
-                taskTemplateProjects[template.id] !== undefined &&
-                activeProjects.some(
-                  (project) =>
-                    project.id === taskTemplateProjects[template.id],
-                )
-                  ? taskTemplateProjects[template.id]
-                  : activeProjects[0]?.id ?? ''
-              const templateLists = lists.filter(
-                (list) => list.projectId === selectedProjectId,
-              )
-              const selectedListId = templateLists.some(
-                (list) => list.id === taskTemplateLists[template.id],
-              )
-                ? taskTemplateLists[template.id]
-                : ''
-
-              return (
-                <li key={template.id}>
-                  <span>{template.name}</span>
-                  <label htmlFor={`task-template-project-${template.id}`}>
-                    Project for task template {template.name}
-                  </label>
-                  <select
-                    id={`task-template-project-${template.id}`}
-                    value={selectedProjectId}
-                    onChange={(event) => {
-                      setTaskTemplateProjects((current) => ({
-                        ...current,
-                        [template.id]: event.target.value,
-                      }))
-                      setTaskTemplateLists((current) => ({
-                        ...current,
-                        [template.id]: '',
-                      }))
-                    }}
-                  >
-                    {activeProjects.length === 0 ? (
-                      <option value="">No active projects</option>
-                    ) : null}
-                    {activeProjects.map((project) => (
-                      <option key={project.id} value={project.id}>
-                        {project.name}
-                      </option>
-                    ))}
-                  </select>
-                  <label htmlFor={`task-template-list-${template.id}`}>
-                    List for task template {template.name}
-                  </label>
-                  <select
-                    id={`task-template-list-${template.id}`}
-                    value={selectedListId}
-                    onChange={(event) =>
-                      setTaskTemplateLists((current) => ({
-                        ...current,
-                        [template.id]: event.target.value,
-                      }))
-                    }
-                  >
-                    <option value="">No list</option>
-                    {templateLists.map((list) => (
-                      <option key={list.id} value={list.id}>
-                        {list.name}
-                      </option>
-                    ))}
-                  </select>
-                  {onCreateTaskFromTemplate ? (
-                    <button
-                      type="button"
-                      disabled={!selectedProjectId}
-                      onClick={() => {
-                        try {
-                          if (onCreateTaskFromTemplate(
-                            template.id,
-                            selectedProjectId,
-                            selectedListId || undefined,
-                          ) === false) {return}
-                          setError(null)
-                        } catch (error_) {
-                          setError(errorMessage(error_))
-                        }
-                      }}
-                    >
-                      Create task from template {template.name}
-                    </button>
-                  ) : null}
-                  {onDeleteTaskTemplate ? (
-                    <button
-                      type="button"
-                      onClick={() => onDeleteTaskTemplate(template.id)}
-                    >
-                      Delete task template {template.name}
-                    </button>
-                  ) : null}
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      ) : null}
-
-      {projectTemplates.length > 0 ? (
-        <section>
-          <h2>Project templates</h2>
-          <ul>
-            {projectTemplates.map((template) => (
-              <li key={template.id}>
-                <span>{template.name}</span>
-                {onCreateProjectFromTemplate ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      try {
-                        if (onCreateProjectFromTemplate(template.id) === false) {return}
-                        setError(null)
-                      } catch (error_) {
-                        setError(errorMessage(error_))
-                      }
-                    }}
-                  >
-                    Create project from template {template.name}
-                  </button>
-                ) : null}
-                {onDeleteProjectTemplate ? (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteProjectTemplate(template.id)}
-                  >
-                    Delete project template {template.name}
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <WorkspaceTemplates
+        taskTemplates={state.taskTemplates ?? []}
+        projectTemplates={state.projectTemplates ?? []}
+        activeProjects={activeProjects}
+        lists={lists}
+        onCreateTaskFromTemplate={onCreateTaskFromTemplate}
+        onCreateProjectFromTemplate={onCreateProjectFromTemplate}
+        onDeleteTaskTemplate={onDeleteTaskTemplate}
+        onDeleteProjectTemplate={onDeleteProjectTemplate}
+        setError={setError}
+      />
 
       {archivedProjects.length > 0 ? (
         <section>

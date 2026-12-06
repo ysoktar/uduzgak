@@ -38,8 +38,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-function isValidVersion(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+function isValidVersion(value: number): boolean {
+  return Number.isSafeInteger(value) && value > 0
 }
 
 function invalidDocument(): never {
@@ -56,6 +56,7 @@ export function migrateVersionedDocument(
 ): VersionedDocumentMigrationResult {
   if (
     !isRecord(value) ||
+    typeof value.version !== 'number' ||
     !isValidVersion(value.version) ||
     !isValidVersion(currentVersion)
   ) {

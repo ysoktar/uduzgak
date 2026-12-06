@@ -29,17 +29,13 @@ function hasOnlyKeys(
   return Object.keys(value).every((key) => allowed.has(key))
 }
 
-function isCanonicalInstant(value: unknown): value is string {
-  if (typeof value !== 'string') {
-    return false
-  }
-
+function isCanonicalInstant(value: string): boolean {
   const instant = new Date(value)
   return !Number.isNaN(instant.getTime()) && instant.toISOString() === value
 }
 
 function assertCanonicalInstant(value: string): void {
-  if (!isCanonicalInstant(value)) {
+  if (typeof value !== 'string' || !isCanonicalInstant(value)) {
     throw new Error('Backup export timestamp must be a canonical ISO instant')
   }
 }
@@ -134,6 +130,7 @@ export function parseWorkspaceBackup(contents: string): WorkspaceBackupV1 {
       'viewPreferences',
     ]) ||
     document.version !== WORKSPACE_BACKUP_VERSION ||
+    typeof document.exportedAt !== 'string' ||
     !isCanonicalInstant(document.exportedAt)
   ) {
     invalidBackup()

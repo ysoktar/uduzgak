@@ -439,6 +439,10 @@ export interface TaskGanttWorkingDateRow {
   latestFinishDate: string
 }
 
+export interface TaskGanttWorkingDateProjection {
+  rows: Array<TaskGanttWorkingDateRow>
+}
+
 /** Derived logical working-day dates, anchored independently from stored schedules. */
 export function createTaskGanttWorkingDateProjection(
   tasks: ReadonlyArray<Task>,
@@ -446,7 +450,7 @@ export function createTaskGanttWorkingDateProjection(
   anchor: string,
   nonWorkingDates: ReadonlyArray<string> = [],
   workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
-): { rows: Array<TaskGanttWorkingDateRow> } {
+): TaskGanttWorkingDateProjection {
   const path = createTaskGanttWorkingCriticalPath(tasks, relationships, nonWorkingDates, workingWeekdays)
   const firstWorkingDate = shiftTaskGanttWorkingDate(anchor, 0, nonWorkingDates, workingWeekdays)
   const projectDate = (offset: number) =>

@@ -44,6 +44,12 @@ type reduceTaskLifecycleAction = Extract<
   }
 >
 
+function sameScope(candidate: Task, target: Task) {
+  return candidate.projectId === target.projectId &&
+    candidate.listId === target.listId &&
+    candidate.parentTaskId === target.parentTaskId
+}
+
 export function reduceTaskLifecycle(
   state: WorkspaceState,
   action: reduceTaskLifecycleAction,
@@ -583,18 +589,11 @@ export function reduceTaskLifecycle(
           state.tasks,
           action.taskId,
           action.direction,
-          (candidate, target) =>
-            candidate.projectId === target.projectId &&
-            candidate.listId === target.listId &&
-            candidate.parentTaskId === target.parentTaskId,
+          sameScope,
         ),
       }
 
     case 'task/reordered': {
-      const sameScope = (candidate: Task, target: Task) =>
-        candidate.projectId === target.projectId &&
-        candidate.listId === target.listId &&
-        candidate.parentTaskId === target.parentTaskId
       const source = state.tasks.find((task) => task.id === action.taskId)
       const destination = state.tasks.find((task) => task.id === action.targetTaskId)
       if (!source || !destination) {throw new Error('Cannot reorder a missing Task')}

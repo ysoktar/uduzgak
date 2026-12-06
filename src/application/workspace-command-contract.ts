@@ -9,7 +9,7 @@ import type { createPerson } from '../domain/person'
 import type { createTaskList } from '../domain/task-list'
 import type { createTaskRelationship, TaskRelationshipType } from '../domain/task-relationship'
 import type { createTag } from '../domain/tag'
-import type { createSubtask, createTask, duplicateTask as duplicateTaskDomain, createTaskTemplate, TaskPriority, TaskRecurrenceRule, TaskStatus } from '../domain/task'
+import type { createSubtask, createTask, duplicateTask as duplicateTaskDomain, createTaskTemplate, TaskAttachmentInput, TaskPriority, TaskRecurrenceRule, TaskStatus } from '../domain/task'
 import type { MoveDirection } from '../domain/manual-order'
 import type { TaskStatusTransition } from './task-status-transition'
 
@@ -151,7 +151,7 @@ export interface WorkspaceCommands {
   deleteTaskTimeEntry(taskId: string, entryId: string): void
   addTaskAttachment(
     taskId: string,
-    input: { name: string; sizeBytes: number; mediaType?: string },
+    input: TaskAttachmentInput,
   ): void
   deleteTaskAttachment(taskId: string, attachmentId: string): void
   changeTasksStatus(taskIds: Array<string>, status: TaskStatus): void

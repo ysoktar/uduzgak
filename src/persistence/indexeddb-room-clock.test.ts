@@ -4,6 +4,8 @@ import { createIndexedDbRoomClockReservation } from './indexeddb-room-clock'
 const room = 'a'.repeat(64)
 const otherRoom = 'b'.repeat(64)
 
+const noop = () => undefined
+
 function fixture() {
   const records = new Map<string, unknown>()
   let transactionEnd = Promise.resolve()
@@ -24,7 +26,7 @@ function fixture() {
         transaction(_name: string, mode: string) {
           expect(mode).toBe('readwrite')
           const previous = transactionEnd
-          let unlock: () => void = () => undefined
+          let unlock: () => void = noop
           transactionEnd = new Promise<void>(resolve => { unlock = resolve })
           let aborted = false
           const tx = {

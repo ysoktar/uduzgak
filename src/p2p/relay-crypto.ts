@@ -5,7 +5,7 @@ function fromHex(value: string): Uint8Array {
   if (!/^[a-f0-9]{64}$/.test(value)) {throw new Error('Invalid relay secret')}
   return Uint8Array.from(value.match(/../g)!.map(part => Number.parseInt(part, 16)))
 }
-export function createRelayInvitation(): { roomId: string; secret: string } {
+export function createRelayInvitation() {
   const random = new Uint8Array(64)
   crypto.getRandomValues(random)
   return { roomId: hex(random.slice(0, 32)), secret: hex(random.slice(32)) }

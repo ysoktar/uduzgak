@@ -24,6 +24,8 @@ export interface TaskAttachment {
   addedAt: string
 }
 
+export type TaskAttachmentInput = Pick<TaskAttachment, 'name' | 'sizeBytes' | 'mediaType'>
+
 export interface Task {
   id: string
   projectId: string
@@ -567,13 +569,7 @@ function normalizeTaskAttachmentId(attachmentId: string): string {
 
 export function addTaskAttachment(
   task: Task,
-  input: {
-    id: string
-    name: string
-    sizeBytes: number
-    mediaType?: string
-    now: string
-  },
+  input: TaskAttachmentInput & { id: string; now: string },
 ): Task {
   const id = normalizeTaskAttachmentId(input.id)
   const name = input.name.trim()

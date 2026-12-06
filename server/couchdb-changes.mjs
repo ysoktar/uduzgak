@@ -4,6 +4,12 @@ const roomPattern = /^[a-f0-9]{64}$/
 const idPattern = /^[a-f0-9]{32}$/
 const same = (a, b) => a.length === b.length && timingSafeEqual(a, b)
 
+const key = (room, id) => `${room}:${id}`
+const validate = (room, id) => {
+  if (!roomPattern.test(room) || (id !== undefined && !idPattern.test(id)))
+    {throw new Error('Invalid change identity')}
+}
+
 export function createCouchDbChangeAdapter({ url, database, username, password, fetchImpl = fetch }) {
   const endpoint = new URL(url)
   if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.pathname !== '/' ||
@@ -19,11 +25,6 @@ export function createCouchDbChangeAdapter({ url, database, username, password, 
     redirect: 'error',
     signal: AbortSignal.timeout(5000),
   })
-  const key = (room, id) => `${room}:${id}`
-  const validate = (room, id) => {
-    if (!roomPattern.test(room) || (id !== undefined && !idPattern.test(id)))
-      {throw new Error('Invalid change identity')}
-  }
   return {
     kind: 'couchdb',
     async put(room, id, sealed) {

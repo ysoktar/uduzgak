@@ -16,7 +16,7 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `quality/no-array-filter-map` | 8 | Enabled |
 | `quality/no-chained-type-assertions` | 37 | Temporary exception |
 | `quality/no-conditional-empty-object-spread` | 15 | Enabled |
-| `quality/no-known-value-widening` | 11 | Temporary exception |
+| `quality/no-known-value-widening` | 11 | Enabled |
 | `quality/no-reflect-get` | 1 | Enabled |
 | `quality/no-unknown-returns` | 8 | Temporary exception |
 | `quality/no-unsafe-dictionary-type` | 11 | Temporary exception |
@@ -31,10 +31,10 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `typescript/no-unsafe-type-assertion` | 324 | Temporary exception |
 | `typescript/unbound-method` | 36 | Temporary exception |
 | `unicorn/catch-error-name` | 46 | Enabled |
-| `unicorn/consistent-function-scoping` | 10 | Temporary exception |
+| `unicorn/consistent-function-scoping` | 10 | Enabled |
 | `unicorn/numeric-separators-style` | 19 | Enabled |
 | `unicorn/prefer-native-coercion-functions` | 1 | Enabled |
 | `unicorn/prefer-string-replace-all` | 1 | Enabled |
 | `unicorn/prefer-structured-clone` | 1 | Enabled |
 
-21 of the 32 originally failing rules are enabled. The other 11 are temporary exceptions, not evidence of compliance. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.
+23 of the 32 originally failing rules are enabled. The other 9 are temporary exceptions, not evidence of compliance. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.

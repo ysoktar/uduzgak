@@ -1,7 +1,6 @@
 /** @vitest-environment jsdom */
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import { createWorkspaceCommands } from './application/workspace-commands'
@@ -26,7 +25,6 @@ class MemoryStore implements KeyValueStore {
 }
 
 function renderCriticalGanttWorkspace({ conflicting = false } = {}) {
-  const user = userEvent.setup()
   const store = createWorkspaceStore(new MemoryStore())
   const ids = ['project-1', 'task-a', 'task-b', 'task-c', 'task-u', 'edge-1', 'edge-2']
   const commands = createWorkspaceCommands(store, {
@@ -51,8 +49,11 @@ function renderCriticalGanttWorkspace({ conflicting = false } = {}) {
     { projectView: project.id, viewMode: 'gantt' },
   )
   render(<WorkspaceRoot store={store} commands={commands} initialViewPreferences={initialViewPreferences} />)
-  return { user, store, commands, alpha, beta, side, ids }
+  return { store, commands, alpha, beta, side, ids }
 }
+
+const overview = () => screen.getByRole('list', { name: 'Task Gantt for Demo' })
+const dependencies = () => screen.getByRole('list', { name: 'Gantt dependencies for Demo' })
 
 describe('WorkspaceRoot Gantt view', () => {
   it('renders every incoming Task row and marks only complete date ranges scheduled', () => {
@@ -106,17 +107,15 @@ describe('WorkspaceRoot Gantt view', () => {
     expect(ids).toEqual([])
   })
 
-  it('filters only the Gantt overview to critical Tasks, preserving detail controls and stored data', async () => {
-    const { user, store, ids } = renderCriticalGanttWorkspace()
+  it('filters only the Gantt overview to critical Tasks, preserving detail controls and stored data', () => {
+    const { store, ids } = renderCriticalGanttWorkspace()
     const snapshot = JSON.stringify(store.getState())
-    const overview = () => screen.getByRole('list', { name: 'Task Gantt for Demo' })
-    const dependencies = () => screen.getByRole('list', { name: 'Gantt dependencies for Demo' })
-    const toggle = screen.getByRole('button', { name: 'Critical tasks only in Gantt overview' })
+    const toggle = screen.getByText('Critical tasks only in Gantt overview', { selector: 'button' })
 
     expect(within(overview()).getAllByRole('listitem')).toHaveLength(4)
     expect(within(dependencies()).getAllByRole('listitem')).toHaveLength(2)
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
-    await user.click(toggle)
+    fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-pressed')).toBe('true')
     expect(within(overview()).getAllByRole('listitem')).toHaveLength(2)
     expect(within(overview()).getByText('Alpha')).toBeTruthy()
@@ -127,36 +126,36 @@ describe('WorkspaceRoot Gantt view', () => {
     expect(within(dependencies()).getByText('Alpha blocks Beta')).toBeTruthy()
     expect(screen.getByRole('listitem', { name: 'Gantt task details Side task' })).toBeTruthy()
     expect(screen.getByText(/Logical critical path: 5 days/)).toBeTruthy()
-    await user.click(toggle)
+    fireEvent.click(toggle)
     expect(within(overview()).getAllByRole('listitem')).toHaveLength(4)
     expect(within(dependencies()).getAllByRole('listitem')).toHaveLength(2)
     expect(JSON.stringify(store.getState())).toBe(snapshot)
     expect(ids).toEqual([])
   })
 
-  it('reveals early and late Gantt logical offsets on request without editing schedules', async () => {
-    const { user, store } = renderCriticalGanttWorkspace()
+  it('reveals early and late Gantt logical offsets on request without editing schedules', () => {
+    const { store } = renderCriticalGanttWorkspace()
     const before = JSON.stringify(store.getState())
-    const toggle = screen.getByRole('button', { name: 'Show Gantt logical offsets' })
+    const toggle = screen.getByText('Show Gantt logical offsets', { selector: 'button' })
     expect(screen.queryByLabelText('Gantt logical offsets for Alpha')).toBeNull()
-    await user.click(toggle)
+    fireEvent.click(toggle)
     expect(screen.getByLabelText('Gantt logical offsets for Alpha').textContent).toContain('Earliest 0 to 2 days; latest 0 to 2 days')
     expect(screen.getByLabelText('Gantt logical offsets for Side task').textContent).toContain('Earliest 2 to 3 days; latest 4 to 5 days')
     expect(screen.queryByLabelText('Gantt logical offsets for Unscheduled')).toBeNull()
-    await user.click(toggle)
+    fireEvent.click(toggle)
     expect(screen.queryByLabelText('Gantt logical offsets for Alpha')).toBeNull()
     expect(JSON.stringify(store.getState())).toBe(before)
   })
 
-  it('selects visible critical Tasks for existing bulk controls without changing Workspace state', async () => {
-    const { user, store } = renderCriticalGanttWorkspace()
+  it('selects visible critical Tasks for existing bulk controls without changing Workspace state', () => {
+    const { store } = renderCriticalGanttWorkspace()
     const before = JSON.stringify(store.getState())
-    await user.click(screen.getByRole('button', { name: 'Select visible critical Gantt tasks' }))
+    fireEvent.click(screen.getByText('Select visible critical Gantt tasks', { selector: 'button' }))
     expect(screen.getByText('2 tasks selected')).toBeTruthy()
-    expect((screen.getByRole('checkbox', { name: 'Select task Alpha' }) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByRole('checkbox', { name: 'Select task Beta' }) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByRole('checkbox', { name: 'Select task Side task' }) as HTMLInputElement).checked).toBe(false)
-    expect((screen.getByRole('checkbox', { name: 'Select task Unscheduled' }) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByLabelText('Select task Alpha') as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText('Select task Beta') as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText('Select task Side task') as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByLabelText('Select task Unscheduled') as HTMLInputElement).checked).toBe(false)
     expect(JSON.stringify(store.getState())).toBe(before)
   })
 
@@ -173,123 +172,99 @@ describe('WorkspaceRoot Gantt view', () => {
 
 
 it('shows a separate working-day Gantt analysis without altering calendar-day metrics or Task data', async () => {
-  const { user, commands, beta, store } = renderCriticalGanttWorkspace()
+  const { commands, beta, store } = renderCriticalGanttWorkspace()
   await act(async () => { commands.changeTaskDueDate(beta.id, '2026-10-25') })
   const before = JSON.stringify(store.getState())
   expect(screen.getByText(/Logical critical path: 7 days/)).toBeTruthy()
-  const toggle = screen.getByRole('button', { name: 'Show Gantt working-day analysis' })
+  const toggle = screen.getByText('Show Gantt working-day analysis', { selector: 'button' })
   expect(screen.queryByLabelText('Gantt working-day critical path for Demo')).toBeNull()
-  await user.click(toggle)
+  fireEvent.click(toggle)
   expect(toggle.getAttribute('aria-pressed')).toBe('true')
   expect(screen.getByLabelText('Gantt working-day critical path for Demo').textContent).toContain('5 working days')
   expect(screen.getByLabelText('Gantt working-day status for Beta').textContent).toContain('Critical (0 working days slack)')
   expect(screen.getByLabelText('Gantt working-day status for Side task').textContent).toContain('Not critical (2 working days slack)')
   expect(screen.queryByLabelText('Gantt working-day status for Unscheduled')).toBeNull()
-  await user.click(toggle)
+  fireEvent.click(toggle)
   expect(screen.queryByLabelText('Gantt working-day critical path for Demo')).toBeNull()
   expect(screen.getByText(/Logical critical path: 7 days/)).toBeTruthy()
   expect(JSON.stringify(store.getState())).toBe(before)
 })
 
 
-async function addGanttNonWorkingDate(user: ReturnType<typeof userEvent.setup>, date: string) {
+function addGanttNonWorkingDate(date: string) {
   fireEvent.change(screen.getByLabelText('Gantt non-working date'), { target: { value: date } })
-  await user.click(screen.getByRole('button', { name: 'Add Gantt non-working date' }))
+  fireEvent.click(screen.getByText('Add Gantt non-working date', { selector: 'button' }))
 }
 
-it('adds a working-calendar exception from Gantt without mutating Workspace data', async () => {
-  const { user, store } = renderCriticalGanttWorkspace()
+it('adds and removes a working-calendar exception without mutating Workspace data', () => {
+  const { store } = renderCriticalGanttWorkspace()
   const before = JSON.stringify(store.getState())
-  await user.click(screen.getByRole('button', { name: 'Show Gantt working-day analysis' }))
+  fireEvent.click(screen.getByText('Show Gantt working-day analysis', { selector: 'button' }))
   const summary = screen.getByLabelText('Gantt working-day critical path for Demo')
   expect(summary.textContent).toContain('5 working days')
-  expect(screen.getByRole('button', { name: 'Add Gantt non-working date' })).toBeTruthy()
-  await addGanttNonWorkingDate(user, '2026-10-22')
+  expect(screen.getByText('Add Gantt non-working date', { selector: 'button' })).toBeTruthy()
+  addGanttNonWorkingDate('2026-10-22')
   expect(summary.textContent).toContain('4 working days')
   expect(summary.textContent).toContain('1 excluded date')
   expect((screen.getByLabelText('Gantt non-working date') as HTMLInputElement).value).toBe('')
-  expect(JSON.stringify(store.getState())).toBe(before)
-})
-
-
-it('removes only the chosen Gantt non-working date and restores the derived working duration', async () => {
-  const { user, store } = renderCriticalGanttWorkspace()
-  const before = JSON.stringify(store.getState())
-  await user.click(screen.getByRole('button', { name: 'Show Gantt working-day analysis' }))
-  await addGanttNonWorkingDate(user, '2026-10-22')
-  const summary = screen.getByLabelText('Gantt working-day critical path for Demo')
-  expect(summary.textContent).toContain('4 working days')
-  await user.click(screen.getByRole('button', { name: 'Remove Gantt non-working date 2026-10-22' }))
+  fireEvent.click(screen.getByText('Remove Gantt non-working date 2026-10-22', { selector: 'button' }))
   expect(summary.textContent).toContain('5 working days')
   expect(summary.textContent).toContain('holidays not configured')
-  expect(screen.queryByRole('button', { name: 'Remove Gantt non-working date 2026-10-22' })).toBeNull()
+  expect(screen.queryByText('Remove Gantt non-working date 2026-10-22', { selector: 'button' })).toBeNull()
   expect(JSON.stringify(store.getState())).toBe(before)
 })
 
 
-it('filters by working-day rather than calendar-day criticality and keeps overview edges in sync', async () => {
-  const { user, store } = renderCriticalGanttWorkspace()
+it('filters and bulk-selects working-day critical tasks, preserving overview edges', () => {
+  const { store } = renderCriticalGanttWorkspace()
   const before = JSON.stringify(store.getState())
-  await user.click(screen.getByRole('button', { name: 'Show Gantt working-day analysis' }))
-  await addGanttNonWorkingDate(user, '2026-10-22')
-  await addGanttNonWorkingDate(user, '2026-10-23')
-  const overview = () => screen.getByRole('list', { name: 'Task Gantt for Demo' })
-  const dependencies = () => screen.getByRole('list', { name: 'Gantt dependencies for Demo' })
-  const calendarToggle = screen.getByRole('button', { name: 'Critical tasks only in Gantt overview' })
-  await user.click(calendarToggle)
+  fireEvent.click(screen.getByText('Show Gantt working-day analysis', { selector: 'button' }))
+  addGanttNonWorkingDate('2026-10-22')
+  addGanttNonWorkingDate('2026-10-23')
+  const calendarToggle = screen.getByText('Critical tasks only in Gantt overview', { selector: 'button' })
+  fireEvent.click(calendarToggle)
   expect(within(overview()).getAllByRole('listitem')).toHaveLength(2)
-  const workingToggle = screen.getByRole('button', { name: 'Working-day critical tasks only in Gantt overview' })
-  await user.click(workingToggle)
+  const workingToggle = screen.getByText('Working-day critical tasks only in Gantt overview', { selector: 'button' })
+  fireEvent.click(workingToggle)
   expect(calendarToggle.getAttribute('aria-pressed')).toBe('false')
   expect(workingToggle.getAttribute('aria-pressed')).toBe('true')
   expect(within(overview()).getAllByRole('listitem')).toHaveLength(3)
   expect(within(overview()).getByText('Side task')).toBeTruthy()
   expect(within(overview()).queryByText('Unscheduled')).toBeNull()
   expect(within(dependencies()).getAllByRole('listitem')).toHaveLength(2)
-  await user.click(workingToggle)
+  fireEvent.click(workingToggle)
   expect(within(overview()).getAllByRole('listitem')).toHaveLength(4)
-  expect(JSON.stringify(store.getState())).toBe(before)
-})
-
-
-it('bulk-selects only visible working-day critical Tasks using configured exceptions', async () => {
-  const { user, store } = renderCriticalGanttWorkspace()
-  const before = JSON.stringify(store.getState())
-  await user.click(screen.getByRole('button', { name: 'Show Gantt working-day analysis' }))
-  await addGanttNonWorkingDate(user, '2026-10-22')
-  await addGanttNonWorkingDate(user, '2026-10-23')
-  await user.click(screen.getByRole('button', { name: 'Select visible working-day critical Gantt tasks' }))
+  fireEvent.click(screen.getByText('Select visible working-day critical Gantt tasks', { selector: 'button' }))
   expect(screen.getByText('3 tasks selected')).toBeTruthy()
   for (const title of ['Alpha', 'Beta', 'Side task']) {
-    expect((screen.getByRole('checkbox', { name: `Select task ${title}` }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText(`Select task ${title}`) as HTMLInputElement).checked).toBe(true)
   }
-  expect((screen.getByRole('checkbox', { name: 'Select task Unscheduled' }) as HTMLInputElement).checked).toBe(false)
+  expect((screen.getByLabelText('Select task Unscheduled') as HTMLInputElement).checked).toBe(false)
   expect(JSON.stringify(store.getState())).toBe(before)
 })
 
 
-it('switches Gantt to a Sunday-Thursday workweek without mutating saved Tasks', async () => {
-  const { user, store } = renderCriticalGanttWorkspace()
+it('switches Gantt to a Sunday-Thursday workweek without mutating saved Tasks', () => {
+  const { store } = renderCriticalGanttWorkspace()
   const before = JSON.stringify(store.getState())
-  await user.click(screen.getByRole('button', { name: 'Show Gantt working-day analysis' }))
+  fireEvent.click(screen.getByText('Show Gantt working-day analysis', { selector: 'button' }))
   const summary = screen.getByLabelText('Gantt working-day critical path for Demo')
   expect(summary.textContent).toContain('5 working days')
-  const toggle = screen.getByRole('button', { name: 'Use Sunday-Thursday Gantt workweek' })
+  const toggle = screen.getByText('Use Sunday-Thursday Gantt workweek', { selector: 'button' })
   expect(toggle.getAttribute('aria-pressed')).toBe('false')
-  await user.click(toggle)
+  fireEvent.click(toggle)
   expect(toggle.getAttribute('aria-pressed')).toBe('true')
   expect(summary.textContent).toContain('4 working days')
   expect(summary.textContent).toContain('Sunday-Thursday')
   expect(screen.getByLabelText('Gantt critical path for Demo').textContent).toContain('5 days')
-  await user.click(toggle)
+  fireEvent.click(toggle)
   expect(summary.textContent).toContain('5 working days')
   expect(summary.textContent).toContain('Monday-Friday')
   expect(JSON.stringify(store.getState())).toBe(before)
 })
 
 
-it('loads saved Gantt workweek and holiday exceptions into the initial working-day analysis', async () => {
-  const user = userEvent.setup()
+it('loads saved Gantt workweek and holiday exceptions into the initial working-day analysis', () => {
   const store = createWorkspaceStore(new MemoryStore())
   const ids = ['saved-p', 'saved-t']
   const commands = createWorkspaceCommands(store, {
@@ -305,23 +280,23 @@ it('loads saved Gantt workweek and holiday exceptions into the initial working-d
     ...createDefaultViewPreferences(), projectView: project.id, viewMode: 'gantt',
     ganttWorkingWeek: 'sun-thu', ganttNonWorkingDates: ['2026-10-19'],
   }} />)
-  await user.click(screen.getByRole('button', { name: 'Show Gantt working-day analysis' }))
+  fireEvent.click(screen.getByText('Show Gantt working-day analysis', { selector: 'button' }))
   const summary = screen.getByLabelText('Gantt working-day critical path for Saved calendar')
   expect(summary.textContent).toContain('1 working days')
   expect(summary.textContent).toContain('Sunday-Thursday')
   expect(summary.textContent).toContain('1 excluded date')
-  expect(screen.getByRole('button', { name: 'Use Sunday-Thursday Gantt workweek' }).getAttribute('aria-pressed')).toBe('true')
-  expect(screen.getByRole('button', { name: 'Remove Gantt non-working date 2026-10-19' })).toBeTruthy()
+  expect(screen.getByText('Use Sunday-Thursday Gantt workweek', { selector: 'button' }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByText('Remove Gantt non-working date 2026-10-19', { selector: 'button' })).toBeTruthy()
   expect(JSON.stringify(store.getState())).toBe(before)
 })
 
-it('reveals optional derived Gantt working dates without changing Task schedules', async () => {
-  const { user, store } = renderCriticalGanttWorkspace()
+it('reveals optional derived Gantt working dates without changing Task schedules', () => {
+  const { store } = renderCriticalGanttWorkspace()
   const before = JSON.stringify(store.getState())
-  await user.click(screen.getByRole('button', { name: 'Show Gantt working-day analysis' }))
+  fireEvent.click(screen.getByText('Show Gantt working-day analysis', { selector: 'button' }))
   expect(screen.queryByLabelText('Gantt projected working dates for Alpha')).toBeNull()
-  const toggle = screen.getByRole('button', { name: 'Show Gantt projected working dates' })
-  await user.click(toggle)
+  const toggle = screen.getByText('Show Gantt projected working dates', { selector: 'button' })
+  fireEvent.click(toggle)
   expect(toggle.getAttribute('aria-pressed')).toBe('true')
   expect(screen.getByLabelText('Gantt projected working dates for Alpha').textContent).toContain(
     'Earliest 2026-10-19 to 2026-10-20',
@@ -330,7 +305,7 @@ it('reveals optional derived Gantt working dates without changing Task schedules
     'Earliest 2026-10-21 to 2026-10-23',
   )
   expect(screen.queryByLabelText('Gantt projected working dates for Unscheduled')).toBeNull()
-  await user.click(toggle)
+  fireEvent.click(toggle)
   expect(screen.queryByLabelText('Gantt projected working dates for Alpha')).toBeNull()
   expect(JSON.stringify(store.getState())).toBe(before)
 })

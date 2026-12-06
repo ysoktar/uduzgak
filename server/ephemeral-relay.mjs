@@ -28,6 +28,10 @@ export function createRelayRateLimiter({
   return { allow, stats: () => ({ buckets: buckets.size }) }
 }
 
+function valid(room, id) {
+  if (!hex64.test(room) || (id !== undefined && !hex32.test(id))) {throw new Error('Invalid mailbox ID')}
+}
+
 export function createEphemeralMailboxStore({
   now = Date.now, ttlMs = 3_600_000, maxMessageBytes = 64 * 1024,
   maxRoomBytes = 2 * 1024 * 1024, maxTotalBytes = 32 * 1024 * 1024,
@@ -50,9 +54,6 @@ export function createEphemeralMailboxStore({
       }
       if (!messages.size) {rooms.delete(room)}
     }
-  }
-  function valid(room, id) {
-    if (!hex64.test(room) || (id !== undefined && !hex32.test(id))) {throw new Error('Invalid mailbox ID')}
   }
   function put(room, id, ciphertext) {
     valid(room, id)

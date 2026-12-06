@@ -818,19 +818,19 @@ describe('WorkspaceRoot project description', () => {
 })
 
 
+function createAreaApplication() {
+  const storage = new MemoryStore()
+  const store = createWorkspaceStore(storage)
+  const ids = ['area-1', 'project-1']
+  const commands = createWorkspaceCommands(store, {
+    nextId: () => ids.shift() ?? 'unexpected-id',
+    now: () => '2026-09-03T19:30:00.000Z',
+  })
+
+  return { store, commands }
+}
+
 describe('WorkspaceRoot areas', () => {
-  function createAreaApplication() {
-    const storage = new MemoryStore()
-    const store = createWorkspaceStore(storage)
-    const ids = ['area-1', 'project-1']
-    const commands = createWorkspaceCommands(store, {
-      nextId: () => ids.shift() ?? 'unexpected-id',
-      now: () => '2026-09-03T19:30:00.000Z',
-    })
-
-    return { store, commands }
-  }
-
   it('lets a user create, rename, and delete an area', async () => {
     const user = userEvent.setup()
     const { store, commands } = createAreaApplication()

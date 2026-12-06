@@ -24,6 +24,10 @@ interface GanttInteractionOptions {
   onSelect: (ids: Array<string>) => void
 }
 
+function defaultDraft(task: Task): ScheduleDraft {
+  return { startDate: task.startDate ?? '', dueDate: task.dueDate ?? '' }
+}
+
 export function useGanttInteraction({
   preferences, updatePreferences, onError, onChangeSchedule,
   visibleProjects, visibleTasks, relationships, onSelect,
@@ -46,10 +50,6 @@ export function useGanttInteraction({
         ? createTaskGanttWorkingCriticalPath(tasks, relationships, nonWorkingDates, workingWeekdays).criticalTaskIds
         : createTaskGanttCriticalPath(tasks, relationships).criticalTaskIds
     }))
-  }
-
-  function defaultDraft(task: Task): ScheduleDraft {
-    return { startDate: task.startDate ?? '', dueDate: task.dueDate ?? '' }
   }
 
   const controls: GanttViewControlsProps = {

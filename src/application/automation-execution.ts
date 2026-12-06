@@ -24,7 +24,7 @@ function applyTrackedMutation(
   workspace: WorkspaceState,
   action: ActivityTrackableWorkspaceAction,
   occurredAt: string,
-): { workspace: WorkspaceState; entries: ReturnType<typeof deriveTaskActivityEntries> } {
+) {
   const mutated = workspaceReducer(workspace, action)
   const entries = deriveTaskActivityEntries(
     workspace,

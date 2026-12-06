@@ -74,6 +74,12 @@ export interface TaskGanttResourceDateRow {
   isMilestone: boolean
 }
 
+export interface TaskGanttResourceDateProjection {
+  rows: Array<TaskGanttResourceDateRow>
+  completionDate: string | null
+  calendarWindow: { startDate: string; finishDate: string; calendarDays: number } | null
+}
+
 /** Non-persistent forecast: convert logical resource slots to working-date labels. */
 export function createTaskGanttResourceDateProjection(
   tasks: ReadonlyArray<Task>,
@@ -81,7 +87,7 @@ export function createTaskGanttResourceDateProjection(
   anchor: string,
   nonWorkingDates: ReadonlyArray<string> = [],
   workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
-): { rows: Array<TaskGanttResourceDateRow>; completionDate: string | null; calendarWindow: { startDate: string; finishDate: string; calendarDays: number } | null } {
+): TaskGanttResourceDateProjection {
   const firstWorkingDate = shiftTaskGanttWorkingDate(anchor, 0, nonWorkingDates, workingWeekdays)
   // Preserve Task working-day effort; excluded calendar dates shift the forecast rather than erase effort.
   const plan = createTaskGanttResourcePlan(tasks, relationships, [], workingWeekdays)
