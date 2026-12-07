@@ -28,6 +28,7 @@ import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
 import { createTaskViewProjection } from './domain/task-view-projections'
 import { selectVisibleTasks } from './domain/visible-task-selection'
+import { deriveWorkspaceTaskIndex, groupByProject } from './domain/workspace-task-view-index'
 import { summarizeTasks } from './domain/task-summary'
 import type { MoveDirection } from './domain/manual-order'
 import { TaskRelationshipEditor, useTaskRelationshipEditing } from './TaskRelationshipEditing'
@@ -241,28 +242,10 @@ export function App({
   const tags = state.tags ?? []
   const areas = state.areas ?? []
   const lists = state.lists ?? []
-  const activeProjects = state.projects.filter(
-    (project) => project.archivedAt === undefined,
-  )
-  const archivedProjects = state.projects.filter(
-    (project) => project.archivedAt !== undefined,
-  )
-  const activeProjectIds = new Set(
-    activeProjects.map((project) => project.id),
-  )
-  const activeTasks = state.tasks.filter(
-    (task) =>
-      task.archivedAt === undefined &&
-      activeProjectIds.has(task.projectId),
-  )
+  const index = deriveWorkspaceTaskIndex(state)
+  const { activeProjects, archivedProjects, activeTasks, archivedTaskRoots } = index
   const relationshipEditing = useTaskRelationshipEditing(state.tasks, activeTasks, relationships, { onCreateTaskRelationship, onDeleteTaskRelationship }, setError)
   const board = useBoardStatusInteraction(activeTasks, onChangeTaskStatus)
-  const archivedTaskIds = new Set(state.tasks.filter(task => task.archivedAt !== undefined).map(task => task.id))
-  const archivedTaskRoots = state.tasks.filter(task =>
-    archivedTaskIds.has(task.id) &&
-    activeProjectIds.has(task.projectId) &&
-    (task.parentTaskId === undefined || !archivedTaskIds.has(task.parentTaskId)),
-  )
   const archivedTaskRootIds = archivedTaskRoots.map((task) => task.id)
   const workspaceSummary = summarizeTasks(activeTasks)
   const projectLabel = activeProjects.length === 1 ? 'project' : 'projects'
@@ -270,7 +253,7 @@ export function App({
 
   const effectiveProjectView =
     projectView === 'all' ||
-    activeProjects.some((project) => project.id === projectView)
+    index.activeProjectIds.has(projectView)
       ? projectView
       : 'all'
   const visibleProjects = activeProjects.filter(
@@ -291,6 +274,7 @@ export function App({
     customFields,
     effectiveCustomFieldSort,
   )
+  const visibleTasksByProject = groupByProject(visibleTasks)
   const visibleTaskIds = visibleTasks.map(task => task.id)
   const bulk = useTaskBulkSelection(visibleTaskIds, archivedTaskRootIds, setError)
   const {
@@ -381,9 +365,7 @@ export function App({
       >
         <option value="all">All projects</option>
         {activeProjects.map((project) => {
-          const taskCount = activeTasks.filter(
-            (task) => task.projectId === project.id,
-          ).length
+          const taskCount = index.tasksByProject.get(project.id)?.length ?? 0
 
           return (
             <option key={project.id} value={project.id}>
@@ -793,13 +775,9 @@ export function App({
         <p>No projects yet.</p>
       ) : (
         visibleProjects.map((project) => {
-          const projectLists = lists.filter(
-            (list) => list.projectId === project.id,
-          )
-          const projectTasks = activeTasks.filter(
-            (task) => task.projectId === project.id,
-          )
-          const tasks = visibleTasks.filter(task => task.projectId === project.id)
+          const projectLists = index.listsByProject.get(project.id) ?? []
+          const projectTasks = index.tasksByProject.get(project.id) ?? []
+          const tasks = visibleTasksByProject.get(project.id) ?? []
           const projection = createTaskViewProjection(taskViewMode, tasks, projectLists, taskGroup)
           const projectSummary = summarizeTasks(projectTasks)
 
@@ -901,23 +879,11 @@ export function App({
                   ) : (
                     <ul>
                       {projectLists.map((list) => {
+                        const count = index.listCounts.get(list.id) ?? 0
                         return (
                           <li key={list.id}>
                             <span>
-                              {list.name} (
-                              {
-                                projectTasks.filter(
-                                  (task) => task.listId === list.id,
-                                ).length
-                              }{' '}
-                              {
-                                projectTasks.filter(
-                                  (task) => task.listId === list.id,
-                                ).length === 1
-                                  ? 'task'
-                                  : 'tasks'
-                              }
-                              )
+                              {list.name} ({count} {count === 1 ? 'task' : 'tasks'})
                             </span>
                             {onMoveTaskListBefore ? (
                               <div className="workspace-native-drag">
@@ -1172,12 +1138,8 @@ export function App({
                     const parentTask =
                       task.parentTaskId === undefined
                         ? undefined
-                        : state.tasks.find(
-                            (candidate) => candidate.id === task.parentTaskId,
-                          )
-                    const immediateSubtaskCount = activeTasks.filter(
-                      (candidate) => candidate.parentTaskId === task.id,
-                    ).length
+                        : index.tasksById.get(task.parentTaskId)
+                    const immediateSubtaskCount = index.subtaskCounts.get(task.id) ?? 0
                     return (
                       <li
                         key={task.id}
@@ -1293,7 +1255,7 @@ export function App({
                                   const draggedTaskId = event.dataTransfer.getData('text/plain')
                                   if (draggedTaskId && draggedTaskId !== task.id) {
                                     if (onMoveTaskAfter(draggedTaskId, task.id) === false) {return}
-                                    const draggedTask = activeTasks.find((candidate) => candidate.id === draggedTaskId)
+                                    const draggedTask = index.activeTasksById.get(draggedTaskId)
                                     if (draggedTask) {setTaskReorderResult(`Moved ${draggedTask.title} after ${task.title}`)}
                                   }
                                 }}>Drop after {task.title}</button>
