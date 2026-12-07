@@ -25,6 +25,7 @@ import { errorMessage } from './workspace-ui-error'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
 import { RelativeReorder } from './RelativeReorder'
+import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
 import { createTaskViewProjection } from './domain/task-view-projections'
@@ -312,7 +313,11 @@ export function App({
       <header className="workspace-app-header">
         <h1>uduzgak</h1>
       </header>
-      <main id="workspace-content" tabIndex={-1}>
+      <main id="workspace-content" tabIndex={-1} className="workspace-shell">
+      <WorkspaceProjectNavigation areas={areas} projects={activeProjects} selected={effectiveProjectView}
+        countTasks={projectId => index.tasksByProject.get(projectId)?.length ?? 0}
+        onSelect={projectId => updatePreferences({ projectView: projectId })} />
+      <div className="workspace-main-content">
       <nav aria-label="Workspace navigation" className="workspace-navigation">
         <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
         <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
@@ -358,24 +363,6 @@ export function App({
         {showTaskFilters ? "Hide task filters" : "Show task filters"}
       </button>
       <div id="workspace-filters" role="region" aria-label="Task filters and sorting" className="workspace-filters" hidden={!showTaskFilters}>
-      <label htmlFor="project-view">View project</label>
-      <select
-        id="project-view"
-        value={effectiveProjectView}
-        onChange={(event) => updatePreferences({ projectView: event.target.value })}
-      >
-        <option value="all">All projects</option>
-        {activeProjects.map((project) => {
-          const taskCount = index.tasksByProject.get(project.id)?.length ?? 0
-
-          return (
-            <option key={project.id} value={project.id}>
-              {project.name} ({taskCount} tasks)
-            </option>
-          )
-        })}
-      </select>
-
       {error ? <p role="alert">{error}</p> : null}
       <p role="status" aria-label="Task reorder result" aria-live="polite">{taskReorderResult}</p>
       <BoardStatusFeedback interaction={board} showUndo={taskViewMode === 'board'} />
@@ -1580,6 +1567,7 @@ export function App({
           </ul>
         </section>
       ) : null}
+      </div>
       </div>
     </main>
     </>

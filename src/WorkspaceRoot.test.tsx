@@ -773,7 +773,7 @@ describe('WorkspaceRoot task project movement', () => {
       screen.getByRole('option', { name: 'Robotics Research (0 tasks)' }),
     ).toBeTruthy()
     expect(
-      screen.getByRole('option', { name: 'Field Tests (1 tasks)' }),
+      screen.getByRole('option', { name: 'Field Tests (1 task)' }),
     ).toBeTruthy()
   })
 })

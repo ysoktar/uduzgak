@@ -30,7 +30,8 @@ the old browser storage. Export a backup before moving to another origin.
 - Recover, export or import a validated Workspace backup.
 - Optionally stage encrypted Task fields and manually upload or preview Room changes.
 
-See [FEATURES.md](FEATURES.md) for the current feature inventory and limitations.
+See [FEATURES.md](FEATURES.md) for the current feature inventory and limitations,
+and [PRODUCT.md](PRODUCT.md) for the confirmed product direction.
 
 ## Storage and sharing
 

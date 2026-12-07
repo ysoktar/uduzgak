@@ -69,8 +69,9 @@ is enabled.
 ## Accessibility and interaction
 
 Semantic navigation, skip link, keyboard search, focus indicators, section
-disclosures, drag/reorder button alternatives, reduced-motion styles and
-narrow-screen overflow controls are implemented. These are foundations, not a
+disclosures, an Area-grouped project sidebar with a compact narrow-screen
+picker, on-demand reorder destinations, reduced-motion styles and narrow-screen
+overflow controls are implemented. These are foundations, not a
 completed mobile or accessibility audit.
 
 ## Not implemented

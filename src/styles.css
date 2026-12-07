@@ -710,3 +710,97 @@ button:not(:disabled):active {
   #workspace-automations,
   #workspace-data-sync { scroll-margin-top: 12px; }
 }
+
+
+/* Project navigation stays beside the working view on roomy screens. */
+.workspace-shell {
+  width: min(1560px, calc(100% - 32px));
+  display: grid;
+  grid-template-columns: minmax(180px, 232px) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.workspace-main-content {
+  min-width: 0;
+}
+.workspace-project-sidebar {
+  min-width: 0;
+  padding: 12px 0;
+  border-inline-end: 1px solid var(--workspace-border);
+  padding-inline-end: 16px;
+}
+.workspace-project-tree {
+  display: grid;
+  gap: 6px;
+}
+.workspace-project-tree h2 {
+  margin: 0 0 8px;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.workspace-project-group {
+  display: grid;
+  gap: 4px;
+  margin-block-start: 12px;
+}
+.workspace-project-group h3 {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #596273;
+  overflow-wrap: anywhere;
+}
+.workspace-project-tree .workspace-project-choice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  text-align: start;
+  color: var(--workspace-ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.workspace-project-choice span {
+  min-width: 0;
+}
+.workspace-project-choice small {
+  color: #596273;
+  font-variant-numeric: tabular-nums;
+}
+.workspace-project-tree .workspace-project-choice[aria-pressed="true"] {
+  background: #e8eef5;
+  border-color: #b6c6d8;
+  color: var(--workspace-accent);
+  font-weight: 700;
+}
+.workspace-project-picker {
+  display: none;
+}
+@media (max-width: 900px) {
+  .workspace-shell {
+    width: min(1120px, calc(100% - 20px));
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .workspace-project-sidebar {
+    border-inline-end: none;
+    padding: 0;
+  }
+  .workspace-project-tree {
+    display: none;
+  }
+  .workspace-project-picker {
+    display: grid;
+    gap: 6px;
+  }
+  .workspace-project-picker select {
+    max-width: 100%;
+    width: 100%;
+  }
+}
