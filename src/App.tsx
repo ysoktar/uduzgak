@@ -24,6 +24,7 @@ import { TaskTextEditor, useTaskTextEditing } from './TaskTextEditing'
 import { errorMessage } from './workspace-ui-error'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
+import { RelativeReorder } from './RelativeReorder'
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
 import { createTaskViewProjection } from './domain/task-view-projections'
@@ -810,13 +811,9 @@ export function App({
                 </div>
               ) : null}
               {onMoveProjectBefore ? (
-                <div className="workspace-reorder-controls" aria-label={`Reorder project ${project.name}`}>
-                  {activeProjects.filter(p=>p.id!==project.id && p.areaId===project.areaId).map(candidate=>(
-                    <button key={candidate.id} type="button" onClick={()=>onMoveProjectBefore(project.id,candidate.id)}>
-                      Move project {project.name} before {candidate.name}
-                    </button>
-                  ))}
-                </div>
+                <RelativeReorder label={`project ${project.name}`}
+                  getCandidates={() => activeProjects.filter(candidate => candidate.id !== project.id && candidate.areaId === project.areaId).map(candidate => ({ id: candidate.id, label: candidate.name }))}
+                  onMoveBefore={candidate => onMoveProjectBefore(project.id, candidate.id)} />
               ) : null}
               {onMoveProject ? (
                 <>
@@ -911,13 +908,9 @@ export function App({
                               </div>
                             ) : null}
                             {onMoveTaskListBefore ? (
-                              <div className="workspace-reorder-controls" aria-label={`Reorder list ${list.name}`}>
-                                {projectLists.filter(candidate=>candidate.id!==list.id).map(candidate=>(
-                                  <button key={candidate.id} type="button" onClick={()=>onMoveTaskListBefore(list.id,candidate.id)}>
-                                    Move list {list.name} before {candidate.name}
-                                  </button>
-                                ))}
-                              </div>
+                              <RelativeReorder label={`list ${list.name}`}
+                                getCandidates={() => projectLists.filter(candidate => candidate.id !== list.id).map(candidate => ({ id: candidate.id, label: candidate.name }))}
+                                onMoveBefore={candidate => onMoveTaskListBefore(list.id, candidate.id)} />
                             ) : null}
                             {onMoveTaskList ? (
                               <>
@@ -1269,35 +1262,19 @@ export function App({
                               }}>Drop before {task.title}</button>
                           </>
                         ) : null}
-                        {taskSort === 'manual' && taskViewMode === 'list' && onMoveTaskBefore ? (
-                          <div className="task-touch-reorder" aria-label={`Move task ${task.title} before a sibling`}>
-                            {activeTasks.filter((candidate) => candidate.id !== task.id &&
-                              candidate.projectId === task.projectId && candidate.listId === task.listId &&
-                              candidate.parentTaskId === task.parentTaskId).map((candidate) => (
-                              <button type="button" key={candidate.id}
-                                onClick={() => {
-                                  if (onMoveTaskBefore(task.id, candidate.id) === false) {return}
-                                  setTaskReorderResult(`Moved ${task.title} before ${candidate.title}`)
-                                }}>
-                                Move task {task.title} before {candidate.title}
-                              </button>
-                            ))}
-                          </div>
-                        ) : null}
-                        {taskSort === 'manual' && taskViewMode === 'list' && onMoveTaskAfter ? (
-                          <div className="task-touch-reorder" aria-label={`Reorder task ${task.title}`}>
-                            {activeTasks.filter((candidate) => candidate.id !== task.id &&
-                              candidate.projectId === task.projectId && candidate.listId === task.listId &&
-                              candidate.parentTaskId === task.parentTaskId).map((candidate) => (
-                              <button type="button" key={candidate.id}
-                                onClick={() => {
-                                  if (onMoveTaskAfter(task.id, candidate.id) === false) {return}
-                                  setTaskReorderResult(`Moved ${task.title} after ${candidate.title}`)
-                                }}>
-                                Move task {task.title} after {candidate.title}
-                              </button>
-                            ))}
-                          </div>
+                        {taskSort === 'manual' && taskViewMode === 'list' && (onMoveTaskBefore || onMoveTaskAfter) ? (
+                          <RelativeReorder label={`task ${task.title}`}
+                            getCandidates={() => projectTasks.filter(candidate => candidate.id !== task.id &&
+                              candidate.listId === task.listId && candidate.parentTaskId === task.parentTaskId)
+                              .map(candidate => ({ id: candidate.id, label: candidate.title }))}
+                            onMoveBefore={onMoveTaskBefore ? candidate => {
+                              if (onMoveTaskBefore(task.id, candidate.id) === false) {return false}
+                              setTaskReorderResult(`Moved ${task.title} before ${candidate.label}`)
+                            } : undefined}
+                            onMoveAfter={onMoveTaskAfter ? candidate => {
+                              if (onMoveTaskAfter(task.id, candidate.id) === false) {return false}
+                              setTaskReorderResult(`Moved ${task.title} after ${candidate.label}`)
+                            } : undefined} />
                         ) : null}
                         {taskSort === 'manual' && onMoveTask ? (
                           <>

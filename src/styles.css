@@ -413,16 +413,22 @@ textarea {
   }
 }
 
-/* Manual reordering remains usable on touch screens without requiring dragging. */
-.task-touch-reorder {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+/* Destination controls open on demand and retain touch-size targets. */
+.relative-reorder {
   grid-column: 1 / -1;
   min-width: 0;
 }
-.task-touch-reorder button {
+.relative-reorder-destinations:not([hidden]),
+.relative-reorder-destinations > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.relative-reorder-destinations:not([hidden]) {
+  margin-block-start: 8px;
+  flex-direction: column;
+}
+.relative-reorder button {
   min-height: 44px;
   max-width: 100%;
   overflow-wrap: anywhere;
