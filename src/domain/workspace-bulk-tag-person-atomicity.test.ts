@@ -46,13 +46,13 @@ describe('Workspace bulk Tag and Person reference integrity', () => {
       taskIds: [second.id, first.id, second.id],
       tagId: safety.id,
       assigned: true,
-    } as never)
+    })
     const assigned = workspaceReducer(tagged, {
       type: 'task/assigneeChangedBulk',
       taskIds: [second.id, first.id, second.id],
       personId: ada.id,
       assigned: true,
-    } as never)
+    })
 
     expect(assigned.tasks.map((task) => task.tagIds)).toEqual([
       [safety.id],
@@ -66,11 +66,11 @@ describe('Workspace bulk Tag and Person reference integrity', () => {
     const withoutTag = workspaceReducer(assigned, {
       type: 'tag/deleted',
       tagId: safety.id,
-    } as never)
+    })
     const withoutReferences = workspaceReducer(withoutTag, {
       type: 'person/deleted',
       personId: ada.id,
-    } as never)
+    })
 
     expect(withoutReferences.tasks.every((task) => task.tagIds === undefined)).toBe(true)
     expect(withoutReferences.tasks.every((task) => task.assigneeIds === undefined)).toBe(true)
@@ -81,7 +81,7 @@ describe('Workspace bulk Tag and Person reference integrity', () => {
         taskIds: [first.id, second.id],
         tagId: safety.id,
         assigned: true,
-      } as never),
+      }),
     ).toThrow('Cannot assign a missing tag')
     expect(() =>
       workspaceReducer(withoutReferences, {
@@ -89,7 +89,7 @@ describe('Workspace bulk Tag and Person reference integrity', () => {
         taskIds: [first.id, second.id],
         personId: ada.id,
         assigned: true,
-      } as never),
+      }),
     ).toThrow('Cannot assign a missing person')
 
     expect(
@@ -98,7 +98,7 @@ describe('Workspace bulk Tag and Person reference integrity', () => {
         taskIds: [first.id, first.id],
         tagId: safety.id,
         assigned: false,
-      } as never).tasks,
+      }).tasks,
     ).toEqual(withoutReferences.tasks)
     expect(
       workspaceReducer(withoutReferences, {
@@ -106,7 +106,7 @@ describe('Workspace bulk Tag and Person reference integrity', () => {
         taskIds: [second.id, second.id],
         personId: ada.id,
         assigned: false,
-      } as never).tasks,
+      }).tasks,
     ).toEqual(withoutReferences.tasks)
   })
 })

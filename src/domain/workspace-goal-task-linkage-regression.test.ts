@@ -18,9 +18,9 @@ function initialWorkspace(): WorkspaceState {
 describe('Goal Task linkage deterministic regression boundary', () => {
   it('deduplicates repeated links and preserves insertion order through Goal updates', () => {
     let state = initialWorkspace()
-    state = workspaceReducer(state, { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'task-2' } as never)
-    state = workspaceReducer(state, { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'task-1' } as never)
-    state = workspaceReducer(state, { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'task-2' } as never)
+    state = workspaceReducer(state, { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'task-2' })
+    state = workspaceReducer(state, { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'task-1' })
+    state = workspaceReducer(state, { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'task-2' })
     state = workspaceReducer(state, { type: 'goal/nameChanged', goalId: 'goal-1', name: 'Ship public beta' })
     state = workspaceReducer(state, { type: 'goal/valuesChanged', goalId: 'goal-1', targetValue: 4, currentValue: 1 })
     expect(state.goals?.[0]?.linkedTaskIds).toHaveLength(2)
@@ -40,7 +40,7 @@ describe('Goal Task linkage deterministic regression boundary', () => {
 
   it('does not copy Goal links to duplicated or template-instantiated Tasks', () => {
     let state = initialWorkspace()
-    state = workspaceReducer(state, { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'task-1' } as never)
+    state = workspaceReducer(state, { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'task-1' })
 
     const duplicate = createTask({ id: 'task-copy', projectId: 'project-1', title: 'Original copy', now: '2026-09-28T12:01:00.000Z' })
     state = workspaceReducer(state, { type: 'task/added', task: duplicate })

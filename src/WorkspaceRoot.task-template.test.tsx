@@ -90,18 +90,18 @@ describe('WorkspaceRoot task templates', () => {
 
     const targetProjectSection = screen
       .getByRole('heading', { name: 'Target project' })
-      .closest('section')
-    expect(targetProjectSection).not.toBeNull()
-    const targetProjectView = within(targetProjectSection as HTMLElement)
+      .closest<HTMLElement>('section')
+    if (!targetProjectSection) {throw new Error('Expected section')}
+    const targetProjectView = within(targetProjectSection)
     expect(targetProjectView.getByText('Define protocol')).toBeTruthy()
     expect(targetProjectView.getByText('Calibrate camera')).toBeTruthy()
 
     const taskTemplatesSection = screen
       .getByRole('heading', { name: 'Task templates' })
-      .closest('section')
-    expect(taskTemplatesSection).not.toBeNull()
+      .closest<HTMLElement>('section')
+    if (!taskTemplatesSection) {throw new Error('Expected section')}
     expect(
-      within(taskTemplatesSection as HTMLElement).getByText('Define protocol'),
+      within(taskTemplatesSection).getByText('Define protocol'),
     ).toBeTruthy()
 
     await user.click(

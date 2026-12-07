@@ -73,9 +73,9 @@ describe('WorkspaceRoot Calendar view', () => {
     const projectHeading = screen.getByRole('heading', {
       name: 'Robotics Research',
     })
-    const projectSection = projectHeading.closest('section')
-    expect(projectSection).not.toBeNull()
-    const projectView = within(projectSection as HTMLElement)
+    const projectSection = projectHeading.closest<HTMLElement>('section')
+    if (!projectSection) {throw new Error('Expected section')}
+    const projectView = within(projectSection)
 
     expect(projectView.getByRole('heading', { name: '2026-09-08' })).toBeTruthy()
     expect(projectView.getByRole('heading', { name: '2026-09-12' })).toBeTruthy()

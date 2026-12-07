@@ -28,7 +28,7 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `typescript/no-unsafe-assignment` | 2 | Enabled |
 | `typescript/no-unsafe-call` | 1 | Enabled |
 | `typescript/no-unsafe-return` | 1 | Enabled |
-| `typescript/no-unsafe-type-assertion` | 324 | Enabled in production; test-only exception |
+| `typescript/no-unsafe-type-assertion` | 324 | Enabled (local boundary exceptions) |
 | `typescript/unbound-method` | 36 | Enabled |
 | `unicorn/catch-error-name` | 46 | Enabled |
 | `unicorn/consistent-function-scoping` | 10 | Enabled |
@@ -37,6 +37,6 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `unicorn/prefer-string-replace-all` | 1 | Enabled |
 | `unicorn/prefer-structured-clone` | 1 | Enabled |
 
-All 32 originally failing rules are enabled for production code, with explicit line-level boundary exceptions. The unsafe-assertion rule remains disabled in test files while legacy malformed-input cases and fixtures are consolidated. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.
+All 32 originally failing rules are enabled across production and test code, with explicit line-level boundary exceptions. Malformed-input tests use explicit TypeScript expectations instead of unsafe fixture casts. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.
 
-Local exceptions cover same-document DOM narrowing, native ciphertext byte checks, and deliberately unknown storage/transport input. The test-only exception covers unchecked assertions. Do not remove executable validation just to satisfy style rules.
+Local exceptions cover same-document DOM narrowing, native ciphertext byte checks, and deliberately unknown storage/transport input. The two null-prototype register dictionary assertions preserve prototype-key isolation. Do not remove executable validation just to satisfy style rules.

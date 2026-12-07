@@ -104,7 +104,8 @@ describe('Formula custom field definitions', () => {
     expect(() =>
       configure(formula, {
         leftFieldId: 'field-left',
-        operator: '%' as FormulaOperator,
+        // @ts-expect-error Verify rejection of unsupported runtime input.
+        operator: '%',
         rightFieldId: 'field-right',
       }),
     ).toThrow('Formula operator is invalid')

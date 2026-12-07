@@ -54,7 +54,7 @@ describe('Workspace bulk Task delete', () => {
     const deleted = workspaceReducer(state, {
       type: 'task/deletedBulk',
       taskIds: [peer.id, parent.id, peer.id],
-    } as never)
+    })
 
     expect(deleted.tasks.map((task) => task.id)).toEqual([survivor.id])
     expect(deleted.relationships).toBeUndefined()

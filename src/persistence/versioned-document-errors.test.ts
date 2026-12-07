@@ -9,8 +9,8 @@ function captureMigrationError(run: () => void): VersionedDocumentMigrationError
   try {
     run()
   } catch (error) {
-    expect(error).toBeInstanceOf(VersionedDocumentMigrationError)
-    return error as VersionedDocumentMigrationError
+    if (!(error instanceof VersionedDocumentMigrationError)) {throw error}
+    return error
   }
 
   throw new Error('Expected migration to fail')

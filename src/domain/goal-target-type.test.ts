@@ -43,7 +43,8 @@ describe('Goal measurable target type', () => {
       createGoalTarget({
         id: 'goal-invalid',
         name: 'Invalid',
-        targetType: 'percent' as never,
+        // @ts-expect-error Verify rejection of unsupported runtime input.
+        targetType: 'percent',
       }),
     ).toThrow('Goal target type is invalid')
   })

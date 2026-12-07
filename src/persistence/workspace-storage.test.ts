@@ -1214,19 +1214,19 @@ describe('custom field persistence', () => {
   const notes = {
     id: 'field-text',
     name: 'Notes',
-    type: 'text',
+    type: 'text' as const,
     createdAt: '2026-09-04T10:00:00.000Z',
   }
   const estimate = {
     id: 'field-number',
     name: 'Estimate',
-    type: 'number',
+    type: 'number' as const,
     createdAt: '2026-09-04T10:01:00.000Z',
   }
   const reviewed = {
     id: 'field-checkbox',
     name: 'Reviewed',
-    type: 'checkbox',
+    type: 'checkbox' as const,
     createdAt: '2026-09-04T10:02:00.000Z',
   }
   const project = {
@@ -1238,8 +1238,8 @@ describe('custom field persistence', () => {
     id: 'task-1',
     projectId: project.id,
     title: 'Draft experiment plan',
-    status: 'todo',
-    priority: 'normal',
+    status: 'todo' as const,
+    priority: 'normal' as const,
     createdAt: '2026-09-04T10:04:00.000Z',
   }
 
@@ -1259,7 +1259,7 @@ describe('custom field persistence', () => {
       tasks: [valuedTask],
     }
 
-    saveWorkspace(store, workspace as never)
+    saveWorkspace(store, workspace)
 
     expect(loadWorkspace(store)).toEqual(workspace)
   })
@@ -1384,8 +1384,8 @@ describe('task relationship persistence', () => {
     id: 'task-1',
     projectId: project.id,
     title: 'Draft experiment plan',
-    status: 'todo',
-    priority: 'normal',
+    status: 'todo' as const,
+    priority: 'normal' as const,
     createdAt: '2026-09-04T11:21:00.000Z',
   }
   const second = {
@@ -1395,7 +1395,7 @@ describe('task relationship persistence', () => {
   }
   const relationship = {
     id: 'relationship-1',
-    type: 'blocks',
+    type: 'blocks' as const,
     sourceTaskId: first.id,
     targetTaskId: second.id,
     createdAt: '2026-09-04T11:22:00.000Z',
@@ -1409,7 +1409,7 @@ describe('task relationship persistence', () => {
       tasks: [first, second],
     }
 
-    saveWorkspace(store, workspace as never)
+    saveWorkspace(store, workspace)
 
     expect(loadWorkspace(store)).toEqual(workspace)
   })

@@ -48,7 +48,7 @@ describe('workspace project templates', () => {
     const withTemplate = workspaceReducer(initial, {
       type: 'projectTemplate/added',
       template,
-    } as never)
+    })
 
     expect(withTemplate).toEqual({
       ...initial,
@@ -65,7 +65,7 @@ describe('workspace project templates', () => {
     const instantiated = workspaceReducer(withTemplate, {
       type: 'projectTemplate/instantiated',
       ...instance,
-    } as never)
+    })
 
     expect(instantiated.projects).toEqual([
       sourceProject,
@@ -78,7 +78,7 @@ describe('workspace project templates', () => {
     const withoutTemplate = workspaceReducer(instantiated, {
       type: 'projectTemplate/deleted',
       templateId: template.id,
-    } as never)
+    })
 
     expect(withoutTemplate.projectTemplates).toBeUndefined()
     expect(withoutTemplate.projects).toEqual([

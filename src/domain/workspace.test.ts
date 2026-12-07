@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { createProject } from './project'
 import { createTask } from './task'
 import { emptyWorkspace, workspaceReducer } from './workspace'
+import type { WorkspaceState } from './workspace'
 
 const project = createProject({
   id: 'project-1',
@@ -137,7 +138,7 @@ it('renames a project without mutating the previous state', () => {
     type: 'project/nameChanged',
     projectId: project.id,
     name: '  Autonomy Lab  ',
-  } as never)
+  })
 
   expect(next.projects[0]?.name).toBe('Autonomy Lab')
   expect(state.projects[0]?.name).toBe('Robotics Research')
@@ -154,7 +155,7 @@ it('changes a task due date without mutating the previous state', () => {
     type: 'task/dueDateChanged',
     taskId: task.id,
     dueDate: '2026-09-12',
-  } as never)
+  })
 
   expect(next.tasks[0]?.dueDate).toBe('2026-09-12')
   expect(state.tasks[0]).not.toHaveProperty('dueDate')
@@ -171,7 +172,7 @@ it('changes a task description without mutating the previous state', () => {
     type: 'task/descriptionChanged',
     taskId: task.id,
     description: '  Prepare the camera calibration procedure.  ',
-  } as never)
+  })
 
   expect(next.tasks[0]?.description).toBe(
     'Prepare the camera calibration procedure.',
@@ -195,7 +196,7 @@ it('moves a task to an existing project without mutating the previous state', ()
     type: 'task/projectChanged',
     taskId: task.id,
     projectId: field.id,
-  } as never)
+  })
 
   expect(next.tasks[0]?.projectId).toBe(field.id)
   expect(state.tasks[0]?.projectId).toBe(project.id)
@@ -212,7 +213,7 @@ it('rejects moving a task to a missing project', () => {
       type: 'task/projectChanged',
       taskId: task.id,
       projectId: 'missing-project',
-    } as never),
+    }),
   ).toThrow('Cannot move a task to a missing project')
 })
 
@@ -227,7 +228,7 @@ it('changes a project description without mutating the previous state', () => {
     type: 'project/descriptionChanged',
     projectId: project.id,
     description: '  Camera-guided robotics experiments.  ',
-  } as never)
+  })
 
   expect(next.projects[0]?.description).toBe(
     'Camera-guided robotics experiments.',
@@ -246,7 +247,7 @@ describe('workspace areas', () => {
   it('adds an area', () => {
     const next = workspaceReducer(
       { areas: [], projects: [], tasks: [] },
-      { type: 'area/added', area } as never,
+      { type: 'area/added', area },
     )
 
     expect(next.areas).toEqual([area])
@@ -259,7 +260,7 @@ describe('workspace areas', () => {
       type: 'area/nameChanged',
       areaId: area.id,
       name: 'Robotics',
-    } as never)
+    })
 
     expect(next.areas?.[0]?.name).toBe('Robotics')
     expect(state.areas[0]?.name).toBe('Engineering')
@@ -275,7 +276,7 @@ describe('workspace areas', () => {
     const next = workspaceReducer(state, {
       type: 'area/deleted',
       areaId: area.id,
-    } as never)
+    })
 
     expect(next.areas).toEqual([])
     expect(next.projects).toEqual([project])
@@ -302,7 +303,7 @@ describe('project area relationships', () => {
       type: 'project/areaChanged',
       projectId: project.id,
       areaId: area.id,
-    } as never)
+    })
 
     expect(next.projects[0]?.areaId).toBe(area.id)
     expect(state.projects[0]).not.toHaveProperty('areaId')
@@ -320,7 +321,7 @@ describe('project area relationships', () => {
           type: 'project/areaChanged',
           projectId: project.id,
           areaId: 'missing-area',
-        } as never,
+        },
       ),
     ).toThrow('Cannot move a project to a missing area')
   })
@@ -334,7 +335,7 @@ describe('project area relationships', () => {
         projects: [assignedProject],
         tasks: [task],
       },
-      { type: 'area/deleted', areaId: area.id } as never,
+      { type: 'area/deleted', areaId: area.id },
     )
 
     expect(next.areas).toEqual([])
@@ -355,7 +356,7 @@ describe('workspace lists', () => {
   it('adds a list only when its project exists', () => {
     const next = workspaceReducer(
       { projects: [project], tasks: [] },
-      { type: 'list/added', list } as never,
+      { type: 'list/added', list },
     )
 
     expect(next.lists).toEqual([list])
@@ -363,7 +364,7 @@ describe('workspace lists', () => {
     expect(() =>
       workspaceReducer(
         { projects: [], tasks: [] },
-        { type: 'list/added', list } as never,
+        { type: 'list/added', list },
       ),
     ).toThrow('Cannot add a list to a missing project')
   })
@@ -379,7 +380,7 @@ describe('workspace lists', () => {
       type: 'list/nameChanged',
       listId: list.id,
       name: 'Sprint 1',
-    } as never)
+    })
 
     expect(next.lists?.[0]?.name).toBe('Sprint 1')
     expect(state.lists[0]?.name).toBe('Backlog')
@@ -396,7 +397,7 @@ describe('workspace lists', () => {
     const next = workspaceReducer(state, {
       type: 'list/deleted',
       listId: list.id,
-    } as never)
+    })
 
     expect(next.lists).toEqual([])
     expect(next.tasks[0]?.id).toBe(task.id)
@@ -460,7 +461,7 @@ describe('task list relationships', () => {
       type: 'task/listChanged',
       taskId: task.id,
       listId: backlog.id,
-    } as never)
+    })
 
     expect(next.tasks[0]?.listId).toBe(backlog.id)
 
@@ -469,7 +470,7 @@ describe('task list relationships', () => {
         type: 'task/listChanged',
         taskId: task.id,
         listId: otherList.id,
-      } as never),
+      }),
     ).toThrow('Cannot assign a task to a list from another project')
   })
 
@@ -485,7 +486,7 @@ describe('task list relationships', () => {
           type: 'task/listChanged',
           taskId: task.id,
           listId: 'missing-list',
-        } as never,
+        },
       ),
     ).toThrow('Cannot assign a task to a missing list')
   })
@@ -682,7 +683,7 @@ describe('task checklists', () => {
       type: 'task/checklistItemAdded',
       taskId: task.id,
       item,
-    } as never)
+    })
 
     expect(next.tasks[0]?.checklist).toEqual([item])
 
@@ -691,7 +692,7 @@ describe('task checklists', () => {
         type: 'task/checklistItemAdded',
         taskId: 'missing-task',
         item,
-      } as never),
+      }),
     ).toThrow('Cannot add a checklist item to a missing task')
   })
 
@@ -708,7 +709,7 @@ describe('task checklists', () => {
           type: 'task/checklistItemAdded',
           taskId: task.id,
           item: { ...item, text: 'Another item' },
-        } as never,
+        },
       ),
     ).toThrow('Cannot add a duplicate checklist item')
   })
@@ -725,14 +726,14 @@ describe('task checklists', () => {
       taskId: task.id,
       itemId: item.id,
       text: 'Confirm camera mount',
-    } as never)
+    })
 
     const completed = workspaceReducer(renamed, {
       type: 'task/checklistItemCompletedChanged',
       taskId: task.id,
       itemId: item.id,
       completed: true,
-    } as never)
+    })
 
     expect(completed.tasks[0]?.checklist?.[0]).toMatchObject({
       text: 'Confirm camera mount',
@@ -753,7 +754,7 @@ describe('task checklists', () => {
         type: 'task/checklistItemDeleted',
         taskId: task.id,
         itemId: item.id,
-      } as never,
+      },
     )
 
     expect(next.tasks[0]?.id).toBe(task.id)
@@ -785,7 +786,7 @@ describe('manual sibling ordering', () => {
         type: 'area/moved',
         areaId: operations.id,
         direction: 'up',
-      } as never,
+      },
     )
 
     expect(next.areas?.map((area) => area.id)).toEqual([
@@ -823,7 +824,7 @@ describe('manual sibling ordering', () => {
         type: 'project/moved',
         projectId: second.id,
         direction: 'up',
-      } as never,
+      },
     )
 
     expect(next.projects.map((item) => item.id)).toEqual([
@@ -868,7 +869,7 @@ describe('manual sibling ordering', () => {
         type: 'list/moved',
         listId: second.id,
         direction: 'up',
-      } as never,
+      },
     )
 
     expect(next.lists?.map((list) => list.id)).toEqual([
@@ -915,7 +916,7 @@ describe('manual sibling ordering', () => {
         type: 'task/moved',
         taskId: second.id,
         direction: 'up',
-      } as never,
+      },
     )
 
     expect(next.tasks.map((item) => item.id)).toEqual([
@@ -951,7 +952,7 @@ describe('manual sibling ordering', () => {
         taskId: task.id,
         itemId: second.id,
         direction: 'up',
-      } as never,
+      },
     )
 
     expect(
@@ -977,12 +978,12 @@ describe('workspace tags', () => {
     const added = workspaceReducer(state, {
       type: 'tag/added',
       tag: safety,
-    } as never)
+    })
     const renamed = workspaceReducer(added, {
       type: 'tag/nameChanged',
       tagId: safety.id,
       name: 'Camera',
-    } as never)
+    })
 
     expect(added.tags).toEqual([safety])
     expect(renamed.tags?.[0]?.name).toBe('Camera')
@@ -1002,7 +1003,7 @@ describe('workspace tags', () => {
       {
         type: 'tag/deleted',
         tagId: safety.id,
-      } as never,
+      },
     )
 
     expect(next.tasks[0]?.id).toBe(task.id)
@@ -1019,7 +1020,7 @@ describe('workspace tags', () => {
       {
         type: 'tag/deleted',
         tagId: safety.id,
-      } as never,
+      },
     )
 
     expect(next).not.toHaveProperty('tags')
@@ -1045,12 +1046,12 @@ describe('task tag assignments', () => {
       type: 'task/tagAdded',
       taskId: task.id,
       tagId: safety.id,
-    } as never)
+    })
     const assignedAgain = workspaceReducer(assigned, {
       type: 'task/tagAdded',
       taskId: task.id,
       tagId: safety.id,
-    } as never)
+    })
 
     expect(assignedAgain.tasks[0]?.tagIds).toEqual([safety.id])
   })
@@ -1067,7 +1068,7 @@ describe('task tag assignments', () => {
         type: 'task/tagAdded',
         taskId: 'missing-task',
         tagId: safety.id,
-      } as never),
+      }),
     ).toThrow('Cannot tag a missing task')
 
     expect(() =>
@@ -1075,7 +1076,7 @@ describe('task tag assignments', () => {
         type: 'task/tagAdded',
         taskId: task.id,
         tagId: 'missing-tag',
-      } as never),
+      }),
     ).toThrow('Cannot assign a missing tag')
   })
 
@@ -1092,7 +1093,7 @@ describe('task tag assignments', () => {
         type: 'task/tagRemoved',
         taskId: task.id,
         tagId: safety.id,
-      } as never,
+      },
     )
 
     expect(next.tasks[0]).not.toHaveProperty('tagIds')
@@ -1116,12 +1117,12 @@ describe('workspace people', () => {
     const added = workspaceReducer(state, {
       type: 'person/added',
       person: ada,
-    } as never)
+    })
     const renamed = workspaceReducer(added, {
       type: 'person/nameChanged',
       personId: ada.id,
       name: 'Grace Hopper',
-    } as never)
+    })
 
     expect(added.people).toEqual([ada])
     expect(renamed.people?.[0]?.name).toBe('Grace Hopper')
@@ -1141,7 +1142,7 @@ describe('workspace people', () => {
       {
         type: 'person/deleted',
         personId: ada.id,
-      } as never,
+      },
     )
 
     expect(next.tasks[0]?.id).toBe(task.id)
@@ -1158,7 +1159,7 @@ describe('workspace people', () => {
       {
         type: 'person/deleted',
         personId: ada.id,
-      } as never,
+      },
     )
 
     expect(next).not.toHaveProperty('people')
@@ -1184,12 +1185,12 @@ describe('task assignees', () => {
       type: 'task/assigneeAdded',
       taskId: task.id,
       personId: ada.id,
-    } as never)
+    })
     const assignedAgain = workspaceReducer(assigned, {
       type: 'task/assigneeAdded',
       taskId: task.id,
       personId: ada.id,
-    } as never)
+    })
 
     expect(assignedAgain.tasks[0]?.assigneeIds).toEqual([ada.id])
   })
@@ -1206,7 +1207,7 @@ describe('task assignees', () => {
         type: 'task/assigneeAdded',
         taskId: 'missing-task',
         personId: ada.id,
-      } as never),
+      }),
     ).toThrow('Cannot assign a missing task')
 
     expect(() =>
@@ -1214,7 +1215,7 @@ describe('task assignees', () => {
         type: 'task/assigneeAdded',
         taskId: task.id,
         personId: 'missing-person',
-      } as never),
+      }),
     ).toThrow('Cannot assign a missing person')
   })
 
@@ -1231,7 +1232,7 @@ describe('task assignees', () => {
         type: 'task/assigneeRemoved',
         taskId: task.id,
         personId: ada.id,
-      } as never,
+      },
     )
 
     expect(next.tasks[0]).not.toHaveProperty('assigneeIds')
@@ -1256,12 +1257,12 @@ describe('workspace custom fields', () => {
     const added = workspaceReducer(state, {
       type: 'customField/added',
       field: notes,
-    } as never)
+    })
     const renamed = workspaceReducer(added, {
       type: 'customField/nameChanged',
       fieldId: notes.id,
       name: 'Findings',
-    } as never)
+    })
 
     expect(added.customFields).toEqual([notes])
     expect(renamed.customFields?.[0]?.name).toBe('Findings')
@@ -1285,7 +1286,7 @@ describe('workspace custom fields', () => {
       {
         type: 'customField/deleted',
         fieldId: notes.id,
-      } as never,
+      },
     )
 
     expect(next.tasks[0]?.id).toBe(task.id)
@@ -1302,7 +1303,7 @@ describe('workspace custom fields', () => {
       {
         type: 'customField/deleted',
         fieldId: notes.id,
-      } as never,
+      },
     )
 
     expect(next).not.toHaveProperty('customFields')
@@ -1331,7 +1332,7 @@ describe('task custom field values', () => {
   }
 
   it('sets typed values on an existing task', () => {
-    let state = {
+    let state: WorkspaceState = {
       customFields: [notes, estimate, reviewed],
       projects: [project],
       tasks: [task],
@@ -1342,19 +1343,19 @@ describe('task custom field values', () => {
       taskId: task.id,
       fieldId: notes.id,
       value: '  Inspect mount  ',
-    } as never) as typeof state
+    })
     state = workspaceReducer(state, {
       type: 'task/customFieldValueChanged',
       taskId: task.id,
       fieldId: estimate.id,
       value: 3.5,
-    } as never) as typeof state
+    })
     state = workspaceReducer(state, {
       type: 'task/customFieldValueChanged',
       taskId: task.id,
       fieldId: reviewed.id,
       value: true,
-    } as never) as typeof state
+    })
 
     expect(state.tasks[0]?.customFieldValues).toEqual({
       [notes.id]: 'Inspect mount',
@@ -1376,7 +1377,7 @@ describe('task custom field values', () => {
           taskId: task.id,
           fieldId: estimate.id,
           value: '3.5',
-        } as never,
+        },
       ),
     ).toThrow('Custom field value does not match field type')
   })
@@ -1394,7 +1395,7 @@ describe('task custom field values', () => {
         taskId: 'missing-task',
         fieldId: notes.id,
         value: 'hello',
-      } as never),
+      }),
     ).toThrow('Cannot set a custom field on a missing task')
 
     expect(() =>
@@ -1403,7 +1404,7 @@ describe('task custom field values', () => {
         taskId: task.id,
         fieldId: 'missing-field',
         value: 'hello',
-      } as never),
+      }),
     ).toThrow('Cannot set a missing custom field')
   })
 
@@ -1426,7 +1427,7 @@ describe('task custom field values', () => {
         taskId: task.id,
         fieldId: notes.id,
         value: null,
-      } as never,
+      },
     )
 
     expect(next.tasks[0]).not.toHaveProperty('customFieldValues')
@@ -1515,11 +1516,11 @@ describe('task relationships', () => {
     const added = workspaceReducer(state, {
       type: 'relationship/added',
       relationship: blocks,
-    } as never)
+    })
     const removed = workspaceReducer(added, {
       type: 'relationship/deleted',
       relationshipId: blocks.id,
-    } as never)
+    })
 
     expect(added.relationships).toEqual([blocks])
     expect(added.tasks).toEqual(state.tasks)
@@ -1536,7 +1537,7 @@ describe('task relationships', () => {
       workspaceReducer(state, {
         type: 'relationship/added',
         relationship: { ...blocks, targetTaskId: 'missing-task' },
-      } as never),
+      }),
     ).toThrow('Cannot relate a missing task')
 
     expect(() =>
@@ -1545,7 +1546,7 @@ describe('task relationships', () => {
         {
           type: 'relationship/added',
           relationship: { ...blocks, id: 'relationship-2' },
-        } as never,
+        },
       ),
     ).toThrow('Cannot add a duplicate task relationship')
   })
@@ -1571,7 +1572,7 @@ describe('task relationships', () => {
             sourceTaskId: secondTask.id,
             targetTaskId: task.id,
           },
-        } as never,
+        },
       ),
     ).toThrow('Cannot add a duplicate task relationship')
   })
@@ -1595,11 +1596,11 @@ describe('task relationships', () => {
     const afterTaskDelete = workspaceReducer(state, {
       type: 'task/deleted',
       taskId: task.id,
-    } as never)
+    })
     const afterProjectDelete = workspaceReducer(state, {
       type: 'project/deleted',
       projectId: project.id,
-    } as never)
+    })
 
     expect(afterTaskDelete).not.toHaveProperty('relationships')
     expect(afterProjectDelete).not.toHaveProperty('relationships')
@@ -1652,7 +1653,7 @@ describe('dependency graph integrity', () => {
           targetTaskId: task.id,
           createdAt: '2026-09-04T10:54:00.000Z',
         },
-      } as never),
+      }),
     ).toThrow('Cannot create a dependency cycle')
   })
 
@@ -1672,7 +1673,7 @@ describe('dependency graph integrity', () => {
             targetTaskId: task.id,
             createdAt: '2026-09-04T10:55:00.000Z',
           },
-        } as never,
+        },
       ),
     ).toThrow('A task cannot relate to itself')
   })
@@ -1719,7 +1720,7 @@ describe('task archive workspace lifecycle', () => {
       type: 'task/archived',
       taskId: parent.id,
       archivedAt: '2026-09-04T18:14:00.000Z',
-    } as never)
+    })
 
     expect(archived.tasks[0]?.archivedAt).toBe(
       '2026-09-04T18:14:00.000Z',
@@ -1733,7 +1734,7 @@ describe('task archive workspace lifecycle', () => {
     const restored = workspaceReducer(archived, {
       type: 'task/restored',
       taskId: parent.id,
-    } as never)
+    })
 
     expect(restored.tasks[0]).not.toHaveProperty('archivedAt')
     expect(restored.tasks[1]).not.toHaveProperty('archivedAt')

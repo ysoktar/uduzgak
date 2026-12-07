@@ -96,9 +96,9 @@ describe('WorkspaceRoot linked-Task Goals', () => {
   it('links and unlinks Tasks with Goal checkboxes', async () => {
     const user = userEvent.setup()
     const { store } = setup()
-    const checkbox = screen.getByLabelText('Link Done task to Launch goal')
+    const checkbox = screen.getByLabelText<HTMLInputElement>('Link Done task to Launch goal')
 
-    expect((checkbox as HTMLInputElement).checked).toBe(false)
+    expect(checkbox.checked).toBe(false)
     await user.click(checkbox)
     expect(store.getState().goals?.[0]?.linkedTaskIds).toEqual([doneTask.id])
     expect(screen.getByText('Linked Tasks: 1 of 1 done')).toBeTruthy()

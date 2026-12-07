@@ -106,7 +106,7 @@ it('round-trips the manual task sort preference', () => {
   const storage = new MemoryStore()
   const preferences = {
     ...createDefaultViewPreferences(),
-    sort: 'manual' as never,
+    sort: 'manual' as const,
   }
 
   saveViewPreferences(storage, preferences)
@@ -149,7 +149,8 @@ it('persists only a valid optional Gantt workweek preset and rejects corrupted s
   const defaults = createDefaultViewPreferences()
   saveViewPreferences(storage, { ...defaults, ganttWorkingWeek: 'sun-thu' })
   expect(loadViewPreferences(storage)).toMatchObject({ ganttWorkingWeek: 'sun-thu' })
-  saveViewPreferences(storage, { ...defaults, ganttWorkingWeek: 'friday-only' } as ViewPreferences)
+  // @ts-expect-error Verify rejection of unsupported runtime input.
+  saveViewPreferences(storage, { ...defaults, ganttWorkingWeek: 'friday-only' })
   expect(loadViewPreferences(storage)).toEqual(defaults)
   saveViewPreferences(storage, defaults)
   expect(loadViewPreferences(storage)).toEqual(defaults)

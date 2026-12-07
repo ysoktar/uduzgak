@@ -36,7 +36,8 @@ it('rejects an unknown Project reorder placement without writing state',()=>{
  const {store,commands}=fixture()
  const a=commands.addProject('A'),b=commands.addProject('B')
  const before=JSON.stringify(store.getState())
- expect(()=>store.dispatch({type:'project/reordered',projectId:a.id,targetProjectId:b.id,placement:'middle' as 'before'})).toThrow('Invalid Project drop placement')
+ // @ts-expect-error Verify rejection of unsupported runtime input.
+ expect(()=>store.dispatch({type:'project/reordered',projectId:a.id,targetProjectId:b.id,placement:'middle'})).toThrow('Invalid Project drop placement')
  expect(JSON.stringify(store.getState())).toBe(before)
 })
 

@@ -48,7 +48,7 @@ describe('Workspace bulk Task restore', () => {
     const restored = workspaceReducer(state, {
       type: 'task/restoredBulk',
       taskIds: [peer.id, parent.id, parent.id],
-    } as never)
+    })
 
     expect(restored.tasks.map((task) => [task.id, task.archivedAt])).toEqual([
       [parent.id, undefined],

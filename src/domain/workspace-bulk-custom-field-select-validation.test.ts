@@ -53,7 +53,7 @@ describe('Workspace bulk Custom Field select and validation integrity', () => {
       taskIds: [second.id, first.id, second.id],
       fieldId: stage.id,
       value: 'option-ready',
-    } as never)
+    })
 
     expect(
       selected.tasks.map((task) => task.customFieldValues?.[stage.id]),
@@ -65,7 +65,7 @@ describe('Workspace bulk Custom Field select and validation integrity', () => {
         taskIds: [first.id, second.id],
         fieldId: stage.id,
         value: 'missing-option',
-      } as never),
+      }),
     ).toThrow('Custom field option not found')
     expect(
       selected.tasks.map((task) => task.customFieldValues?.[stage.id]),
@@ -77,14 +77,14 @@ describe('Workspace bulk Custom Field select and validation integrity', () => {
         taskIds: [first.id, second.id],
         fieldId: formula.id,
         value: 5,
-      } as never),
+      }),
     ).toThrow('Custom field value does not match field type')
 
     const migrated = workspaceReducer(selected, {
       type: 'customField/typeChanged',
       fieldId: stage.id,
       nextType: 'number',
-    } as never)
+    })
     expect(
       migrated.tasks.map((task) => task.customFieldValues?.[stage.id]),
     ).toEqual([undefined, undefined])
@@ -95,7 +95,7 @@ describe('Workspace bulk Custom Field select and validation integrity', () => {
         taskIds: [first.id, second.id],
         fieldId: stage.id,
         value: 'option-ready',
-      } as never),
+      }),
     ).toThrow('Custom field value does not match field type')
 
     const numbered = workspaceReducer(migrated, {
@@ -103,7 +103,7 @@ describe('Workspace bulk Custom Field select and validation integrity', () => {
       taskIds: [first.id, second.id],
       fieldId: stage.id,
       value: 17,
-    } as never)
+    })
     expect(
       numbered.tasks.map((task) => task.customFieldValues?.[stage.id]),
     ).toEqual([17, 17])
@@ -111,14 +111,14 @@ describe('Workspace bulk Custom Field select and validation integrity', () => {
     const withoutField = workspaceReducer(numbered, {
       type: 'customField/deleted',
       fieldId: stage.id,
-    } as never)
+    })
     expect(() =>
       workspaceReducer(withoutField, {
         type: 'task/customFieldValueChangedBulk',
         taskIds: [first.id, second.id],
         fieldId: stage.id,
         value: 23,
-      } as never),
+      }),
     ).toThrow('Cannot set a missing custom field')
   })
 })

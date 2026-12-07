@@ -14,18 +14,18 @@ function workspace() {
 
 describe('Workspace Goal Task linkage', () => {
   it('links and unlinks an existing Task through Workspace actions', () => {
-    const linked = workspaceReducer(workspace(), { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'task-1' } as never)
+    const linked = workspaceReducer(workspace(), { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'task-1' })
     expect(linked.goals?.[0]?.linkedTaskIds).toEqual(['task-1'])
 
-    const unlinked = workspaceReducer(linked, { type: 'goal/taskUnlinked', goalId: 'goal-1', taskId: 'task-1' } as never)
+    const unlinked = workspaceReducer(linked, { type: 'goal/taskUnlinked', goalId: 'goal-1', taskId: 'task-1' })
     expect(unlinked.goals?.[0]).not.toHaveProperty('linkedTaskIds')
   })
 
   it('rejects linking through a missing Goal', () => {
-    expect(() => workspaceReducer(workspace(), { type: 'goal/taskLinked', goalId: 'missing-goal', taskId: 'task-1' } as never)).toThrow('Cannot link a Task to a missing Goal')
+    expect(() => workspaceReducer(workspace(), { type: 'goal/taskLinked', goalId: 'missing-goal', taskId: 'task-1' })).toThrow('Cannot link a Task to a missing Goal')
   })
 
   it('rejects linking a missing Task', () => {
-    expect(() => workspaceReducer(workspace(), { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'missing-task' } as never)).toThrow('Cannot link a missing Task to a Goal')
+    expect(() => workspaceReducer(workspace(), { type: 'goal/taskLinked', goalId: 'goal-1', taskId: 'missing-task' })).toThrow('Cannot link a missing Task to a Goal')
   })
 })

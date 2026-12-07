@@ -60,7 +60,7 @@ describe('Workspace bulk Task List movement', () => {
       type: 'task/listChangedBulk',
       taskIds: [second.id, first.id, second.id],
       listId: firstList.id,
-    } as never)
+    })
 
     expect(assigned.tasks.map((task) => [task.id, task.listId])).toEqual([
       [first.id, firstList.id],
@@ -73,7 +73,7 @@ describe('Workspace bulk Task List movement', () => {
         type: 'task/listChangedBulk',
         taskIds: [first.id, other.id],
         listId: firstList.id,
-      } as never),
+      }),
     ).toThrow('Cannot assign tasks to a list from another project')
 
     const cleared = workspaceReducer(
@@ -89,7 +89,7 @@ describe('Workspace bulk Task List movement', () => {
         type: 'task/listChangedBulk',
         taskIds: [first.id, other.id],
         listId: null,
-      } as never,
+      },
     )
 
     expect(cleared.tasks.map((task) => [task.id, task.listId])).toEqual([

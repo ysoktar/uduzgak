@@ -38,7 +38,7 @@ describe('Workspace bulk Task due dates', () => {
       type: 'task/dueDateChangedBulk',
       taskIds: [second.id, first.id, second.id],
       dueDate: '2026-10-20',
-    } as never)
+    })
 
     expect(dated.tasks.map((task) => [task.id, task.dueDate])).toEqual([
       [first.id, '2026-10-20'],
@@ -53,7 +53,7 @@ describe('Workspace bulk Task due dates', () => {
       type: 'task/dueDateChangedBulk',
       taskIds: [first.id, second.id],
       dueDate: null,
-    } as never)
+    })
 
     expect(cleared.tasks.map((task) => task.dueDate)).toEqual([
       undefined,

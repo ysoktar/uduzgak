@@ -8,7 +8,7 @@ import { emptyWorkspace, workspaceReducer } from './workspace'
 import type { WorkspaceState } from './workspace'
 
 function link(state: WorkspaceState, goalId: string, taskId: string): WorkspaceState {
-  return workspaceReducer(state, { type: 'goal/taskLinked', goalId, taskId } as never)
+  return workspaceReducer(state, { type: 'goal/taskLinked', goalId, taskId })
 }
 
 function workspaceState(): WorkspaceState {

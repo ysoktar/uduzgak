@@ -55,7 +55,7 @@ describe('Workspace bulk Task Project movement', () => {
       type: 'task/projectChangedBulk',
       taskIds: [peer.id, parent.id, peer.id],
       projectId: targetProject.id,
-    } as never)
+    })
 
     expect(moved.tasks.map((task) => [task.id, task.projectId, task.listId])).toEqual([
       [parent.id, targetProject.id, undefined],
@@ -73,7 +73,7 @@ describe('Workspace bulk Task Project movement', () => {
         type: 'task/projectChangedBulk',
         taskIds: [child.id],
         projectId: targetProject.id,
-      } as never),
+      }),
     ).toThrow('Cannot move a subtask away from its parent project')
   })
 })

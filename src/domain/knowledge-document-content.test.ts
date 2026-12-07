@@ -34,7 +34,8 @@ describe('Knowledge document kind and content', () => {
       ...original,
       kind: 'doc',
     })
-    expect(() => setKnowledgeDocumentKind(original, 'wiki' as never)).toThrow(
+    // @ts-expect-error Verify rejection of unsupported runtime input.
+    expect(() => setKnowledgeDocumentKind(original, 'wiki')).toThrow(
       'Knowledge document kind is invalid',
     )
   })

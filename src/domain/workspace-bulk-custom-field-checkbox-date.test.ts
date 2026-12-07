@@ -49,7 +49,7 @@ describe('Workspace bulk Custom Field checkbox and date values', () => {
       taskIds: [first.id, second.id],
       fieldId: verified.id,
       value: true,
-    } as never)
+    })
 
     expect(
       checked.tasks.map((task) => task.customFieldValues?.[verified.id]),
@@ -60,7 +60,7 @@ describe('Workspace bulk Custom Field checkbox and date values', () => {
       taskIds: [second.id, first.id, second.id],
       fieldId: reviewDate.id,
       value: ' 2026-10-28 ',
-    } as never)
+    })
 
     expect(
       dated.tasks.map((task) => task.customFieldValues?.[reviewDate.id]),
@@ -71,7 +71,7 @@ describe('Workspace bulk Custom Field checkbox and date values', () => {
       taskIds: [first.id, second.id],
       fieldId: verified.id,
       value: null,
-    } as never)
+    })
 
     expect(
       cleared.tasks.map((task) => task.customFieldValues?.[verified.id]),

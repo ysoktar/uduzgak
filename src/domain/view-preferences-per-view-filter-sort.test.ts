@@ -64,12 +64,12 @@ describe('per-view Task filters and sorts', () => {
     const updated = updateTaskViewFilterSort(current, {
       query: 'review',
       dueDate: 'withoutDueDate',
-    }) as (ViewPreferences & { filterSortByView: FilterSortByView }) | undefined
+    })
 
     expect(updated?.query).toBe('review')
     expect(updated?.dueDate).toBe('withoutDueDate')
-    expect(updated?.filterSortByView.list).toEqual(list)
-    expect(updated?.filterSortByView.board).toEqual({
+    expect(updated?.filterSortByView?.list).toEqual(list)
+    expect(updated?.filterSortByView?.board).toEqual({
       ...board,
       query: 'review',
       dueDate: 'withoutDueDate',

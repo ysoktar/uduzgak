@@ -64,9 +64,9 @@ describe('WorkspaceRoot Gantt view Task details', () => {
     const projectHeading = screen.getByRole('heading', {
       name: 'Robotics Research',
     })
-    const projectSection = projectHeading.closest('section')
-    expect(projectSection).not.toBeNull()
-    const projectView = within(projectSection as HTMLElement)
+    const projectSection = projectHeading.closest<HTMLElement>('section')
+    if (!projectSection) {throw new Error('Expected section')}
+    const projectView = within(projectSection)
 
     expect(
       projectView.getByRole('list', { name: 'Task Gantt for Robotics Research' }),
