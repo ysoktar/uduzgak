@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskActions } from './openTaskDetails.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -93,6 +94,7 @@ describe('WorkspaceRoot Calendar view', () => {
       '2026-09-12 calendar task Late review',
       'No due date calendar task Backlog note',
     ])
+    openTaskActions('Alpha prep')
     expect(
       projectView.getByRole('button', { name: 'Duplicate task Alpha prep' }),
     ).toBeTruthy()

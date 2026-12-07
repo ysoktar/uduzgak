@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskActions } from './openTaskDetails.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -64,6 +65,7 @@ describe('WorkspaceRoot task templates', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    openTaskActions('Define protocol')
     await user.click(
       screen.getByRole('button', {
         name: 'Save task as template Define protocol',

@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { openTaskDetails } from './openTaskDetails.test-helper'
+import { openTaskDetails, openTaskActions } from './openTaskDetails.test-helper'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -127,6 +127,7 @@ describe('WorkspaceRoot task deletion', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    openTaskActions('Draft experiment plan')
     await user.click(
       screen.getByRole('button', {
         name: 'Delete task Draft experiment plan',
@@ -1656,6 +1657,15 @@ describe('WorkspaceRoot task duplication', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    const actions = screen.getByRole('button', { name: 'Task actions for Draft experiment plan' })
+    expect(actions.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Duplicate task Draft experiment plan' })).toBeNull()
+    await user.click(actions)
+    await user.tab()
+    await user.keyboard('{Escape}')
+    expect(document.activeElement).toBe(actions)
+    expect(actions.getAttribute('aria-expanded')).toBe('false')
+    openTaskActions('Draft experiment plan')
     await user.click(
       screen.getByRole('button', {
         name: 'Duplicate task Draft experiment plan',
@@ -1695,6 +1705,8 @@ describe('WorkspaceRoot task archive lifecycle', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    openTaskDetails('Draft experiment plan')
+    openTaskActions('Draft experiment plan')
     await user.click(
       screen.getByRole('button', {
         name: 'Archive task Draft experiment plan',
@@ -1723,7 +1735,9 @@ describe('WorkspaceRoot task archive lifecycle', () => {
     )
 
     expect(store.getState().tasks[0]).not.toHaveProperty('archivedAt')
+    expect(screen.queryByRole('complementary', { name: 'Task details' })).toBeNull()
     expect(screen.getByText('1 project · 1 task · 0 done')).toBeTruthy()
+    openTaskActions('Draft experiment plan')
     expect(
       screen.getByRole('button', {
         name: 'Archive task Draft experiment plan',

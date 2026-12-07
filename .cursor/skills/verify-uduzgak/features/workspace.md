@@ -4,6 +4,7 @@
 
 - Reach task work immediately on desktop and mobile, navigate to Data & sync and back. Project management follows task work and has a direct link in the project header.
 - Create a Project and Task through the normal forms.
+- Open the task Actions disclosure and press Escape to close it; low-frequency actions are not displayed by default.
 - Open one Task details panel from its title, and close it to return to the working view.
 - Keep checklist and tracked-time drafts when switching views; save both through the ordinary UI.
 - Create a text custom field, save its value on blur and reload.

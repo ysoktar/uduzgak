@@ -937,3 +937,32 @@ button.task-detail-trigger[aria-expanded='true'] {
   border-radius: 8px;
   box-shadow: none;
 }
+
+.task-work-item .task-action-disclosure {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.task-action-trigger {
+  min-height: 36px;
+  padding: 5px 10px;
+  font-size: 0.85rem;
+}
+.task-action-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 8px;
+  margin-block-start: 8px;
+  padding: 8px;
+  border: 1px solid var(--workspace-border);
+  border-radius: 8px;
+  background: var(--workspace-surface);
+}
+.task-action-options button {
+  min-height: 44px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.task-action-options .task-action-destructive {
+  color: #9b2525;
+  border-color: #d6a7a7;
+}

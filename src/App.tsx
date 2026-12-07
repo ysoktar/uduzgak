@@ -1,3 +1,5 @@
+import { TaskWorkItem } from './TaskWorkItem'
+import type { TaskWorkItemCommands } from './TaskWorkItem'
 import { WorkspaceProjectManagement } from './WorkspaceProjectManagement'
 import type { ProjectManagementCommands } from './WorkspaceProjectManagement'
 import { TaskDetailPanel } from './TaskDetailPanel'
@@ -16,15 +18,13 @@ import { BulkTaskActions } from './BulkTaskActions'
 import type { BulkTaskCommands } from './BulkTaskActions'
 import { useTaskViewPreferences } from './useTaskViewPreferences'
 import { useTaskBulkSelection } from './useTaskBulkSelection'
-import { BoardColumn, BoardStatusActions, BoardStatusFeedback, boardStatusLabel, startBoardDrag, useBoardStatusInteraction } from './BoardStatusInteraction'
+import { BoardColumn, BoardStatusFeedback, useBoardStatusInteraction } from './BoardStatusInteraction'
 import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import type { WorkspaceMetadataCommands } from './WorkspaceMetadataPanels'
 import { useTaskTextEditing } from './TaskTextEditing'
-import { errorMessage } from './workspace-ui-error'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
-import { RelativeReorder } from './RelativeReorder'
 import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
@@ -32,32 +32,23 @@ import { createTaskViewProjection } from './domain/task-view-projections'
 import { selectVisibleTasks } from './domain/visible-task-selection'
 import { deriveWorkspaceTaskIndex, groupByProject } from './domain/workspace-task-view-index'
 import { summarizeTasks } from './domain/task-summary'
-import type { MoveDirection } from './domain/manual-order'
+import { collectTaskSubtreeIds } from './domain/task-hierarchy'
 import { useTaskRelationshipEditing } from './TaskRelationshipEditing'
 import type { TaskRelationshipCommands } from './TaskRelationshipEditing'
 import { createDefaultViewPreferences, isTaskViewMode } from './domain/view-preferences'
 import type { ViewPreferences } from './domain/view-preferences'
-import type { TaskPriority, TaskStatus } from './domain/task'
+import type { TaskStatus } from './domain/task'
 import { selectValue, taskStatuses, taskPriorities } from './select-value'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
-export interface AppProps extends ProjectManagementCommands, TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
+export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommands, TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
   state?: WorkspaceState
   onRestoreProject?: (projectId: string) => void | boolean
-  onDuplicateTask?: (taskId: string) => void | boolean
-  onArchiveTask?: (taskId: string) => void | boolean
   onRestoreTask?: (taskId: string) => void | boolean
   onRestoreTasks?: (taskIds: Array<string>) => void | boolean
   onRenameTask?: (taskId: string, title: string) => void | boolean
-  onDeleteTask?: (taskId: string) => void | boolean
-  onMoveTask?: (taskId: string, direction: MoveDirection) => void | boolean
-  onMoveTaskBefore?: (taskId: string, targetTaskId: string) => void | boolean
-  onMoveTaskAfter?: (taskId: string, targetTaskId: string) => void | boolean
   onChangeTaskStatus?: (taskId: string, status: TaskStatus) => TaskStatusTransition | undefined
-  onChangeTaskPriority?: (taskId: string, priority: TaskPriority) => void | boolean
-  onChangeTaskStartDate?: (taskId: string, startDate: string | null) => void | boolean
-  onChangeTaskDueDate?: (taskId: string, dueDate: string | null) => void | boolean
   onChangeTaskMilestone?: (taskId: string, isMilestone: boolean) => void | boolean
   onCaptureTaskGanttBaseline?: (taskId: string) => void | boolean
   onChangeTaskGanttSchedule?: (taskId: string, startDate: string, dueDate: string) => void | boolean
@@ -272,6 +263,16 @@ export function App({
     const focusTarget = trigger ?? taskSearchRef.current ?? document.getElementById('workspace-content')
     focusTarget?.focus()
     setDetailTaskId(null)
+  }
+  function handleTaskRemoved(taskId: string) {
+    const removedIds = collectTaskSubtreeIds(state.tasks, [taskId])
+    if (detailTaskId && removedIds.has(detailTaskId)) {setDetailTaskId(null)}
+    const currentIndex = visibleTasks.findIndex(task => task.id === taskId)
+    const adjacentTask = visibleTasks.slice(currentIndex + 1).find(task => !removedIds.has(task.id))
+      ?? visibleTasks.slice(0, currentIndex).reverse().find(task => !removedIds.has(task.id))
+    const focusTarget = adjacentTask ? document.getElementById(`task-open-${adjacentTask.id}`) : null
+    const target = focusTarget ?? taskSearchRef.current ?? document.getElementById('workspace-content')
+    target?.focus()
   }
   const visibleTaskIds = visibleTasks.map(task => task.id)
   const bulk = useTaskBulkSelection(visibleTaskIds, archivedTaskRootIds, setError)
@@ -894,242 +895,19 @@ export function App({
                         : index.tasksById.get(task.parentTaskId)
                     const immediateSubtaskCount = index.subtaskCounts.get(task.id) ?? 0
                     return (
-                      <li
-                        key={task.id}
-                        draggable={taskViewMode === 'board'}
-                        onDragStart={taskViewMode === 'board' ? event => startBoardDrag(event, task.id) : undefined}
-                        className={
-                          taskViewMode === 'board'
-                            ? 'task-work-item task-board-card task-board-card-' + task.status
-                            : taskViewMode === 'calendar'
-                              ? 'task-work-item task-calendar-card'
-                              : 'task-work-item'
-                        }
-                        aria-label={
-                          taskViewMode === 'board'
-                            ? `${boardStatusLabel(task.status)} board task ${task.title}`
-                            : taskViewMode === 'calendar'
-                              ? `${task.dueDate ?? 'No due date'} calendar task ${task.title}`
-                              : taskViewMode === 'timeline'
-                                ? `Timeline task details ${task.title}`
-                                : taskViewMode === 'gantt'
-                                  ? `Gantt task details ${task.title}`
-                                : taskViewMode === 'table'
-                                  ? `Table task details ${task.title}`
-                                  : undefined
-                        }
-                      >
-                        <button type="button" id={`task-open-${task.id}`}
-                          className="task-detail-trigger"
-                          aria-label={`Open details for ${task.title}`}
-                          aria-expanded={selectedTaskId === task.id}
-                          aria-controls={selectedTaskId === task.id ? 'task-detail-panel' : undefined}
-                          onClick={() => setDetailTaskId(task.id)}>
-                          {task.title}
-                        </button>
-                        <label>
-                          <input
-                            type="checkbox"
-                            aria-label={`Select task ${task.title}`}
-                            checked={selectedVisibleTaskIdSet.has(task.id)}
-                            onChange={(event) =>
-                              changeVisibleTaskSelection(
-                                task.id,
-                                event.target.checked,
-                              )
-                            }
-                          />
-                          <span className="task-selection-text">Select</span>
-                        </label>
-                        {taskViewMode === 'board' && onChangeTaskStatus ? (
-                          <BoardStatusActions task={task} interaction={board} />
-                        ) : null}
-                        <span
-                          aria-label={`Subtask count for ${task.title}`}
-                        >
-                          {immediateSubtaskCount}{' '}
-                          {immediateSubtaskCount === 1
-                            ? 'subtask'
-                            : 'subtasks'}
-                        </span>
-                        {taskSort === 'manual' && onMoveTaskBefore && taskViewMode === 'list' ? (
-                          <>
-                            <button type="button" draggable aria-label={`Drag task ${task.title}`}
-                              onDragStart={(event) => {
-                                event.dataTransfer.setData('text/plain', task.id)
-                                event.dataTransfer.effectAllowed = 'move'
-                              }}>Drag {task.title}</button>
-                            {onMoveTaskAfter ? (
-                              <button type="button" aria-label={`Drop after task ${task.title}`}
-                                onDragOver={(event) => event.preventDefault()}
-                                onDrop={(event) => {
-                                  event.preventDefault()
-                                  const draggedTaskId = event.dataTransfer.getData('text/plain')
-                                  if (draggedTaskId && draggedTaskId !== task.id) {
-                                    if (onMoveTaskAfter(draggedTaskId, task.id) === false) {return}
-                                    const draggedTask = index.activeTasksById.get(draggedTaskId)
-                                    if (draggedTask) {setTaskReorderResult(`Moved ${draggedTask.title} after ${task.title}`)}
-                                  }
-                                }}>Drop after {task.title}</button>
-                            ) : null}
-                            <button type="button" aria-label={`Drop before task ${task.title}`}
-                              onDragOver={(event) => event.preventDefault()}
-                              onDrop={(event) => {
-                                event.preventDefault()
-                                const draggedTaskId = event.dataTransfer.getData('text/plain')
-                                if (draggedTaskId && draggedTaskId !== task.id) {onMoveTaskBefore(draggedTaskId, task.id)}
-                              }}>Drop before {task.title}</button>
-                          </>
-                        ) : null}
-                        {taskSort === 'manual' && taskViewMode === 'list' && (onMoveTaskBefore || onMoveTaskAfter) ? (
-                          <RelativeReorder label={`task ${task.title}`}
-                            getCandidates={() => projectTasks.filter(candidate => candidate.id !== task.id &&
-                              candidate.listId === task.listId && candidate.parentTaskId === task.parentTaskId)
-                              .map(candidate => ({ id: candidate.id, label: candidate.title }))}
-                            onMoveBefore={onMoveTaskBefore ? candidate => {
-                              if (onMoveTaskBefore(task.id, candidate.id) === false) {return false}
-                              setTaskReorderResult(`Moved ${task.title} before ${candidate.label}`)
-                            } : undefined}
-                            onMoveAfter={onMoveTaskAfter ? candidate => {
-                              if (onMoveTaskAfter(task.id, candidate.id) === false) {return false}
-                              setTaskReorderResult(`Moved ${task.title} after ${candidate.label}`)
-                            } : undefined} />
-                        ) : null}
-                        {taskSort === 'manual' && onMoveTask ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => onMoveTask(task.id, 'up')}
-                            >
-                              Move task {task.title} up
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onMoveTask(task.id, 'down')}
-                            >
-                              Move task {task.title} down
-                            </button>
-                          </>
-                        ) : null}
-                        {parentTask ? (
-                          <span>Subtask of {parentTask.title}</span>
-                        ) : null}
-
-                        {onChangeTaskStatus ? (
-                          <>
-                            <label htmlFor={`task-status-${task.id}`}>
-                              Status for {task.title}
-                            </label>
-                            <select
-                              id={`task-status-${task.id}`}
-                              value={task.status}
-                              onChange={event => selectValue(event.target.value, taskStatuses, status => board.select(task.id, status))}
-                            >
-                              <option value="todo">To do</option>
-                              <option value="doing">Doing</option>
-                              <option value="done">Done</option>
-                            </select>
-                          </>
-                        ) : null}
-
-                        {onChangeTaskPriority ? (
-                          <>
-                            <label htmlFor={`task-priority-${task.id}`}>
-                              Priority for {task.title}
-                            </label>
-                            <select
-                              id={`task-priority-${task.id}`}
-                              value={task.priority}
-                              onChange={(event) =>
-                                selectValue(event.target.value, taskPriorities, priority => onChangeTaskPriority(task.id, priority))
-                              }
-                            >
-                              <option value="low">Low</option>
-                              <option value="normal">Normal</option>
-                              <option value="high">High</option>
-                            </select>
-                          </>
-                        ) : null}
-
-
-                        {onChangeTaskStartDate ? (
-                          <>
-                            <label htmlFor={`task-start-date-${task.id}`}>
-                              Start date for {task.title}
-                            </label>
-                            <input
-                              id={`task-start-date-${task.id}`}
-                              type="date"
-                              value={task.startDate ?? ''}
-                              onChange={(event) =>
-                                onChangeTaskStartDate(
-                                  task.id,
-                                  event.target.value || null,
-                                )
-                              }
-                            />
-                          </>
-                        ) : null}
-
-                        {onChangeTaskDueDate ? (
-                          <>
-                            <label htmlFor={`task-due-date-${task.id}`}>
-                              Due date for {task.title}
-                            </label>
-                            <input
-                              id={`task-due-date-${task.id}`}
-                              type="date"
-                              value={task.dueDate ?? ''}
-                              onChange={(event) =>
-                                onChangeTaskDueDate(
-                                  task.id,
-                                  event.target.value || null,
-                                )
-                              }
-                            />
-                          </>
-                        ) : null}
-
-                        {onDuplicateTask ? (
-                          <button
-                            type="button"
-                            onClick={() => onDuplicateTask(task.id)}
-                          >
-                            Duplicate task {task.title}
-                          </button>
-                        ) : null}
-                        {onSaveTaskTemplate ? (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              try {
-                                if (onSaveTaskTemplate(task.id, task.title) === false) {return}
-                                setError(null)
-                              } catch (error_) {
-                                setError(errorMessage(error_))
-                              }
-                            }}
-                          >
-                            Save task as template {task.title}
-                          </button>
-                        ) : null}
-                        {onArchiveTask ? (
-                          <button
-                            type="button"
-                            onClick={() => onArchiveTask(task.id)}
-                          >
-                            Archive task {task.title}
-                          </button>
-                        ) : null}
-                        {onDeleteTask ? (
-                          <button
-                            type="button"
-                            onClick={() => onDeleteTask(task.id)}
-                          >
-                            Delete task {task.title}
-                          </button>
-                        ) : null}
-                      </li>
+                      <TaskWorkItem key={task.id} task={task} parentTask={parentTask}
+                        immediateSubtaskCount={immediateSubtaskCount} viewMode={taskViewMode}
+                        manualSort={taskSort === 'manual'} detailsOpen={selectedTaskId === task.id}
+                        selected={selectedVisibleTaskIdSet.has(task.id)} canChangeStatus={!!onChangeTaskStatus}
+                        projectTasks={projectTasks} activeTasksById={index.activeTasksById} board={board}
+                        onOpenDetails={() => setDetailTaskId(task.id)}
+                        onSelect={selected => changeVisibleTaskSelection(task.id, selected)}
+                        onReordered={setTaskReorderResult} onTaskRemoved={handleTaskRemoved}
+                        reportError={setError}
+                        onMoveTask={onMoveTask} onMoveTaskBefore={onMoveTaskBefore} onMoveTaskAfter={onMoveTaskAfter}
+                        onChangeTaskPriority={onChangeTaskPriority} onChangeTaskStartDate={onChangeTaskStartDate}
+                        onChangeTaskDueDate={onChangeTaskDueDate} onDuplicateTask={onDuplicateTask}
+                        onSaveTaskTemplate={onSaveTaskTemplate} onArchiveTask={onArchiveTask} onDeleteTask={onDeleteTask} />
                     )
                   })}
                   </ul>

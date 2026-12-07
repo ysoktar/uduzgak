@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { openTaskDetails } from './openTaskDetails.test-helper'
+import { openTaskDetails, openTaskActions } from './openTaskDetails.test-helper'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createWorkspaceCommands } from './application/workspace-commands'
@@ -77,6 +77,19 @@ it('retains Task and Project drafts on rejection and accepts a deliberate retry'
   expect(store.getState().projects.map(item => item.name)).toEqual(['Project', 'Second project'])
   expect(project).toHaveProperty('value', '')
   expect(screen.queryByRole('alert')).toBeNull()
+
+  openTaskDetails('Second task')
+  openTaskActions('Second task')
+  setFailure(true)
+  click('Archive task Second task')
+  expect(screen.getByRole('button', { name: 'Task actions for Second task' }).getAttribute('aria-expanded')).toBe('true')
+  expect(screen.getByRole('heading', { name: 'Task details: Second task' })).toBeTruthy()
+  expect(store.getState().tasks.find(item => item.title === 'Second task')?.archivedAt).toBeUndefined()
+  setFailure(false)
+  click('Archive task Second task')
+  expect(screen.queryByRole('complementary', { name: 'Task details' })).toBeNull()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open details for Changed' }))
+  expect(store.getState().tasks.find(item => item.title === 'Second task')?.archivedAt).toBeDefined()
 })
 
 it('retains visible bulk selection until a successful commit', () => {

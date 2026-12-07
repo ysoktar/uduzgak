@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { openTaskDetails } from './openTaskDetails.test-helper'
+import { openTaskDetails, openTaskActions } from './openTaskDetails.test-helper'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createWorkspaceCommands } from './application/workspace-commands'
@@ -92,7 +92,8 @@ it('creates, summarizes, retries, deletes and reloads all relationship types', (
   change('Task view', 'board')
   change('Task view', 'list')
   expect(screen.getByLabelText(targetLabel)).toHaveProperty('value', stale.id)
-  click('Archive task Obsolete task')
+  openTaskActions('Obsolete task')
+  fireEvent.click(screen.getByRole('button', { name: 'Archive task Obsolete task' }))
   expect(screen.getByLabelText(targetLabel)).toHaveProperty('value', '')
   add()
   expect(screen.getByRole('alert').textContent).toContain('Select a relationship target task')

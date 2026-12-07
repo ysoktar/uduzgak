@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskActions } from './openTaskDetails.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -92,6 +93,7 @@ describe('WorkspaceRoot Board view', () => {
       'Doing board task Calibrate camera',
       'Done board task Publish results',
     ])
+    openTaskActions('Alpha')
     expect(
       projectView.getByRole('button', { name: 'Duplicate task Alpha' }),
     ).toBeTruthy()

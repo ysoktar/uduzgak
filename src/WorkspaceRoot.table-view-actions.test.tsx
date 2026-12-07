@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskActions } from './openTaskDetails.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -72,6 +73,7 @@ describe('WorkspaceRoot Table view Task details', () => {
     expect(projectView.queryByRole('heading', { name: 'High' })).toBeNull()
     expect(projectView.queryByRole('heading', { name: 'Normal' })).toBeNull()
     expect(projectView.queryByRole('heading', { name: 'Low' })).toBeNull()
+    openTaskActions('Alpha notes')
     expect(
       projectView.getByRole('button', { name: 'Duplicate task Alpha notes' }),
     ).toBeTruthy()

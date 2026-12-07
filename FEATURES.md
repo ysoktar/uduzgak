@@ -10,7 +10,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | --- | --- |
 | Hierarchy | Workspace → optional Area → Project → optional List → Task → nested Subtask; checklist items are Task-local |
 | Areas, Projects, Lists | Create, rename, reorder and delete; project descriptions, focus and completion counts; project archive/restore; safe Task movement; management follows task work |
-| Task lifecycle | Create, edit, duplicate, archive, restore, delete and move; nested Subtask integrity and cascade behavior |
+| Task lifecycle | Create, edit, duplicate, archive, restore, delete and move; task actions disclosure; nested Subtask integrity and cascade behavior |
 | Task fields | Status, priority, description, start/due dates, project and list |
 | Task details | Select a task by its title to open one contextual editor; title and description, relationships, assignments, fields, subtasks, checklist, time, attachments, recurrence and placement. Drafts survive task and view switching. |
 | Checklists | Create, edit, reorder, complete, reopen, delete and completion count |
