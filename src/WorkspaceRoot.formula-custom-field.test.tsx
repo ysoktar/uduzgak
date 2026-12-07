@@ -62,15 +62,15 @@ describe('WorkspaceRoot Formula custom fields', () => {
     })
     expect(total).not.toHaveProperty('formula')
 
-    const leftOperand = screen.getByLabelText(
+    const leftOperand = screen.getByLabelText<HTMLSelectElement>(
       'Left operand for formula Total',
-    ) as HTMLSelectElement
-    const rightOperand = screen.getByLabelText(
+    )
+    const rightOperand = screen.getByLabelText<HTMLSelectElement>(
       'Right operand for formula Total',
-    ) as HTMLSelectElement
-    const operator = screen.getByLabelText(
+    )
+    const operator = screen.getByLabelText<HTMLSelectElement>(
       'Operator for formula Total',
-    ) as HTMLSelectElement
+    )
 
     expect(within(leftOperand).getByRole('option', { name: 'Left' })).toBeTruthy()
     expect(within(leftOperand).getByRole('option', { name: 'Right' })).toBeTruthy()
@@ -101,17 +101,17 @@ describe('WorkspaceRoot Formula custom fields', () => {
       [right.id]: 3,
     })
 
-    const leftInput = screen.getByLabelText(
+    const leftInput = screen.getByLabelText<HTMLInputElement>(
       'Custom field Left for Score task',
-    ) as HTMLInputElement
+    )
     await user.clear(leftInput)
     await user.type(leftInput, '4')
     expect(result.textContent).toBe('12')
 
-    const filterSelect = screen.getByLabelText(
+    const filterSelect = screen.getByLabelText<HTMLSelectElement>(
       'Custom field filter',
-    ) as HTMLSelectElement
-    const sortSelect = screen.getByLabelText('Sort tasks') as HTMLSelectElement
+    )
+    const sortSelect = screen.getByLabelText<HTMLSelectElement>('Sort tasks')
     expect(within(filterSelect).queryByRole('option', { name: 'Total' })).toBeNull()
     expect(
       within(sortSelect).queryByRole('option', {

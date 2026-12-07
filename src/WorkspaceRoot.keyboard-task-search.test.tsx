@@ -14,7 +14,7 @@ it('TDD 492: slash focuses Task search from the Workspace surface', async () => 
 it('TDD 493: slash typed in an editable field does not steal focus', async () => {
   const user = userEvent.setup()
   render(<App />)
-  const search = screen.getByLabelText('Search tasks') as HTMLInputElement
+  const search = screen.getByLabelText<HTMLInputElement>('Search tasks')
   await user.click(search)
   await user.keyboard('/')
   expect(document.activeElement).toBe(search)

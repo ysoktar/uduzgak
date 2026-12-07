@@ -33,19 +33,19 @@ function expectActiveFilters(
   dueDate: string,
   sort: string,
 ) {
-  expect((screen.getByLabelText('Search tasks') as HTMLInputElement).value).toBe(
+  expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe(
     query,
   )
   expect(
-    (screen.getByLabelText('Filter by status') as HTMLSelectElement).value,
+    (screen.getByLabelText<HTMLSelectElement>('Filter by status')).value,
   ).toBe(status)
   expect(
-    (screen.getByLabelText('Filter by priority') as HTMLSelectElement).value,
+    (screen.getByLabelText<HTMLSelectElement>('Filter by priority')).value,
   ).toBe(priority)
   expect(
-    (screen.getByLabelText('Filter by due date') as HTMLSelectElement).value,
+    (screen.getByLabelText<HTMLSelectElement>('Filter by due date')).value,
   ).toBe(dueDate)
-  expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+  expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
     sort,
   )
 }

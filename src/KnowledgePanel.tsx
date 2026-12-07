@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { selectValue } from './select-value'
 
 import type { FormEvent } from 'react'
 
@@ -7,24 +8,24 @@ import type { WorkspaceState } from './domain/workspace'
 
 export interface KnowledgePanelProps {
   state: WorkspaceState
-  onAddKnowledgeDocument(title: string, input: { kind: KnowledgeDocumentKind; content: string; projectId?: string; sourceOfTruth?: boolean }): void | boolean
-  onRenameKnowledgeDocument(documentId: string, title: string): void
-  onChangeKnowledgeDocumentContent(documentId: string, content: string): void
-  onChangeKnowledgeDocumentKind(documentId: string, kind: KnowledgeDocumentKind): void
-  onChangeKnowledgeDocumentProject(documentId: string, projectId: string | null): void
-  onChangeKnowledgeDocumentSourceOfTruth(documentId: string, sourceOfTruth: boolean): void
-  onDeleteKnowledgeDocument(documentId: string): void
+  onAddKnowledgeDocument: (title: string, input: { kind: KnowledgeDocumentKind; content: string; projectId?: string; sourceOfTruth?: boolean }) => void | boolean
+  onRenameKnowledgeDocument: (documentId: string, title: string) => void
+  onChangeKnowledgeDocumentContent: (documentId: string, content: string) => void
+  onChangeKnowledgeDocumentKind: (documentId: string, kind: KnowledgeDocumentKind) => void
+  onChangeKnowledgeDocumentProject: (documentId: string, projectId: string | null) => void
+  onChangeKnowledgeDocumentSourceOfTruth: (documentId: string, sourceOfTruth: boolean) => void
+  onDeleteKnowledgeDocument: (documentId: string) => void
 }
 
 function KnowledgeEditor({ document, state, onRename, onContentChange, onKindChange, onProjectChange, onSourceOfTruthChange, onDelete }: {
   document: KnowledgeDocument
   state: WorkspaceState
-  onRename(title: string): void
-  onContentChange(content: string): void
-  onKindChange(kind: KnowledgeDocumentKind): void
-  onProjectChange(projectId: string | null): void
-  onSourceOfTruthChange(sourceOfTruth: boolean): void
-  onDelete(): void
+  onRename: (title: string) => void
+  onContentChange: (content: string) => void
+  onKindChange: (kind: KnowledgeDocumentKind) => void
+  onProjectChange: (projectId: string | null) => void
+  onSourceOfTruthChange: (sourceOfTruth: boolean) => void
+  onDelete: () => void
 }) {
   const [title, setTitle] = useState(document.title)
   const [content, setContent] = useState(document.content)
@@ -43,7 +44,7 @@ function KnowledgeEditor({ document, state, onRename, onContentChange, onKindCha
         <button type="submit">Save content for {document.title}</button>
       </form>
       <label htmlFor={`knowledge-kind-${document.id}`}>Document kind for {document.title}</label>
-      <select id={`knowledge-kind-${document.id}`} value={document.kind} onChange={(event) => onKindChange(event.target.value as KnowledgeDocumentKind)}>
+      <select id={`knowledge-kind-${document.id}`} value={document.kind} onChange={(event) => selectValue(event.target.value, ['note', 'doc'] as const, onKindChange)}>
         <option value="note">Note</option><option value="doc">Doc</option>
       </select>
       <label htmlFor={`knowledge-project-${document.id}`}>Project for {document.title}</label>
@@ -100,7 +101,7 @@ export function KnowledgePanel(props: KnowledgePanelProps) {
         <label htmlFor="new-knowledge-title">New document title</label>
         <input id="new-knowledge-title" value={title} onChange={(event) => setTitle(event.target.value)} />
         <label htmlFor="new-knowledge-kind">New document kind</label>
-        <select id="new-knowledge-kind" value={kind} onChange={(event) => setKind(event.target.value as KnowledgeDocumentKind)}><option value="note">Note</option><option value="doc">Doc</option></select>
+        <select id="new-knowledge-kind" value={kind} onChange={(event) => selectValue(event.target.value, ['note', 'doc'] as const, setKind)}><option value="note">Note</option><option value="doc">Doc</option></select>
         <label htmlFor="new-knowledge-content">New document content</label>
         <textarea id="new-knowledge-content" value={content} onChange={(event) => setContent(event.target.value)} />
         <label htmlFor="new-knowledge-project">New document Project</label>

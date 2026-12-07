@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { selectValue } from './select-value'
 
 import type { FormEvent } from 'react'
 
@@ -8,7 +9,7 @@ import type { WorkspaceState } from './domain/workspace'
 
 export interface GoalPanelProps {
   state: WorkspaceState
-  onAddGoal(
+  onAddGoal: (
     name: string,
     input: {
       description?: string
@@ -16,14 +17,14 @@ export interface GoalPanelProps {
       targetValue: number
       currentValue: number
     },
-  ): void | boolean
-  onRenameGoal(goalId: string, name: string): void
-  onChangeGoalDescription(goalId: string, description: string | null): void
-  onChangeGoalTargetType(goalId: string, targetType: GoalTargetType): void
-  onChangeGoalValues(goalId: string, targetValue: number, currentValue: number): void
-  onLinkGoalTask(goalId: string, taskId: string): void
-  onUnlinkGoalTask(goalId: string, taskId: string): void
-  onDeleteGoal(goalId: string): void
+  ) => void | boolean
+  onRenameGoal: (goalId: string, name: string) => void
+  onChangeGoalDescription: (goalId: string, description: string | null) => void
+  onChangeGoalTargetType: (goalId: string, targetType: GoalTargetType) => void
+  onChangeGoalValues: (goalId: string, targetValue: number, currentValue: number) => void
+  onLinkGoalTask: (goalId: string, taskId: string) => void
+  onUnlinkGoalTask: (goalId: string, taskId: string) => void
+  onDeleteGoal: (goalId: string) => void
 }
 
 function GoalEditor({
@@ -39,13 +40,13 @@ function GoalEditor({
 }: {
   goal: Goal
   state: WorkspaceState
-  onRename(name: string): void
-  onDescriptionChange(description: string | null): void
-  onTargetTypeChange(targetType: GoalTargetType): void
-  onValuesChange(targetValue: number, currentValue: number): void
-  onLinkTask(taskId: string): void
-  onUnlinkTask(taskId: string): void
-  onDelete(): void
+  onRename: (name: string) => void
+  onDescriptionChange: (description: string | null) => void
+  onTargetTypeChange: (targetType: GoalTargetType) => void
+  onValuesChange: (targetValue: number, currentValue: number) => void
+  onLinkTask: (taskId: string) => void
+  onUnlinkTask: (taskId: string) => void
+  onDelete: () => void
 }) {
   const [name, setName] = useState(goal.name)
   const [description, setDescription] = useState(goal.description ?? '')
@@ -94,7 +95,7 @@ function GoalEditor({
         id={`goal-target-type-${goal.id}`}
         value={goal.targetType}
         onChange={(event) =>
-          onTargetTypeChange(event.target.value as GoalTargetType)
+          selectValue(event.target.value, ['manual', 'linkedTasks'] as const, onTargetTypeChange)
         }
       >
         <option value="manual">Manual</option>
@@ -210,7 +211,7 @@ export function GoalPanel({
         <select
           id="new-goal-target-type"
           value={targetType}
-          onChange={(event) => setTargetType(event.target.value as GoalTargetType)}
+          onChange={(event) => selectValue(event.target.value, ['manual', 'linkedTasks'] as const, setTargetType)}
         >
           <option value="manual">Manual</option>
           <option value="linkedTasks">Linked Tasks</option>

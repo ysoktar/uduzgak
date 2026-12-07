@@ -24,12 +24,12 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `typescript/array-type` | 385 | Enabled |
 | `typescript/no-misused-promises` | 3 | Enabled |
 | `typescript/no-non-null-assertion` | 39 | Enabled |
-| `typescript/no-unnecessary-type-assertion` | 256 | Temporary exception |
+| `typescript/no-unnecessary-type-assertion` | 256 | Enabled |
 | `typescript/no-unsafe-assignment` | 2 | Enabled |
 | `typescript/no-unsafe-call` | 1 | Enabled |
 | `typescript/no-unsafe-return` | 1 | Enabled |
 | `typescript/no-unsafe-type-assertion` | 324 | Temporary exception |
-| `typescript/unbound-method` | 36 | Temporary exception |
+| `typescript/unbound-method` | 36 | Enabled |
 | `unicorn/catch-error-name` | 46 | Enabled |
 | `unicorn/consistent-function-scoping` | 10 | Enabled |
 | `unicorn/numeric-separators-style` | 19 | Enabled |
@@ -37,4 +37,6 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `unicorn/prefer-string-replace-all` | 1 | Enabled |
 | `unicorn/prefer-structured-clone` | 1 | Enabled |
 
-26 of the 32 originally failing rules are enabled. The other 6 are temporary exceptions, not evidence of compliance. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.
+28 of the 32 originally failing rules are enabled. The other 4 are temporary exceptions, not evidence of compliance. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.
+
+The remaining exceptions cover real runtime checks (DOM and binary values), untrusted storage/transport data at the validation boundary, and unchecked assertions. Do not remove executable validation just to satisfy style rules.

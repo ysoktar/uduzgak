@@ -138,7 +138,7 @@ describe('Browser Automation editor', () => {
     expect(screen.getByRole('heading', { name: 'Reload me' })).toBeTruthy()
     expect(screen.getByText('Archive Task')).toBeTruthy()
     expect(
-      (screen.getByLabelText('Enabled for Reload me') as HTMLInputElement).checked,
+      (screen.getByLabelText<HTMLInputElement>('Enabled for Reload me')).checked,
     ).toBe(true)
   })
 })

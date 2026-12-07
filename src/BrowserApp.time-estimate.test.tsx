@@ -61,9 +61,9 @@ describe('BrowserApp Task time estimates', () => {
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
     expect(screen.getByText('Estimated task')).toBeTruthy()
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       'Time estimate (minutes) for Estimated task',
-    ) as HTMLInputElement
+    )
     await user.clear(input)
     await user.type(input, '90')
     input.blur()
@@ -72,14 +72,14 @@ describe('BrowserApp Task time estimates', () => {
     first.unmount()
     render(<BrowserApp storage={storage} runtime={runtime} />)
     expect(
-      (screen.getByLabelText(
+      (screen.getByLabelText<HTMLInputElement>(
         'Time estimate (minutes) for Estimated task',
-      ) as HTMLInputElement).value,
+      )).value,
     ).toBe('90')
 
-    const reloaded = screen.getByLabelText(
+    const reloaded = screen.getByLabelText<HTMLInputElement>(
       'Time estimate (minutes) for Estimated task',
-    ) as HTMLInputElement
+    )
     await user.clear(reloaded)
     reloaded.blur()
     expect(reloaded.value).toBe('')
@@ -115,9 +115,9 @@ describe('BrowserApp Task time estimates', () => {
       screen.getByLabelText('Status for Recurring estimate'),
       'done',
     )
-    const estimates = screen.getAllByLabelText(
+    const estimates = screen.getAllByLabelText<HTMLInputElement>(
       'Time estimate (minutes) for Recurring estimate',
-    ) as Array<HTMLInputElement>
+    )
     expect(estimates.map((input) => input.value)).toEqual(['30', '30'])
   })
 
@@ -141,9 +141,9 @@ describe('BrowserApp Task time estimates', () => {
     )
     expect(screen.getByText('Estimated task')).toBeTruthy()
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       'Time estimate (minutes) for Estimated task',
-    ) as HTMLInputElement
+    )
     await user.clear(input)
     await user.type(input, '0')
     input.blur()

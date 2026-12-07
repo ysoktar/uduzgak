@@ -152,10 +152,10 @@ describe('WorkspaceRoot Gantt view', () => {
     const before = JSON.stringify(store.getState())
     fireEvent.click(screen.getByText('Select visible critical Gantt tasks', { selector: 'button' }))
     expect(screen.getByText('2 tasks selected')).toBeTruthy()
-    expect((screen.getByLabelText('Select task Alpha') as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByLabelText('Select task Beta') as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByLabelText('Select task Side task') as HTMLInputElement).checked).toBe(false)
-    expect((screen.getByLabelText('Select task Unscheduled') as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByLabelText<HTMLInputElement>('Select task Alpha')).checked).toBe(true)
+    expect((screen.getByLabelText<HTMLInputElement>('Select task Beta')).checked).toBe(true)
+    expect((screen.getByLabelText<HTMLInputElement>('Select task Side task')).checked).toBe(false)
+    expect((screen.getByLabelText<HTMLInputElement>('Select task Unscheduled')).checked).toBe(false)
     expect(JSON.stringify(store.getState())).toBe(before)
   })
 
@@ -206,7 +206,7 @@ it('adds and removes a working-calendar exception without mutating Workspace dat
   addGanttNonWorkingDate('2026-10-22')
   expect(summary.textContent).toContain('4 working days')
   expect(summary.textContent).toContain('1 excluded date')
-  expect((screen.getByLabelText('Gantt non-working date') as HTMLInputElement).value).toBe('')
+  expect((screen.getByLabelText<HTMLInputElement>('Gantt non-working date')).value).toBe('')
   fireEvent.click(screen.getByText('Remove Gantt non-working date 2026-10-22', { selector: 'button' }))
   expect(summary.textContent).toContain('5 working days')
   expect(summary.textContent).toContain('holidays not configured')
@@ -237,9 +237,9 @@ it('filters and bulk-selects working-day critical tasks, preserving overview edg
   fireEvent.click(screen.getByText('Select visible working-day critical Gantt tasks', { selector: 'button' }))
   expect(screen.getByText('3 tasks selected')).toBeTruthy()
   for (const title of ['Alpha', 'Beta', 'Side task']) {
-    expect((screen.getByLabelText(`Select task ${title}`) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText<HTMLInputElement>(`Select task ${title}`)).checked).toBe(true)
   }
-  expect((screen.getByLabelText('Select task Unscheduled') as HTMLInputElement).checked).toBe(false)
+  expect((screen.getByLabelText<HTMLInputElement>('Select task Unscheduled')).checked).toBe(false)
   expect(JSON.stringify(store.getState())).toBe(before)
 })
 

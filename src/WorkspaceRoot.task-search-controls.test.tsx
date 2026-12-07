@@ -7,7 +7,7 @@ import { App } from './App'
 it('TDD 507: Clear search control removes the Task query', async () => {
   const user = userEvent.setup()
   render(<App />)
-  const search = screen.getByLabelText('Search tasks') as HTMLInputElement
+  const search = screen.getByLabelText<HTMLInputElement>('Search tasks')
   await user.type(search, 'Alpha')
   await user.click(screen.getByRole('button', { name: 'Clear task search' }))
   expect(search.value).toBe('')
@@ -15,14 +15,14 @@ it('TDD 507: Clear search control removes the Task query', async () => {
 
 it('TDD 508: Clear search is disabled for an empty query', () => {
   render(<App />)
-  const clear = screen.getByRole('button', { name: 'Clear task search' }) as HTMLButtonElement
+  const clear = screen.getByRole<HTMLButtonElement>('button', { name: 'Clear task search' })
   expect(clear.disabled).toBe(true)
 })
 
 it('TDD 509: clearing the query returns focus to Task search', async () => {
   const user = userEvent.setup()
   render(<App />)
-  const search = screen.getByLabelText('Search tasks') as HTMLInputElement
+  const search = screen.getByLabelText<HTMLInputElement>('Search tasks')
   await user.type(search, 'Alpha')
   await user.click(screen.getByRole('button', { name: 'Clear task search' }))
   expect(document.activeElement).toBe(search)
@@ -30,7 +30,7 @@ it('TDD 509: clearing the query returns focus to Task search', async () => {
 
 it('TDD 510: Task search exposes its input search semantics', () => {
   render(<App />)
-  const search = screen.getByLabelText('Search tasks') as HTMLInputElement
+  const search = screen.getByLabelText<HTMLInputElement>('Search tasks')
   expect(search.type).toBe('search')
 })
 

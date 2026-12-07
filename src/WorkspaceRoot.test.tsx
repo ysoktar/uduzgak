@@ -338,13 +338,13 @@ describe('WorkspaceRoot clear task filters', () => {
     expect(screen.getByText('Draft experiment plan')).toBeTruthy()
     expect(screen.getByText('Review safety checklist')).toBeTruthy()
     expect(
-      (screen.getByLabelText('Search tasks') as HTMLInputElement).value,
+      (screen.getByLabelText<HTMLInputElement>('Search tasks')).value,
     ).toBe('')
     expect(
-      (screen.getByLabelText('Filter by status') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by status')).value,
     ).toBe('all')
     expect(
-      (screen.getByLabelText('Filter by priority') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by priority')).value,
     ).toBe('all')
   })
 })
@@ -358,9 +358,9 @@ describe('WorkspaceRoot task due date', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       'Due date for Draft experiment plan',
-    ) as HTMLInputElement
+    )
 
     fireEvent.change(input, { target: { value: '2026-09-12' } })
     expect(store.getState().tasks[0]?.dueDate).toBe('2026-09-12')
@@ -552,7 +552,7 @@ describe('WorkspaceRoot project focus', () => {
     })
 
     expect(
-      (screen.getByLabelText('View project') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
     ).toBe(field.id)
     expect(screen.getByRole('heading', { name: 'Outdoor Trials' })).toBeTruthy()
     expect(
@@ -577,7 +577,7 @@ describe('WorkspaceRoot project focus deletion', () => {
     )
 
     expect(
-      (screen.getByLabelText('View project') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
     ).toBe('all')
     expect(
       screen.getByRole('heading', { name: 'Robotics Research' }),
@@ -665,21 +665,21 @@ describe('WorkspaceRoot initial view preferences', () => {
     )
 
     expect(
-      (screen.getByLabelText('View project') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
     ).toBe(field.id)
-    expect((screen.getByLabelText('Search tasks') as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe(
       'inspect',
     )
     expect(
-      (screen.getByLabelText('Filter by status') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by status')).value,
     ).toBe('todo')
     expect(
-      (screen.getByLabelText('Filter by priority') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by priority')).value,
     ).toBe('normal')
     expect(
-      (screen.getByLabelText('Filter by due date') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by due date')).value,
     ).toBe('withoutDueDate')
-    expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+    expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
       'title',
     )
     expect(screen.getByRole('heading', { name: 'Field Tests' })).toBeTruthy()
@@ -765,7 +765,7 @@ describe('WorkspaceRoot task project movement', () => {
     )
 
     expect(
-      (screen.getByLabelText('View project') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
     ).toBe(robotics.id)
     expect(screen.queryByText('Draft experiment plan')).toBeNull()
     expect(screen.getByText('Showing 0 of 0 tasks')).toBeTruthy()
@@ -799,9 +799,9 @@ describe('WorkspaceRoot project description', () => {
       'Camera-guided robotics experiments.',
     )
     expect(
-      (screen.getByLabelText(
+      (screen.getByLabelText<HTMLTextAreaElement>(
         'Description for Robotics Research',
-      ) as HTMLTextAreaElement).value,
+      )).value,
     ).toBe('Camera-guided robotics experiments.')
 
     await user.clear(

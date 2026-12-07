@@ -58,7 +58,7 @@ it('TDD 910: invalid room input disables the staging action in BrowserApp', () =
   fixture(onStage)
   configure()
   fireEvent.change(screen.getByLabelText('Local staging room ID'), { target: { value: 'bad' } })
-  const button = screen.getByRole('button', { name: 'Stage encrypted changes' }) as HTMLButtonElement
+  const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Stage encrypted changes' })
   expect(button.disabled).toBe(true)
   expect(onStage).not.toHaveBeenCalled()
 })

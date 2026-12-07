@@ -123,17 +123,7 @@ describe('Workspace Automation commands and storage boundary', () => {
     const commands = createWorkspaceCommands(store, {
       nextId: () => 'automation-1',
       now: () => '2026-09-25T19:00:00.000Z',
-    }) as ReturnType<typeof createWorkspaceCommands> & {
-      addAutomation?: (
-        name: string,
-        input: {
-          enabled: boolean
-          trigger: { kind: 'task.created' }
-          conditions: []
-          actions: []
-        },
-      ) => unknown
-    }
+    })
 
     expect(commands.addAutomation).toBeTypeOf('function')
     commands.addAutomation('First', {

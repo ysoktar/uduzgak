@@ -5,7 +5,7 @@ import {
   VersionedDocumentMigrationError,
 } from './versioned-document'
 
-function captureMigrationError(run: () => unknown): VersionedDocumentMigrationError {
+function captureMigrationError(run: () => void): VersionedDocumentMigrationError {
   try {
     run()
   } catch (error) {

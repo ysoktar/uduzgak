@@ -8,11 +8,9 @@ export default defineConfig({
   // Legacy violations are tracked in docs/OXLINT_MIGRATION.md.
   // Re-enable one rule at a time, preserving behavioral coverage.
   rules: {
-    'typescript/no-unnecessary-type-assertion': 'off',
     '@nkzw/no-instanceof': 'off',
     'quality/no-unknown-returns': 'off',
     'quality/no-unsafe-dictionary-type': 'off',
     'typescript/no-unsafe-type-assertion': 'off',
-    'typescript/unbound-method': 'off',
   },
 })

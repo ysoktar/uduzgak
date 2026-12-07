@@ -47,9 +47,9 @@ describe('WorkspaceRoot bulk Custom Field values', () => {
     fireEvent.change(screen.getByLabelText('Bulk custom field'), {
       target: { value: field.id },
     })
-    const valueSelect = screen.getByLabelText(
+    const valueSelect = screen.getByLabelText<HTMLSelectElement>(
       'Bulk custom field value',
-    ) as HTMLSelectElement
+    )
     expect(Array.from(valueSelect.options).map((option) => option.text)).toEqual([
       'No selection',
       'Ready',

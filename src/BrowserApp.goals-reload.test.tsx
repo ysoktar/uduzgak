@@ -68,10 +68,10 @@ describe('Browser Goal progress and reload', () => {
 
     expect(screen.getByRole('heading', { name: 'Reload Goal' })).toBeTruthy()
     expect(
-      (screen.getByLabelText('Target value for Reload Goal') as HTMLInputElement).value,
+      (screen.getByLabelText<HTMLInputElement>('Target value for Reload Goal')).value,
     ).toBe('10')
     expect(
-      (screen.getByLabelText('Current value for Reload Goal') as HTMLInputElement).value,
+      (screen.getByLabelText<HTMLInputElement>('Current value for Reload Goal')).value,
     ).toBe('4')
   })
 })

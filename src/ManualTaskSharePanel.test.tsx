@@ -6,7 +6,7 @@ import { ManualTaskSharePanel } from './ManualTaskSharePanel'
 
 const task = createTask({ id: 'task-1', projectId: 'project-1', title: 'Example', now: '2026-11-02T00:00:00.000Z' })
 const another = createTask({ id: 'task-2', projectId: 'project-1', title: 'Second', now: '2026-11-02T00:00:00.000Z' })
-const button = () => screen.getByRole('button', { name: 'Stage encrypted changes' }) as HTMLButtonElement
+const button = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Stage encrypted changes' })
 
 it('TDD 887: rendering never stages or transmits a Task', () => {
   const onStage = vi.fn(async () => ['packet-1'])

@@ -26,18 +26,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
-import type { TaskGroup } from './domain/task-group'
 import { createTaskViewProjection } from './domain/task-view-projections'
 import { selectVisibleTasks } from './domain/visible-task-selection'
-import type { TaskDueDateFilter } from './domain/task-filter'
-import type { TaskSort } from './domain/task-sort'
 import { summarizeTasks } from './domain/task-summary'
 import type { MoveDirection } from './domain/manual-order'
 import { TaskRelationshipEditor, useTaskRelationshipEditing } from './TaskRelationshipEditing'
 import type { TaskRelationshipCommands } from './TaskRelationshipEditing'
-import { createDefaultViewPreferences } from './domain/view-preferences'
-import type { TaskViewMode, ViewPreferences } from './domain/view-preferences'
+import { createDefaultViewPreferences, isTaskViewMode } from './domain/view-preferences'
+import type { ViewPreferences } from './domain/view-preferences'
 import type { TaskPriority, TaskStatus } from './domain/task'
+import { selectValue, taskStatuses, taskPriorities } from './select-value'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
@@ -444,9 +442,7 @@ export function App({
         id="task-status-filter"
         value={statusFilter}
         onChange={(event) =>
-          updateFilterSortPreferences({
-            status: event.target.value as TaskStatus | 'all',
-          })
+          selectValue(event.target.value, ['all', ...taskStatuses] as const, status => updateFilterSortPreferences({ status }))
         }
       >
         <option value="all">All statuses</option>
@@ -460,9 +456,7 @@ export function App({
         id="task-priority-filter"
         value={priorityFilter}
         onChange={(event) =>
-          updateFilterSortPreferences({
-            priority: event.target.value as TaskPriority | 'all',
-          })
+          selectValue(event.target.value, ['all', ...taskPriorities] as const, priority => updateFilterSortPreferences({ priority }))
         }
       >
         <option value="all">All priorities</option>
@@ -540,9 +534,7 @@ export function App({
         id="task-due-date-filter"
         value={dueDateFilter}
         onChange={(event) =>
-          updateFilterSortPreferences({
-            dueDate: event.target.value as TaskDueDateFilter,
-          })
+          selectValue(event.target.value, ['all', 'withDueDate', 'withoutDueDate'] as const, dueDate => updateFilterSortPreferences({ dueDate }))
         }
       >
         <option value="all">All due dates</option>
@@ -570,10 +562,8 @@ export function App({
             return
           }
 
-          updateFilterSortPreferences({
-            sort: value as TaskSort,
-            customFieldSortFieldId: undefined,
-          })
+          selectValue(value, ['created', 'title', 'dueDate', 'priority', 'manual'] as const,
+            sort => updateFilterSortPreferences({ sort, customFieldSortFieldId: undefined }))
         }}
       >
         <option value="created">Created</option>
@@ -592,9 +582,9 @@ export function App({
       <select
         id="task-view"
         value={taskViewMode}
-        onChange={(event) =>
-          changeTaskViewMode(event.target.value as TaskViewMode)
-        }
+        onChange={event => {
+          if (isTaskViewMode(event.target.value)) {changeTaskViewMode(event.target.value)}
+        }}
       >
         <option value="list">List</option>
         <option value="board">Board</option>
@@ -609,7 +599,7 @@ export function App({
         id="task-group"
         value={taskGroup}
         onChange={(event) =>
-          updatePreferences({ group: event.target.value as TaskGroup })
+          selectValue(event.target.value, ['none', 'status', 'priority', 'list'] as const, group => updatePreferences({ group }))
         }
       >
         <option value="none">None</option>
@@ -1390,7 +1380,7 @@ export function App({
                             <select
                               id={`task-status-${task.id}`}
                               value={task.status}
-                              onChange={event => board.select(task.id, event.target.value as TaskStatus)}
+                              onChange={event => selectValue(event.target.value, taskStatuses, status => board.select(task.id, status))}
                             >
                               <option value="todo">To do</option>
                               <option value="doing">Doing</option>
@@ -1408,10 +1398,7 @@ export function App({
                               id={`task-priority-${task.id}`}
                               value={task.priority}
                               onChange={(event) =>
-                                onChangeTaskPriority(
-                                  task.id,
-                                  event.target.value as TaskPriority,
-                                )
+                                selectValue(event.target.value, taskPriorities, priority => onChangeTaskPriority(task.id, priority))
                               }
                             >
                               <option value="low">Low</option>

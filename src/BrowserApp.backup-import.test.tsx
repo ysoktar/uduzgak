@@ -104,7 +104,7 @@ describe('BrowserApp backup import', () => {
       screen.queryByRole('heading', { name: 'Current project' }),
     ).toBeNull()
     expect(
-      (screen.getByLabelText('Search tasks') as HTMLInputElement).value,
+      (screen.getByLabelText<HTMLInputElement>('Search tasks')).value,
     ).toBe('imported')
     expect(
       screen.getByLabelText('Title for Imported demo'),

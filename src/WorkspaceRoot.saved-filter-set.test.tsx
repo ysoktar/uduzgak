@@ -78,24 +78,24 @@ describe('WorkspaceRoot saved Task filter sets', () => {
     )
 
     expect(
-      (screen.getByLabelText('View project') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
     ).toBe(project.id)
-    expect((screen.getByLabelText('Search tasks') as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe(
       'camera',
     )
     expect(
-      (screen.getByLabelText('Filter by status') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by status')).value,
     ).toBe('doing')
     expect(
-      (screen.getByLabelText('Filter by priority') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by priority')).value,
     ).toBe('high')
     expect(
-      (screen.getByLabelText('Filter by due date') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by due date')).value,
     ).toBe('all')
-    expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+    expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
       'title',
     )
-    expect((screen.getByLabelText('Group tasks') as HTMLSelectElement).value).toBe(
+    expect((screen.getByLabelText<HTMLSelectElement>('Group tasks')).value).toBe(
       'status',
     )
     expect(screen.getByText('Calibrate camera')).toBeTruthy()

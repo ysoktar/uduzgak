@@ -57,9 +57,9 @@ describe('BrowserApp Task attachment metadata', () => {
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
     expect(screen.getByText('Attachment task')).toBeTruthy()
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       'Add attachment for Attachment task',
-    ) as HTMLInputElement
+    )
     const file = new File(['hello'], 'report.pdf', {
       type: 'application/pdf',
     })

@@ -7,8 +7,12 @@ export interface RegisterChange {
   value: string | number | boolean | null
 }
 export function parseRegisterChange(input: unknown): RegisterChange {
-  if (!input || typeof input !== 'object') {throw new Error('Invalid register change')}
-  const change = input as Record<string, unknown>
+  if (!input || typeof input !== 'object' ||
+      !('id' in input) || !('actor' in input) || !('entity' in input) ||
+      !('field' in input) || !('clock' in input) || !('value' in input)) {
+    throw new Error('Invalid register change')
+  }
+  const change = input
   if (typeof change.id !== 'string' || !change.id ||
       typeof change.actor !== 'string' || !change.actor ||
       typeof change.entity !== 'string' || !change.entity ||

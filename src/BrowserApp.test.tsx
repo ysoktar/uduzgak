@@ -171,12 +171,12 @@ it('restores saved view preferences without changing workspace data', () => {
   )
 
   expect(
-    (screen.getByLabelText('View project') as HTMLSelectElement).value,
+    (screen.getByLabelText<HTMLSelectElement>('View project')).value,
   ).toBe(field.id)
-  expect((screen.getByLabelText('Search tasks') as HTMLInputElement).value).toBe(
+  expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe(
     'inspect',
   )
-  expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+  expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
     'title',
   )
   expect(screen.getByRole('heading', { name: 'Field Tests' })).toBeTruthy()
@@ -271,7 +271,7 @@ it('repairs persisted project focus when the focused project is deleted', async 
 
   expect(loadViewPreferences(storage).projectView).toBe('all')
   expect(
-    (screen.getByLabelText('View project') as HTMLSelectElement).value,
+    (screen.getByLabelText<HTMLSelectElement>('View project')).value,
   ).toBe('all')
   expect(
     screen.getByRole('heading', { name: 'Robotics Research' }),
@@ -297,7 +297,7 @@ it('keeps view changes usable when preference persistence fails', async () => {
 
   await user.selectOptions(screen.getByLabelText('Sort tasks'), 'priority')
 
-  expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+  expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
     'priority',
   )
   expect(screen.queryByRole('alert')).toBeNull()
@@ -332,7 +332,7 @@ it('repairs a saved project focus that no longer exists', () => {
   )
 
   expect(
-    (screen.getByLabelText('View project') as HTMLSelectElement).value,
+    (screen.getByLabelText<HTMLSelectElement>('View project')).value,
   ).toBe('all')
   expect(loadViewPreferences(storage).projectView).toBe('all')
   expect(
@@ -367,10 +367,10 @@ it('resets view preferences when invalid workspace data is reset', async () => {
   )
 
   expect(loadViewPreferences(storage)).toEqual(createDefaultViewPreferences())
-  expect((screen.getByLabelText('Search tasks') as HTMLInputElement).value).toBe(
+  expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe(
     '',
   )
-  expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+  expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
     'created',
   )
 })
@@ -432,9 +432,9 @@ it('persists a task project move across browser composition reloads', async () =
 
   expect(
     (
-      screen.getByLabelText(
+      screen.getByLabelText<HTMLSelectElement>(
         'Project for Draft experiment plan',
-      ) as HTMLSelectElement
+      )
     ).value,
   ).toBe(field.id)
 })
@@ -473,7 +473,7 @@ it('restores areas and project area assignments from browser storage', () => {
   )
 
   expect(
-    (screen.getByLabelText('Area for Robotics Research') as HTMLSelectElement)
+    (screen.getByLabelText<HTMLSelectElement>('Area for Robotics Research'))
       .value,
   ).toBe(area.id)
 })
@@ -519,7 +519,7 @@ it('restores lists and task list assignments from browser storage', () => {
   )
 
   expect(
-    (screen.getByLabelText('List for Draft experiment plan') as HTMLSelectElement)
+    (screen.getByLabelText<HTMLSelectElement>('List for Draft experiment plan'))
       .value,
   ).toBe(list.id)
 })
@@ -607,9 +607,9 @@ it('restores checklist items and completion state from browser storage', () => {
 
   expect(screen.getByText('Review safety notes')).toBeTruthy()
   expect(
-    (screen.getByLabelText(
+    (screen.getByLabelText<HTMLInputElement>(
       'Checklist item Review safety notes complete',
-    ) as HTMLInputElement).checked,
+    )).checked,
   ).toBe(true)
 })
 
@@ -653,9 +653,9 @@ it('restores persisted task tag assignments from browser storage', () => {
   )
 
   expect(
-    (screen.getByLabelText(
+    (screen.getByLabelText<HTMLInputElement>(
       'Tag Safety for Draft experiment plan',
-    ) as HTMLInputElement).checked,
+    )).checked,
   ).toBe(true)
 })
 
@@ -699,9 +699,9 @@ it('restores persisted task assignee assignments from browser storage', () => {
   )
 
   expect(
-    (screen.getByLabelText(
+    (screen.getByLabelText<HTMLInputElement>(
       'Assignee Ada Lovelace for Draft experiment plan',
-    ) as HTMLInputElement).checked,
+    )).checked,
   ).toBe(true)
 })
 
@@ -749,9 +749,9 @@ it('restores persisted custom field values from browser storage', () => {
 
   expect(
     (
-      screen.getByLabelText(
+      screen.getByLabelText<HTMLInputElement>(
         'Custom field Notes for Draft experiment plan',
-      ) as HTMLInputElement
+      )
     ).value,
   ).toBe('Inspect mount')
 })

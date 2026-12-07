@@ -45,8 +45,8 @@ describe('Browser Knowledge reload', () => {
 
     const wiki = within(screen.getByRole('region', { name: 'Wiki' }))
     expect(wiki.getByRole('heading', { name: 'Release handbook' })).toBeTruthy()
-    expect((screen.getByLabelText('Document content for Release handbook') as HTMLTextAreaElement).value).toBe('Canonical release steps')
-    expect((screen.getByLabelText('Project for Release handbook') as HTMLSelectElement).value).toBe(project.id)
-    expect((screen.getByLabelText('Source of truth for Release handbook') as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText<HTMLTextAreaElement>('Document content for Release handbook')).value).toBe('Canonical release steps')
+    expect((screen.getByLabelText<HTMLSelectElement>('Project for Release handbook')).value).toBe(project.id)
+    expect((screen.getByLabelText<HTMLInputElement>('Source of truth for Release handbook')).checked).toBe(true)
   })
 })

@@ -61,9 +61,9 @@ describe('BrowserApp recurring Tasks', () => {
 
     const rendered = render(<BrowserApp storage={storage} runtime={runtime} />)
 
-    const recurrence = screen.getByLabelText(
+    const recurrence = screen.getByLabelText<HTMLSelectElement>(
       'Recurrence for Monthly report',
-    ) as HTMLSelectElement
+    )
     expect(recurrence.value).toBe('')
     await user.selectOptions(recurrence, 'month')
     expect(loadWorkspace(storage).tasks[0]?.recurrence).toEqual({
@@ -71,9 +71,9 @@ describe('BrowserApp recurring Tasks', () => {
       interval: 1,
     })
 
-    const interval = screen.getByLabelText(
+    const interval = screen.getByLabelText<HTMLInputElement>(
       'Recurrence interval for Monthly report',
-    ) as HTMLInputElement
+    )
     expect(interval.value).toBe('1')
 
     await user.selectOptions(
@@ -99,7 +99,7 @@ describe('BrowserApp recurring Tasks', () => {
     expect(nextIdCalls).toBe(1)
     expect(nowCalls).toBe(1)
 
-    const statuses = screen.getAllByLabelText('Status for Monthly report') as Array<HTMLSelectElement>
+    const statuses = screen.getAllByLabelText<HTMLSelectElement>('Status for Monthly report')
     expect(statuses.map((control) => control.value).sort()).toEqual(['done', 'todo'])
 
     rendered.unmount()

@@ -7,9 +7,9 @@ import { loadWorkspace, saveWorkspace } from '../persistence/workspace-storage'
 import type { KeyValueStore } from '../persistence/workspace-storage'
 
 export interface WorkspaceStore {
-  getState(): WorkspaceState
-  dispatch(action: WorkspaceAction): void
-  subscribe(listener: () => void): () => void
+  getState: () => WorkspaceState
+  dispatch: (action: WorkspaceAction) => void
+  subscribe: (listener: () => void) => () => void
 }
 
 export function createWorkspaceStore(storage: KeyValueStore): WorkspaceStore {
@@ -17,11 +17,11 @@ export function createWorkspaceStore(storage: KeyValueStore): WorkspaceStore {
   const listeners = new Set<() => void>()
 
   return {
-    getState() {
+    getState: () => {
       return state
     },
 
-    dispatch(action) {
+    dispatch: action => {
       const nextState = workspaceReducer(state, action)
       saveWorkspace(storage, nextState)
       state = nextState
@@ -31,7 +31,7 @@ export function createWorkspaceStore(storage: KeyValueStore): WorkspaceStore {
       }
     },
 
-    subscribe(listener) {
+    subscribe: listener => {
       listeners.add(listener)
 
       return () => {

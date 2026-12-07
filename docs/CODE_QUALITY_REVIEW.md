@@ -2,6 +2,9 @@
 
 ## Current boundaries
 
+- Single and bulk Task mutations share field, membership and subtree rules.
+  Subtree collection is linear in the task and root counts, including overlapping
+  selections. Archive, restore, move, delete and template capture reuse it.
 - Reducers and commands are split by domain ownership. Storage shape validation
   is separate from version migration and persistence.
 - Tracked edits prepare activity and automation before committing one Workspace
@@ -22,6 +25,8 @@
 - Bulk selection owns visible IDs, archived selection, delete confirmation and
   clearing selection only after an accepted command. Bulk edit controls own
   their form drafts and accept only the bulk command interface.
+- Automation condition and action controls share option generation and reject
+  unlisted selections; editor labels reference stable automation IDs.
 - View preferences own per-view filters, saved sets, custom filter drafts and
   explicit user-event persistence. React render/updater callbacks stay pure.
 

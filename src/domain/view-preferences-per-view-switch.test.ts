@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
 import { createDefaultViewPreferences, switchTaskViewMode as domainSwitchTaskViewMode, updateTaskViewFilterSort, updateViewPreferences } from './view-preferences'
-import type { ViewPreferences } from './view-preferences'
 
 describe('Task view filter/sort switching', () => {
   it('snapshots the outgoing view, inherits unseen targets, and restores known views', () => {
@@ -32,7 +31,7 @@ describe('Task view filter/sort switching', () => {
     expect(boardInherited?.group).toBe('status')
 
     const board = updateTaskViewFilterSort(
-      boardInherited as ViewPreferences,
+      boardInherited,
       {
         query: 'review',
         status: 'doing',
@@ -55,7 +54,7 @@ describe('Task view filter/sort switching', () => {
     })
 
     const restoredBoard = switchTaskViewMode(
-      restoredList as ViewPreferences,
+      restoredList,
       'board',
     )
     expect(restoredBoard).toMatchObject({

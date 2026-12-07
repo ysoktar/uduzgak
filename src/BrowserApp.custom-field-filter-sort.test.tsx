@@ -136,7 +136,7 @@ describe('BrowserApp Custom Field filtering and sorting', () => {
     fireEvent.click(screen.getByLabelText('Select all visible tasks'))
     expect(screen.getByText('1 task selected')).toBeTruthy()
     expect(
-      (screen.getByLabelText('Select task Alpha task') as HTMLInputElement)
+      (screen.getByLabelText<HTMLInputElement>('Select task Alpha task'))
         .checked,
     ).toBe(true)
 
@@ -179,13 +179,13 @@ describe('BrowserApp Custom Field filtering and sorting', () => {
     )
 
     expect(
-      (screen.getByLabelText('Custom field filter') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Custom field filter')).value,
     ).toBe(phase.id)
     expect(
-      (screen.getByLabelText('Filter custom field Phase') as HTMLSelectElement)
+      (screen.getByLabelText<HTMLSelectElement>('Filter custom field Phase'))
         .value,
     ).toBe('option-review')
-    expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+    expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
       `custom:${score.id}`,
     )
   })
@@ -217,9 +217,9 @@ describe('BrowserApp Custom Field filtering and sorting', () => {
     expect(screen.getByLabelText('Select task Alpha task')).toBeTruthy()
     expect(screen.getByLabelText('Select task Beta task')).toBeTruthy()
     expect(
-      (screen.getByLabelText('Custom field filter') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Custom field filter')).value,
     ).toBe('')
-    expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+    expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
       'created',
     )
   })

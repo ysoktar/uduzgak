@@ -182,7 +182,7 @@ function ValueSelect({ id, label, options, value, onChange }: {
   label: string
   options: Array<ValueOption>
   value: string
-  onChange(value: string): void
+  onChange: (value: string) => void
 }) {
   if (options.length === 0) {return null}
   return (
@@ -207,12 +207,12 @@ function AutomationEditor({
 }: {
   automation: Automation
   state: WorkspaceState
-  onRename(name: string): void
-  onEnabledChange(enabled: boolean): void
-  onTriggerChange(trigger: AutomationTrigger): void
-  onConditionsChange(conditions: Array<AutomationCondition>): void
-  onActionsChange(actions: Array<AutomationAction>): void
-  onDelete(): void
+  onRename: (name: string) => void
+  onEnabledChange: (enabled: boolean) => void
+  onTriggerChange: (trigger: AutomationTrigger) => void
+  onConditionsChange: (conditions: Array<AutomationCondition>) => void
+  onActionsChange: (actions: Array<AutomationAction>) => void
+  onDelete: () => void
 }) {
   const [nameDraft, setNameDraft] = useState(automation.name)
   const [conditionKind, setConditionKind] = useState<ConditionKind>('status')

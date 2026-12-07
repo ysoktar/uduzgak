@@ -70,9 +70,9 @@ describe('WorkspaceRoot Select custom fields', () => {
       screen.getByRole('button', { name: 'Add option to Phase' }),
     )
 
-    const taskSelect = screen.getByLabelText(
+    const taskSelect = screen.getByLabelText<HTMLSelectElement>(
       'Custom field Phase for Draft experiment plan',
-    ) as HTMLSelectElement
+    )
     expect(
       within(taskSelect).getByRole('option', { name: 'Draft' }),
     ).toBeTruthy()

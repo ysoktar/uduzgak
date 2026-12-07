@@ -85,7 +85,7 @@ export function useTaskBulkSelection(
     active: { ...active, change, changeAll, run },
     archived: {
       ...archived,
-      changeAll(checked: boolean) {archived.replace(checked ? archivedIds : [])},
+      changeAll: (checked: boolean) => archived.replace(checked ? archivedIds : []),
     },
     enabled, deletePending, setDeletePending, select, exit,
   }

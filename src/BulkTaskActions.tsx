@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { selectValue, taskStatuses, taskPriorities } from './select-value'
 import type { Task, TaskPriority, TaskStatus } from './domain/task'
 import type { CustomFieldValue } from './domain/custom-field'
 import type { WorkspaceState } from './domain/workspace'
@@ -90,7 +91,7 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
             id="bulk-task-status"
             value={bulkStatus}
             onChange={(event) =>
-              setBulkStatus(event.target.value as TaskStatus)
+              selectValue(event.target.value, taskStatuses, setBulkStatus)
             }
           >
             <option value="todo">To do</option>
@@ -118,7 +119,7 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
             id="bulk-task-priority"
             value={bulkPriority}
             onChange={(event) =>
-              setBulkPriority(event.target.value as TaskPriority)
+              selectValue(event.target.value, taskPriorities, setBulkPriority)
             }
           >
             <option value="low">Low</option>
