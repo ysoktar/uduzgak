@@ -6,7 +6,7 @@ export interface GoalProgressValues {
   targetValue: number
 }
 
-export function deriveManualGoalProgress(goal: Goal): GoalProgressValues {
+function deriveManualGoalProgress(goal: Goal): GoalProgressValues {
   if (goal.targetType !== 'manual') {
     throw new Error('Manual Goal progress requires a manual target type')
   }
@@ -22,7 +22,7 @@ export interface GoalProgressTask {
   status: 'todo' | 'doing' | 'done'
 }
 
-export function deriveLinkedTaskGoalProgress(
+function deriveLinkedTaskGoalProgress(
   goal: Goal,
   tasks: Array<GoalProgressTask>,
 ): GoalProgressValues {
@@ -44,7 +44,7 @@ export function deriveLinkedTaskGoalProgress(
   }
 }
 
-export function deriveGoalProgressPercent(
+function deriveGoalProgressPercent(
   values: GoalProgressValues,
 ): number {
   if (values.targetValue === 0) {

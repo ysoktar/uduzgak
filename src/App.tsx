@@ -257,21 +257,12 @@ export function App({
   )
   const relationshipEditing = useTaskRelationshipEditing(state.tasks, activeTasks, relationships, { onCreateTaskRelationship, onDeleteTaskRelationship }, setError)
   const board = useBoardStatusInteraction(activeTasks, onChangeTaskStatus)
-  const archivedTasks = state.tasks.filter(
-    (task) =>
-      task.archivedAt !== undefined &&
-      activeProjectIds.has(task.projectId),
+  const archivedTaskIds = new Set(state.tasks.filter(task => task.archivedAt !== undefined).map(task => task.id))
+  const archivedTaskRoots = state.tasks.filter(task =>
+    archivedTaskIds.has(task.id) &&
+    activeProjectIds.has(task.projectId) &&
+    (task.parentTaskId === undefined || !archivedTaskIds.has(task.parentTaskId)),
   )
-  const archivedTaskRoots = archivedTasks.filter((task) => {
-    if (task.parentTaskId === undefined) {
-      return true
-    }
-
-    const parent = state.tasks.find(
-      (candidate) => candidate.id === task.parentTaskId,
-    )
-    return parent?.archivedAt === undefined
-  })
   const archivedTaskRootIds = archivedTaskRoots.map((task) => task.id)
   const workspaceSummary = summarizeTasks(activeTasks)
   const projectLabel = activeProjects.length === 1 ? 'project' : 'projects'

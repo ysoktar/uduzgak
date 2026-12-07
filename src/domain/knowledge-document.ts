@@ -8,7 +8,7 @@ export interface CreateKnowledgeDocumentIdentityInput {
   title: string
 }
 
-export function createKnowledgeDocumentIdentity(
+function createKnowledgeDocumentIdentity(
   input: CreateKnowledgeDocumentIdentityInput,
 ): KnowledgeDocumentIdentity {
   const id = input.id.trim()

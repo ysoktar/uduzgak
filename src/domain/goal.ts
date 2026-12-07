@@ -8,7 +8,7 @@ export interface CreateGoalIdentityInput {
   name: string
 }
 
-export function createGoalIdentity(
+function createGoalIdentity(
   input: CreateGoalIdentityInput,
 ): GoalIdentity {
   const id = input.id.trim()
@@ -69,7 +69,7 @@ function normalizeGoalTargetType(value: unknown): GoalTargetType {
   return value
 }
 
-export function createGoalTarget(
+function createGoalTarget(
   input: CreateGoalTargetInput,
 ): GoalTargetDefinition {
   const identity = createGoalIdentity(input)
