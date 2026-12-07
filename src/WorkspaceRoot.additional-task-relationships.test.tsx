@@ -1,4 +1,5 @@
 /** @vitest-environment jsdom */
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createWorkspaceCommands } from './application/workspace-commands'
@@ -36,6 +37,7 @@ it('creates, summarizes, retries, deletes and reloads all relationship types', (
   const run = commands.addTask(project.id, 'Run experiment')
   const stale = commands.addTask(project.id, 'Obsolete task')
   const first = render(<WorkspaceRoot store={store} commands={commands} />)
+  openTaskDetails(sourceTitle)
   const add = () => click(`Add relationship from ${sourceTitle}`)
 
   change(targetLabel, camera.id)
@@ -48,12 +50,17 @@ it('creates, summarizes, retries, deletes and reloads all relationship types', (
   add()
   expect(screen.getByLabelText(targetLabel)).toHaveProperty('value', '')
   expect(screen.getByText('Blocks Calibrate camera')).toBeTruthy()
+  openTaskDetails('Calibrate camera')
   expect(screen.getByText(`Blocked by ${sourceTitle}`)).toBeTruthy()
+  openTaskDetails(sourceTitle)
 
   change(`Relationship type from ${sourceTitle}`, 'related')
   change(targetLabel, run.id)
   add()
-  expect(screen.getAllByText(/Related to/)).toHaveLength(2)
+  expect(screen.getByText('Related to Run experiment')).toBeTruthy()
+  openTaskDetails('Run experiment')
+  expect(screen.getByText(`Related to ${sourceTitle}`)).toBeTruthy()
+  openTaskDetails(sourceTitle)
   expect(screen.getByLabelText(`Relationship summary for ${sourceTitle}`).textContent).toBe('Blocks 1; Blocked by 0; Related 1')
   const related = store.getState().relationships?.find(relationship => relationship.type === 'related')
   if (!related) {throw new Error('Expected related relationship')}
@@ -71,9 +78,13 @@ it('creates, summarizes, retries, deletes and reloads all relationship types', (
     add()
   }
   expect(screen.getByText('Duplicates Calibrate camera')).toBeTruthy()
+  openTaskDetails('Calibrate camera')
   expect(screen.getByText(`Duplicated by ${sourceTitle}`)).toBeTruthy()
+  openTaskDetails(sourceTitle)
   expect(screen.getByText('References Run experiment')).toBeTruthy()
+  openTaskDetails('Run experiment')
   expect(screen.getByText(`Referenced by ${sourceTitle}`)).toBeTruthy()
+  openTaskDetails(sourceTitle)
   expect(screen.getByLabelText(`Relationship summary for ${sourceTitle}`).textContent).toBe(
     'Blocks 1; Blocked by 0; Related 0; Duplicates 1; Duplicated by 0; References 1; Referenced by 0',
   )
@@ -91,6 +102,7 @@ it('creates, summarizes, retries, deletes and reloads all relationship types', (
   first.unmount()
   const reloaded = createWorkspaceStore(storage)
   render(<WorkspaceRoot store={reloaded} commands={createWorkspaceCommands(reloaded, runtime)} />)
+  openTaskDetails(sourceTitle)
   expect(screen.getByText('Blocks Calibrate camera')).toBeTruthy()
   expect(screen.getByText('Duplicates Calibrate camera')).toBeTruthy()
   expect(screen.getByText('References Run experiment')).toBeTruthy()

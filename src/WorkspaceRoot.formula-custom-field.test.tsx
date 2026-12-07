@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -45,6 +46,7 @@ describe('WorkspaceRoot Formula custom fields', () => {
     commands.changeTaskCustomFieldValue(task.id, right.id, 3)
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Score task')
 
     await user.type(screen.getByLabelText('Custom field name'), 'Total')
     await user.selectOptions(

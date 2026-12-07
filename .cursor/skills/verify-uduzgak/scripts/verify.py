@@ -164,6 +164,9 @@ def run_feature(feature, browser, url, evidence):
                 page.get_by_role('link', name='Back to tasks', exact=True).click()
                 expect(page.get_by_role('main')).to_be_in_viewport()
             page.set_viewport_size({'width': 1440, 'height': 1000})
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
+            expect(page.get_by_role('complementary', name='Task details')).to_be_visible()
+            snapshot(page, evidence, 'workspace-task-details')
             checklist = page.get_by_label(f'Checklist item for {TASK}', exact=True)
             tracked = page.get_by_label(f'Add tracked minutes for {TASK}', exact=True)
             checklist.fill('Review verification')
@@ -183,6 +186,7 @@ def run_feature(feature, browser, url, evidence):
             field.fill('A saved note')
             field.press('Tab')
             page.reload(wait_until='domcontentloaded')
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             expect(field).to_have_value('A saved note')
             page.get_by_label(f'Status for {TASK}', exact=True).select_option('doing')
             page.reload(wait_until='domcontentloaded')
@@ -193,6 +197,7 @@ def run_feature(feature, browser, url, evidence):
             # Fault injection in this disposable context only. Drive the rejected
             # edit and its explicit retry through the ordinary UI.
             before = stored_workspace(page)
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             title = page.get_by_label(f'Title for {TASK}', exact=True)
             save = page.get_by_role('button', name=f'Save title for {TASK}', exact=True)
             page.evaluate("""() => {
@@ -245,13 +250,16 @@ def run_feature(feature, browser, url, evidence):
             snapshot(page, evidence, 'workspace-bulk-visible-only')
             source = 'Retained verification draft'
             target = 'Bulk verification task'
+            page.get_by_role('button', name=f'Open details for {source}', exact=True).click()
             page.get_by_label(f'Relationship target from {source}', exact=True).select_option(label=f'Target: {target}')
             page.get_by_role('button', name=f'Add relationship from {source}', exact=True).click()
             expect(page.get_by_text(f'Blocks {target}', exact=True)).to_be_visible()
             attachment = page.get_by_label(f'Add attachment for {source}', exact=True)
             attachment.set_input_files({'name': 'verification.txt', 'mimeType': 'text/plain', 'buffer': b'verify'})
             page.reload(wait_until='domcontentloaded')
+            page.get_by_role('button', name=f'Open details for {target}', exact=True).click()
             expect(page.get_by_text(f'Blocked by {source}', exact=True)).to_be_visible()
+            page.get_by_role('button', name=f'Open details for {source}', exact=True).click()
             expect(page.get_by_text('verification.txt', exact=True)).to_be_visible()
             data = json.loads(stored_workspace(page))['workspace']
             saved_task = next(task for task in data['tasks'] if task['title'] == source)
@@ -277,6 +285,7 @@ def run_feature(feature, browser, url, evidence):
             snapshot(page, evidence, 'board-dragged')
             page.get_by_label(f'Due date for {TASK}', exact=True).fill('2026-12-06')
             expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_have_count(0)
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             page.get_by_label(f'Recurrence for {TASK}', exact=True).select_option('day')
             page.get_by_role('button', name=f'Move {TASK} to Done', exact=True).click()
             expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_have_count(0)

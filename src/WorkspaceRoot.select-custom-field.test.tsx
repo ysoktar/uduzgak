@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -41,6 +42,7 @@ describe('WorkspaceRoot Select custom fields', () => {
     const task = commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.type(screen.getByLabelText('Custom field name'), 'Phase')
     await user.selectOptions(

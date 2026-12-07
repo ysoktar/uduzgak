@@ -12,6 +12,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Areas, Projects, Lists | Create, rename, reorder and delete; project descriptions, focus and completion counts; project archive/restore; safe Task movement |
 | Task lifecycle | Create, edit, duplicate, archive, restore, delete and move; nested Subtask integrity and cascade behavior |
 | Task fields | Status, priority, description, start/due dates, project and list |
+| Task details | Select a task by its title to open one contextual editor; title and description, relationships, assignments, fields, subtasks, checklist, time, attachments, recurrence and placement. Drafts survive task and view switching. |
 | Checklists | Create, edit, reorder, complete, reopen, delete and completion count |
 | Tags and People | Multiple local assignments; deleted definitions remove affected references |
 | Custom fields | Text, number, checkbox, select, date and read-only numeric formula; option IDs, type migration, typed filtering and sorting |

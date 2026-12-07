@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -100,6 +101,7 @@ describe('WorkspaceRoot task rename', () => {
     commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const input = screen.getByLabelText('Title for Draft experiment plan')
     await user.clear(input)
@@ -422,6 +424,7 @@ describe('WorkspaceRoot task description', () => {
     commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const input = screen.getByLabelText(
       'Description for Draft experiment plan',
@@ -728,6 +731,7 @@ describe('WorkspaceRoot task project movement', () => {
     const task = commands.addTask(robotics.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.selectOptions(
       screen.getByLabelText('Project for Draft experiment plan'),
@@ -757,8 +761,8 @@ describe('WorkspaceRoot task project movement', () => {
     commands.addTask(robotics.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
-
     await user.selectOptions(screen.getByLabelText('View project'), robotics.id)
+    openTaskDetails('Draft experiment plan')
     await user.selectOptions(
       screen.getByLabelText('Project for Draft experiment plan'),
       field.id,
@@ -961,6 +965,7 @@ describe('WorkspaceRoot lists', () => {
     const task = commands.addTask(robotics.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const select = screen.getByLabelText('List for Draft experiment plan')
 
@@ -1049,6 +1054,7 @@ describe('WorkspaceRoot subtasks', () => {
     )
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.type(
       screen.getByLabelText('Subtask title for Draft experiment plan'),
@@ -1130,6 +1136,7 @@ describe('WorkspaceRoot checklists', () => {
     commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.type(
       screen.getByLabelText('Checklist item for Draft experiment plan'),
@@ -1173,6 +1180,7 @@ describe('WorkspaceRoot checklists', () => {
     commands.addChecklistItem(task.id, 'Review safety notes')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const input = screen.getByLabelText(
       'Checklist text for Review safety notes in Draft experiment plan',
@@ -1209,6 +1217,7 @@ describe('WorkspaceRoot checklist progress', () => {
     commands.changeChecklistItemCompleted(task.id, first.id, true)
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     expect(screen.getByText('Draft experiment plan')).toBeTruthy()
     expect(
@@ -1341,6 +1350,7 @@ describe('WorkspaceRoot manual ordering', () => {
     )
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.click(
       screen.getByRole('button', {
@@ -1403,6 +1413,7 @@ describe('WorkspaceRoot tags', () => {
     const task = commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const checkbox = screen.getByLabelText(
       'Tag Safety for Draft experiment plan',
@@ -1471,6 +1482,7 @@ describe('WorkspaceRoot people and assignees', () => {
     commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const checkbox = screen.getByLabelText(
       'Assignee Ada Lovelace for Draft experiment plan',
@@ -1557,6 +1569,7 @@ describe('WorkspaceRoot custom fields', () => {
     commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.type(
       screen.getByLabelText(
@@ -1601,6 +1614,7 @@ describe('WorkspaceRoot custom fields', () => {
     commands.changeTaskCustomFieldValue(task.id, estimate.id, 2)
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.clear(
       screen.getByLabelText(

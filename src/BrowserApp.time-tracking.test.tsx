@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -54,6 +55,7 @@ describe('BrowserApp Task time tracking', () => {
       now: () => '2026-09-15T10:00:00.000Z',
     }
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Manual tracking')
     expect(screen.getByText('Manual tracking')).toBeTruthy()
 
     const input = screen.getByLabelText<HTMLInputElement>(
@@ -69,6 +71,7 @@ describe('BrowserApp Task time tracking', () => {
 
     first.unmount()
     render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Manual tracking')
     expect(screen.getByText('Tracked time for Manual tracking: 30 minutes')).toBeTruthy()
 
     await user.click(
@@ -98,6 +101,7 @@ describe('BrowserApp Task time tracking', () => {
         }}
       />,
     )
+    openTaskDetails('Timer tracking')
     expect(screen.getByText('Timer tracking')).toBeTruthy()
 
     await user.click(
@@ -117,6 +121,7 @@ describe('BrowserApp Task time tracking', () => {
         }}
       />,
     )
+    openTaskDetails('Timer tracking')
     expect(
       screen.getByRole('button', { name: 'Stop timer for Timer tracking' }),
     ).toBeTruthy()
@@ -147,6 +152,7 @@ describe('BrowserApp Task time tracking', () => {
         }}
       />,
     )
+    openTaskDetails('Invalid tracking')
     expect(screen.getByText('Invalid tracking')).toBeTruthy()
 
     const input = screen.getByLabelText<HTMLInputElement>(

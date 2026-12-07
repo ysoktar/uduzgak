@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -87,6 +88,7 @@ describe('BrowserApp Custom Field type migration', () => {
         }}
       />,
     )
+    openTaskDetails('Task')
 
     const typeSelect = screen.getByLabelText<HTMLSelectElement>(
       'Type for custom field Score',
@@ -150,6 +152,7 @@ describe('BrowserApp Custom Field type migration', () => {
         }}
       />,
     )
+    openTaskDetails('Task')
 
     expect(
       (screen.getByLabelText<HTMLSelectElement>('Type for custom field Score'))

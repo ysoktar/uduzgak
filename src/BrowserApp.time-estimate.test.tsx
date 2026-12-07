@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -59,6 +60,7 @@ describe('BrowserApp Task time estimates', () => {
       now: () => '2026-09-14T13:00:00.000Z',
     }
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Estimated task')
     expect(screen.getByText('Estimated task')).toBeTruthy()
 
     const input = screen.getByLabelText<HTMLInputElement>(
@@ -71,6 +73,7 @@ describe('BrowserApp Task time estimates', () => {
 
     first.unmount()
     render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Estimated task')
     expect(
       (screen.getByLabelText<HTMLInputElement>(
         'Time estimate (minutes) for Estimated task',
@@ -109,16 +112,16 @@ describe('BrowserApp Task time estimates', () => {
         }}
       />,
     )
+    openTaskDetails('Recurring estimate')
     expect(screen.getByText('Recurring estimate')).toBeTruthy()
 
     await user.selectOptions(
       screen.getByLabelText('Status for Recurring estimate'),
       'done',
     )
-    const estimates = screen.getAllByLabelText<HTMLInputElement>(
-      'Time estimate (minutes) for Recurring estimate',
-    )
-    expect(estimates.map((input) => input.value)).toEqual(['30', '30'])
+    expect(screen.getByLabelText('Time estimate (minutes) for Recurring estimate')).toHaveProperty('value', '30')
+    await user.click(screen.getAllByRole('button', { name: 'Open details for Recurring estimate' })[1])
+    expect(screen.getByLabelText('Time estimate (minutes) for Recurring estimate')).toHaveProperty('value', '30')
   })
 
   it('shows an error and keeps state unchanged for invalid estimates', async () => {
@@ -139,6 +142,7 @@ describe('BrowserApp Task time estimates', () => {
         }}
       />,
     )
+    openTaskDetails('Estimated task')
     expect(screen.getByText('Estimated task')).toBeTruthy()
 
     const input = screen.getByLabelText<HTMLInputElement>(

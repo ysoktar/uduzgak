@@ -804,3 +804,112 @@ button:not(:disabled):active {
     width: 100%;
   }
 }
+
+/* One contextual inspector, not a full editing form on every task. */
+.workspace-shell-with-detail {
+  grid-template-columns: minmax(160px, 210px) minmax(0, 1fr) minmax(280px, 340px);
+  gap: 20px;
+}
+.task-detail-panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--workspace-border);
+  border-radius: 10px;
+  background: var(--workspace-surface);
+  display: grid;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.task-detail-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--workspace-border);
+  padding-block-end: 12px;
+}
+.task-detail-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.task-detail-panel form,
+.task-detail-panel fieldset {
+  min-width: 0;
+  margin: 0;
+}
+.task-detail-panel input:not([type='checkbox']):not([type='radio']),
+.task-detail-panel textarea,
+.task-detail-panel select {
+  width: 100%;
+  min-width: 0;
+}
+.task-detail-panel input[type='checkbox'],
+.task-detail-panel input[type='radio'] {
+  width: auto;
+}
+button.task-detail-trigger {
+  color: var(--workspace-accent);
+  text-align: start;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+button.task-detail-trigger[aria-expanded='true'] {
+  background: #e8eef5;
+  border-color: #b6c6d8;
+}
+@media (min-width: 1150px) {
+  .task-detail-panel {
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+  }
+}
+@media (max-width: 1149px) {
+  .workspace-shell-with-detail {
+    grid-template-columns: minmax(160px, 210px) minmax(0, 1fr);
+  }
+  .task-detail-panel {
+    grid-column: 2;
+  }
+}
+@media (max-width: 900px) {
+  .workspace-shell-with-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .task-detail-panel {
+    grid-column: 1;
+  }
+}
+
+.task-work-item {
+  gap: 8px;
+  padding: 12px;
+}
+.task-work-item > .task-detail-trigger {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 4px;
+  padding-inline: 8px;
+  background: transparent;
+  font-size: 1rem;
+}
+.task-work-item > span {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #596273;
+}
+.task-detail-panel form {
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: 6px;
+}
+.task-detail-panel fieldset {
+  display: grid;
+  gap: 8px;
+}
+.task-detail-panel label {
+  overflow-wrap: anywhere;
+}

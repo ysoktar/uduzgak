@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -55,6 +56,7 @@ describe('BrowserApp Task attachment metadata', () => {
       now: () => '2026-09-16T09:00:00.000Z',
     }
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Attachment task')
     expect(screen.getByText('Attachment task')).toBeTruthy()
 
     const input = screen.getByLabelText<HTMLInputElement>(
@@ -90,6 +92,7 @@ describe('BrowserApp Task attachment metadata', () => {
 
     first.unmount()
     render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Attachment task')
     expect(screen.getByText('report.pdf')).toBeTruthy()
     expect(screen.getByText('empty.txt')).toBeTruthy()
 

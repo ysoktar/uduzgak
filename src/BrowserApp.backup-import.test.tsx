@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -106,6 +107,7 @@ describe('BrowserApp backup import', () => {
     expect(
       (screen.getByLabelText<HTMLInputElement>('Search tasks')).value,
     ).toBe('imported')
+    openTaskDetails('Imported demo')
     expect(
       screen.getByLabelText('Title for Imported demo'),
     ).not.toBeNull()

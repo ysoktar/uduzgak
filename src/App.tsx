@@ -1,16 +1,14 @@
-import { TaskRecurrenceEditor } from './TaskRecurrenceEditor'
-import type { TaskRecurrenceCommands } from './TaskRecurrenceEditor'
-import { TaskAttachments } from './TaskAttachments'
-import type { TaskAttachmentCommands } from './TaskAttachments'
+import { TaskDetailPanel } from './TaskDetailPanel'
+import type { TaskDetailCommands } from './TaskDetailPanel'
 import { WorkspaceTemplates } from './WorkspaceTemplates'
 import type { WorkspaceTemplateCommands } from './WorkspaceTemplates'
-import { ProjectCreator, ProjectEditor, ListCreator, ListEditor, TaskCreator, SubtaskCreator, useWorkspaceHierarchyEditing } from './WorkspaceHierarchyEditing'
+import { ProjectCreator, ProjectEditor, ListCreator, ListEditor, TaskCreator, useWorkspaceHierarchyEditing } from './WorkspaceHierarchyEditing'
 import type { WorkspaceHierarchyCommands } from './WorkspaceHierarchyEditing'
-import { TaskCustomFieldEditor, useTaskCustomFieldEditing } from './TaskCustomFieldEditing'
+import { useTaskCustomFieldEditing } from './TaskCustomFieldEditing'
 import type { TaskCustomFieldCommands } from './TaskCustomFieldEditing'
-import { TaskTimeEditor, useTaskTimeEditing } from './TaskTimeEditing'
+import { useTaskTimeEditing } from './TaskTimeEditing'
 import type { TaskTimeCommands } from './TaskTimeEditing'
-import { TaskChecklistEditor, useTaskChecklistEditing } from './TaskChecklistEditing'
+import { useTaskChecklistEditing } from './TaskChecklistEditing'
 import type { TaskChecklistCommands } from './TaskChecklistEditing'
 import { BulkTaskActions } from './BulkTaskActions'
 import type { BulkTaskCommands } from './BulkTaskActions'
@@ -20,7 +18,7 @@ import { BoardColumn, BoardStatusActions, BoardStatusFeedback, boardStatusLabel,
 import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import type { WorkspaceMetadataCommands } from './WorkspaceMetadataPanels'
-import { TaskTextEditor, useTaskTextEditing } from './TaskTextEditing'
+import { useTaskTextEditing } from './TaskTextEditing'
 import { errorMessage } from './workspace-ui-error'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
@@ -33,7 +31,7 @@ import { selectVisibleTasks } from './domain/visible-task-selection'
 import { deriveWorkspaceTaskIndex, groupByProject } from './domain/workspace-task-view-index'
 import { summarizeTasks } from './domain/task-summary'
 import type { MoveDirection } from './domain/manual-order'
-import { TaskRelationshipEditor, useTaskRelationshipEditing } from './TaskRelationshipEditing'
+import { useTaskRelationshipEditing } from './TaskRelationshipEditing'
 import type { TaskRelationshipCommands } from './TaskRelationshipEditing'
 import { createDefaultViewPreferences, isTaskViewMode } from './domain/view-preferences'
 import type { ViewPreferences } from './domain/view-preferences'
@@ -42,16 +40,13 @@ import { selectValue, taskStatuses, taskPriorities } from './select-value'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
-export interface AppProps extends TaskRecurrenceCommands, TaskAttachmentCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
+export interface AppProps extends TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
   state?: WorkspaceState
-  onChangeTaskAssignee?: (taskId: string, personId: string, assigned: boolean) => void | boolean
-  onChangeTaskTag?: (taskId: string, tagId: string, assigned: boolean) => void | boolean
   onChangeProjectArea?: (projectId: string, areaId: string | null) => void | boolean
   onDeleteTaskList?: (listId: string) => void | boolean
   onMoveTaskList?: (listId: string, direction: MoveDirection) => void | boolean
   onMoveTaskListBefore?: (listId: string, targetListId: string) => void | boolean
   onMoveTaskListAfter?: (listId: string, targetListId: string) => void | boolean
-  onChangeTaskList?: (taskId: string, listId: string | null) => void | boolean
   onMoveProject?: (projectId: string, direction: MoveDirection) => void | boolean
   onMoveProjectBefore?: (projectId: string, targetProjectId: string) => void | boolean
   onMoveProjectAfter?: (projectId: string, targetProjectId: string) => void | boolean
@@ -75,7 +70,6 @@ export interface AppProps extends TaskRecurrenceCommands, TaskAttachmentCommands
   onCaptureTaskGanttBaseline?: (taskId: string) => void | boolean
   onChangeTaskGanttSchedule?: (taskId: string, startDate: string, dueDate: string) => void | boolean
   onChangeTaskDescription?: (taskId: string, description: string | null) => void | boolean
-  onChangeTaskProject?: (taskId: string, projectId: string) => void | boolean
   initialViewPreferences?: ViewPreferences
   onViewPreferencesChange?: (preferences: ViewPreferences) => void
 }
@@ -175,6 +169,7 @@ export function App({
   initialViewPreferences = createDefaultViewPreferences(),
   onViewPreferencesChange,
 }: AppProps) {
+  const [detailTaskId, setDetailTaskId] = useState<string | null>(null)
   const [activityHistoryOpen, setActivityHistoryOpen] = useState(false)
   const [showTaskFilters, setShowTaskFilters] = useState(true)
   const taskSearchRef = useRef<HTMLInputElement>(null)
@@ -277,6 +272,15 @@ export function App({
     effectiveCustomFieldSort,
   )
   const visibleTasksByProject = groupByProject(visibleTasks)
+  const detailTask = detailTaskId === null ? undefined : index.activeTasksById.get(detailTaskId)
+  const selectedTask = detailTask && visibleProjectIds.has(detailTask.projectId) ? detailTask : undefined
+  const selectedTaskId = selectedTask?.id
+  function closeTaskDetails() {
+    const trigger = selectedTaskId ? document.getElementById(`task-open-${selectedTaskId}`) : null
+    const focusTarget = trigger ?? taskSearchRef.current ?? document.getElementById('workspace-content')
+    focusTarget?.focus()
+    setDetailTaskId(null)
+  }
   const visibleTaskIds = visibleTasks.map(task => task.id)
   const bulk = useTaskBulkSelection(visibleTaskIds, archivedTaskRootIds, setError)
   const {
@@ -313,10 +317,10 @@ export function App({
       <header className="workspace-app-header">
         <h1>uduzgak</h1>
       </header>
-      <main id="workspace-content" tabIndex={-1} className="workspace-shell">
+      <main id="workspace-content" tabIndex={-1} className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
       <WorkspaceProjectNavigation areas={areas} projects={activeProjects} selected={effectiveProjectView}
         countTasks={projectId => index.tasksByProject.get(projectId)?.length ?? 0}
-        onSelect={projectId => updatePreferences({ projectView: projectId })} />
+        onSelect={projectId => {setDetailTaskId(null); updatePreferences({ projectView: projectId })}} />
       <div className="workspace-main-content">
       <nav aria-label="Workspace navigation" className="workspace-navigation">
         <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
@@ -1127,10 +1131,10 @@ export function App({
                         onDragStart={taskViewMode === 'board' ? event => startBoardDrag(event, task.id) : undefined}
                         className={
                           taskViewMode === 'board'
-                            ? `task-board-card task-board-card-${task.status}`
+                            ? 'task-work-item task-board-card task-board-card-' + task.status
                             : taskViewMode === 'calendar'
-                              ? 'task-calendar-card'
-                              : undefined
+                              ? 'task-work-item task-calendar-card'
+                              : 'task-work-item'
                         }
                         aria-label={
                           taskViewMode === 'board'
@@ -1158,9 +1162,16 @@ export function App({
                               )
                             }
                           />
-                          Select task {task.title}
+                          <span className="task-selection-text">Select</span>
                         </label>
-                        <span>{task.title}</span>
+                        <button type="button" id={`task-open-${task.id}`}
+                          className="task-detail-trigger"
+                          aria-label={`Open details for ${task.title}`}
+                          aria-expanded={selectedTaskId === task.id}
+                          aria-controls={selectedTaskId === task.id ? 'task-detail-panel' : undefined}
+                          onClick={() => setDetailTaskId(task.id)}>
+                          {task.title}
+                        </button>
                         {taskViewMode === 'board' && onChangeTaskStatus ? (
                           <BoardStatusActions task={task} interaction={board} />
                         ) : null}
@@ -1172,54 +1183,6 @@ export function App({
                             ? 'subtask'
                             : 'subtasks'}
                         </span>
-                        <TaskRelationshipEditor task={task} editing={relationshipEditing} />
-
-                        <TaskCustomFieldEditor task={task} fields={customFields} editing={customFieldEditing} />
-                        {people.length > 0 &&
-                        onChangeTaskAssignee ? (
-                          <fieldset>
-                            <legend>Assignees for {task.title}</legend>
-                            {people.map((person) => (
-                              <label key={person.id}>
-                                <input
-                                  type="checkbox"
-                                  checked={(task.assigneeIds ?? []).includes(
-                                    person.id,
-                                  )}
-                                  onChange={(event) =>
-                                    onChangeTaskAssignee(
-                                      task.id,
-                                      person.id,
-                                      event.target.checked,
-                                    )
-                                  }
-                                />
-                                Assignee {person.name} for {task.title}
-                              </label>
-                            ))}
-                          </fieldset>
-                        ) : null}
-                        {tags.length > 0 && onChangeTaskTag ? (
-                          <fieldset>
-                            <legend>Tags for {task.title}</legend>
-                            {tags.map((tag) => (
-                              <label key={tag.id}>
-                                <input
-                                  type="checkbox"
-                                  checked={(task.tagIds ?? []).includes(tag.id)}
-                                  onChange={(event) =>
-                                    onChangeTaskTag(
-                                      task.id,
-                                      tag.id,
-                                      event.target.checked,
-                                    )
-                                  }
-                                />
-                                Tag {tag.name} for {task.title}
-                              </label>
-                            ))}
-                          </fieldset>
-                        ) : null}
                         {taskSort === 'manual' && onMoveTaskBefore && taskViewMode === 'list' ? (
                           <>
                             <button type="button" draggable aria-label={`Drag task ${task.title}`}
@@ -1283,12 +1246,6 @@ export function App({
                           <span>Subtask of {parentTask.title}</span>
                         ) : null}
 
-                        <SubtaskCreator task={task} editing={hierarchy.task} />
-
-                        <TaskChecklistEditor task={task} editing={taskChecklistEditing} />
-
-                        <TaskTextEditor task={task} editing={textEditing} />
-
                         {onChangeTaskStatus ? (
                           <>
                             <label htmlFor={`task-status-${task.id}`}>
@@ -1326,12 +1283,6 @@ export function App({
                         ) : null}
 
 
-
-
-                        <TaskTimeEditor task={task} editing={taskTimeEditing} />
-
-                        <TaskAttachments task={task} onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment} reportError={setError} />
-
                         {onChangeTaskStartDate ? (
                           <>
                             <label htmlFor={`task-start-date-${task.id}`}>
@@ -1367,60 +1318,6 @@ export function App({
                                 )
                               }
                             />
-                          </>
-                        ) : null}
-
-                        <TaskRecurrenceEditor task={task} onChangeTaskRecurrence={onChangeTaskRecurrence} reportError={setError} />
-
-                        {onChangeTaskList ? (
-                          <>
-                            <label htmlFor={`task-list-${task.id}`}>
-                              List for {task.title}
-                            </label>
-                            <select
-                              id={`task-list-${task.id}`}
-                              value={task.listId ?? ''}
-                              onChange={(event) =>
-                                onChangeTaskList(
-                                  task.id,
-                                  event.target.value || null,
-                                )
-                              }
-                            >
-                              <option value="">No list</option>
-                              {projectLists.map((list) => (
-                                <option key={list.id} value={list.id}>
-                                  {list.name}
-                                </option>
-                              ))}
-                            </select>
-                          </>
-                        ) : null}
-
-                        {onChangeTaskProject ? (
-                          <>
-                            <label htmlFor={`task-project-${task.id}`}>
-                              Project for {task.title}
-                            </label>
-                            <select
-                              id={`task-project-${task.id}`}
-                              value={task.projectId}
-                              onChange={(event) =>
-                                onChangeTaskProject(
-                                  task.id,
-                                  event.target.value,
-                                )
-                              }
-                            >
-                              {activeProjects.map((candidateProject) => (
-                                <option
-                                  key={candidateProject.id}
-                                  value={candidateProject.id}
-                                >
-                                  {candidateProject.name}
-                                </option>
-                              ))}
-                            </select>
                           </>
                         ) : null}
 
@@ -1569,6 +1466,18 @@ export function App({
       ) : null}
       </div>
       </div>
+      {selectedTask ? (
+        <TaskDetailPanel task={selectedTask} people={people} tags={tags} customFields={customFields}
+          lists={index.listsByProject.get(selectedTask.projectId) ?? []} activeProjects={activeProjects}
+          relationshipEditing={relationshipEditing} customFieldEditing={customFieldEditing}
+          subtaskEditing={hierarchy.task} taskChecklistEditing={taskChecklistEditing}
+          textEditing={textEditing} taskTimeEditing={taskTimeEditing}
+          onChangeTaskAssignee={onChangeTaskAssignee} onChangeTaskTag={onChangeTaskTag}
+          onChangeTaskList={onChangeTaskList} onChangeTaskProject={onChangeTaskProject}
+          onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment}
+          onChangeTaskRecurrence={onChangeTaskRecurrence}
+          reportError={setError} onClose={closeTaskDetails} />
+      ) : null}
     </main>
     </>
   )

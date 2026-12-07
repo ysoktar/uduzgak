@@ -1,11 +1,12 @@
 /** @vitest-environment jsdom */
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { createWorkspaceCommands } from './application/workspace-commands'
 import { createWorkspaceStore } from './application/workspace-store'
 import { WorkspaceRoot } from './WorkspaceRoot'
 
-function fixture() {
+function fixture(withSecondTask = false) {
   const data = new Map<string, string>()
   let rejectWrites = false
   let id = 0
@@ -22,6 +23,7 @@ function fixture() {
   })
   const project = commands.addProject('Project')
   const task = commands.addTask(project.id, 'Original')
+  if (withSecondTask) {commands.addTask(project.id, 'Second task')}
   render(<WorkspaceRoot store={store} commands={commands} />)
   return { store, task, setFailure: (failure: boolean) => {rejectWrites = failure} }
 }
@@ -37,10 +39,20 @@ function input(name: string, value: string) {
 }
 
 it('retains Task and Project drafts on rejection and accepts a deliberate retry', () => {
-  const { store, task, setFailure } = fixture()
+  const { store, task, setFailure } = fixture(true)
+  expect(screen.queryByRole('complementary', { name: 'Task details' })).toBeNull()
+  openTaskDetails('Original')
+  expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Task details: Original' }))
   setFailure(true)
   input('Title for Original', 'Changed')
   input('Description for Original', 'Pending notes')
+  openTaskDetails('Second task')
+  expect(screen.queryByLabelText('Title for Original')).toBeNull()
+  expect(screen.getByLabelText('Title for Second task')).toHaveProperty('value', 'Second task')
+  click('Close task details')
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open details for Second task' }))
+  expect(screen.queryByRole('complementary', { name: 'Task details' })).toBeNull()
+  openTaskDetails('Original')
   input('Task view', 'table')
   input('Task view', 'list')
   const title = screen.getByLabelText('Title for Original')
@@ -85,6 +97,7 @@ it('retains visible bulk selection until a successful commit', () => {
 
 it('keeps checklist and tracked-time drafts across view changes and rejected writes', () => {
   const { store, task, setFailure } = fixture()
+  openTaskDetails('Original')
   const checklistDraft = 'Checklist item for Original'
   const minutesDraft = 'Add tracked minutes for Original'
   input(checklistDraft, 'Review')
@@ -119,6 +132,7 @@ it('preserves hierarchy drafts on rejection and never submits a deleted list ID'
   input('Name for list Research', 'Reviewed')
   input('Task title for Project', 'New task')
   input('List for new task in Project', list.id)
+  openTaskDetails('Original')
   input('Subtask title for Original', 'Child')
 
   setFailure(true)

@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -60,6 +61,7 @@ describe('BrowserApp recurring Tasks', () => {
     }
 
     const rendered = render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Monthly report')
 
     const recurrence = screen.getByLabelText<HTMLSelectElement>(
       'Recurrence for Monthly report',
@@ -104,7 +106,10 @@ describe('BrowserApp recurring Tasks', () => {
 
     rendered.unmount()
     render(<BrowserApp storage={storage} runtime={runtime} />)
-    expect(screen.getAllByLabelText('Recurrence for Monthly report')).toHaveLength(2)
+    for (const button of screen.getAllByRole('button', { name: 'Open details for Monthly report' })) {
+      await user.click(button)
+      expect(screen.getByLabelText('Recurrence for Monthly report')).toHaveProperty('value', 'month')
+    }
     expect(loadWorkspace(storage).tasks).toHaveLength(2)
   })
 
@@ -133,6 +138,7 @@ describe('BrowserApp recurring Tasks', () => {
         }}
       />,
     )
+    openTaskDetails('No due date')
 
     await user.selectOptions(screen.getByLabelText('Recurrence for No due date'), 'day')
     expect(screen.getByRole('alert').textContent).toContain(

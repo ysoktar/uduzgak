@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -410,6 +411,7 @@ it('persists a task project move across browser composition reloads', async () =
       }}
     />,
   )
+  openTaskDetails('Draft experiment plan')
 
   await user.selectOptions(
     screen.getByLabelText('Project for Draft experiment plan'),
@@ -429,6 +431,7 @@ it('persists a task project move across browser composition reloads', async () =
       }}
     />,
   )
+  openTaskDetails('Draft experiment plan')
 
   expect(
     (
@@ -517,6 +520,7 @@ it('restores lists and task list assignments from browser storage', () => {
       }}
     />,
   )
+  openTaskDetails('Draft experiment plan')
 
   expect(
     (screen.getByLabelText<HTMLSelectElement>('List for Draft experiment plan'))
@@ -604,6 +608,7 @@ it('restores checklist items and completion state from browser storage', () => {
       }}
     />,
   )
+  openTaskDetails('Draft experiment plan')
 
   expect(screen.getByText('Review safety notes')).toBeTruthy()
   expect(
@@ -651,6 +656,7 @@ it('restores persisted task tag assignments from browser storage', () => {
       }}
     />,
   )
+  openTaskDetails('Draft experiment plan')
 
   expect(
     (screen.getByLabelText<HTMLInputElement>(
@@ -697,6 +703,7 @@ it('restores persisted task assignee assignments from browser storage', () => {
       }}
     />,
   )
+  openTaskDetails('Draft experiment plan')
 
   expect(
     (screen.getByLabelText<HTMLInputElement>(
@@ -746,6 +753,7 @@ it('restores persisted custom field values from browser storage', () => {
       }}
     />,
   )
+  openTaskDetails('Draft experiment plan')
 
   expect(
     (
@@ -799,7 +807,9 @@ it('restores persisted task relationships from browser storage', () => {
       }}
     />,
   )
+  openTaskDetails('Draft experiment plan')
 
   expect(screen.getByText('Blocks Calibrate camera')).toBeTruthy()
+  openTaskDetails('Calibrate camera')
   expect(screen.getByText('Blocked by Draft experiment plan')).toBeTruthy()
 })
