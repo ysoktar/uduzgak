@@ -4,7 +4,8 @@ import { addTaskAttachment, addTaskTrackedMinutes, archiveTask, deleteTaskAttach
 import type { Task } from './task'
 
 import type { WorkspaceState, WorkspaceBaseAction } from './workspace-model'
-import { collectTaskSubtreeIds } from './workspace-reducer-helpers'
+import { collectTaskSubtreeIds } from './task-hierarchy'
+import { updateTasks } from './workspace-reducer-helpers'
 
 type reduceTaskLifecycleAction = Extract<
   WorkspaceBaseAction,
@@ -104,76 +105,22 @@ export function reduceTaskLifecycle(
       }
     }
 
-
-    case 'task/archived': {
-      const archivedIds = collectTaskSubtreeIds(state.tasks, action.taskId)
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          archivedIds.has(task.id)
-            ? archiveTask(task, action.archivedAt)
-            : task,
-        ),
-      }
-    }
-
+    case 'task/archived':
     case 'task/archivedBulk': {
-      const archivedIds = new Set<string>()
-
-      for (const taskId of action.taskIds) {
-        for (const archivedId of collectTaskSubtreeIds(state.tasks, taskId)) {
-          archivedIds.add(archivedId)
-        }
-      }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          archivedIds.has(task.id)
-            ? archiveTask(task, action.archivedAt)
-            : task,
-        ),
-      }
+      const roots = action.type === 'task/archived' ? [action.taskId] : action.taskIds
+      return updateTasks(state, collectTaskSubtreeIds(state.tasks, roots), task => archiveTask(task, action.archivedAt))
     }
 
-    case 'task/restored': {
-      const restoredIds = collectTaskSubtreeIds(state.tasks, action.taskId)
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          restoredIds.has(task.id) ? restoreTask(task) : task,
-        ),
-      }
-    }
-
+    case 'task/restored':
     case 'task/restoredBulk': {
-      const restoredIds = new Set<string>()
-
-      for (const taskId of action.taskIds) {
-        for (const restoredId of collectTaskSubtreeIds(state.tasks, taskId)) {
-          restoredIds.add(restoredId)
-        }
-      }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          restoredIds.has(task.id) ? restoreTask(task) : task,
-        ),
-      }
+      const roots = action.type === 'task/restored' ? [action.taskId] : action.taskIds
+      return updateTasks(state, collectTaskSubtreeIds(state.tasks, roots), restoreTask)
     }
 
     case 'task/statusChanged':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? { ...task, status: action.status }
-            : task,
-        ),
-      }
+    case 'task/statusChangedBulk':
+      return updateTasks(state, action.type === 'task/statusChanged' ? action.taskId : new Set(action.taskIds),
+        task => ({ ...task, status: action.status }))
 
     case 'task/recurringCompleted':
       return {
@@ -187,399 +134,108 @@ export function reduceTaskLifecycle(
       }
 
     case 'task/recurrenceChanged':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? setTaskRecurrence(task, action.recurrence)
-            : task,
-        ),
-      }
+      return updateTasks(state, action.taskId, task => setTaskRecurrence(task, action.recurrence))
 
     case 'task/timeEstimateChanged':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? setTaskTimeEstimate(task, action.estimateMinutes)
-            : task,
-        ),
-      }
+      return updateTasks(state, action.taskId, task => setTaskTimeEstimate(task, action.estimateMinutes))
 
     case 'task/timeTrackedManually':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? addTaskTrackedMinutes(task, {
-                id: action.entryId,
-                minutes: action.minutes,
-                now: action.now,
-              })
-            : task,
-        ),
-      }
+      return updateTasks(state, action.taskId, task => addTaskTrackedMinutes(task, {
+        id: action.entryId,
+        minutes: action.minutes,
+        now: action.now,
+      }))
 
     case 'task/timerStarted':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? startTaskTimer(task, action.startedAt)
-            : task,
-        ),
-      }
+      return updateTasks(state, action.taskId, task => startTaskTimer(task, action.startedAt))
 
     case 'task/timerStopped':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? stopTaskTimer(task, {
-                id: action.entryId,
-                stoppedAt: action.stoppedAt,
-              })
-            : task,
-        ),
-      }
+      return updateTasks(state, action.taskId, task => stopTaskTimer(task, {
+        id: action.entryId,
+        stoppedAt: action.stoppedAt,
+      }))
 
     case 'task/timeEntryDeleted':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? deleteTaskTimeEntry(task, action.entryId)
-            : task,
-        ),
-      }
+      return updateTasks(state, action.taskId, task => deleteTaskTimeEntry(task, action.entryId))
 
     case 'task/attachmentAdded':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? addTaskAttachment(task, {
-                id: action.attachmentId,
-                name: action.name,
-                sizeBytes: action.sizeBytes,
-                mediaType: action.mediaType,
-                now: action.now,
-              })
-            : task,
-        ),
-      }
+      return updateTasks(state, action.taskId, task => addTaskAttachment(task, {
+        id: action.attachmentId,
+        name: action.name,
+        sizeBytes: action.sizeBytes,
+        mediaType: action.mediaType,
+        now: action.now,
+      }))
 
     case 'task/attachmentDeleted':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? deleteTaskAttachment(task, action.attachmentId)
-            : task,
-        ),
-      }
-
-    case 'task/statusChangedBulk': {
-      const taskIds = new Set(action.taskIds)
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          taskIds.has(task.id)
-            ? { ...task, status: action.status }
-            : task,
-        ),
-      }
-    }
+      return updateTasks(state, action.taskId, task => deleteTaskAttachment(task, action.attachmentId))
 
     case 'task/titleChanged':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId ? renameTask(task, action.title) : task,
-        ),
-      }
+      return updateTasks(state, action.taskId, task => renameTask(task, action.title))
 
     case 'task/priorityChanged':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? { ...task, priority: action.priority }
-            : task,
-        ),
-      }
-
-    case 'task/priorityChangedBulk': {
-      const taskIds = new Set(action.taskIds)
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          taskIds.has(task.id)
-            ? { ...task, priority: action.priority }
-            : task,
-        ),
-      }
-    }
+    case 'task/priorityChangedBulk':
+      return updateTasks(state, action.type === 'task/priorityChanged' ? action.taskId : new Set(action.taskIds),
+        task => ({ ...task, priority: action.priority }))
 
     case 'task/ganttBaselineCaptured':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? captureTaskGanttBaseline(task, action.capturedAt)
-            : task,
-        ),
-      }
+      return updateTasks(state, action.taskId, task => captureTaskGanttBaseline(task, action.capturedAt))
 
     case 'task/milestoneChanged':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? setTaskMilestone(task, action.isMilestone)
-            : task,
-        ),
-      }
+      return updateTasks(state, action.taskId, task => setTaskMilestone(task, action.isMilestone))
 
     case 'task/startDateChanged':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? setTaskStartDate(task, action.startDate)
-            : task,
-        ),
-      }
-
-    case 'task/startDateChangedBulk': {
-      const taskIds = new Set(action.taskIds)
-      const updates = new Map<string, Task>()
-
-      for (const task of state.tasks) {
-        if (taskIds.has(task.id)) {
-          updates.set(task.id, setTaskStartDate(task, action.startDate))
-        }
-      }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => updates.get(task.id) ?? task),
-      }
-    }
+    case 'task/startDateChangedBulk':
+      return updateTasks(state, action.type === 'task/startDateChanged' ? action.taskId : new Set(action.taskIds),
+        task => setTaskStartDate(task, action.startDate))
 
     case 'task/dueDateChanged':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? setTaskDueDate(task, action.dueDate)
-            : task,
-        ),
-      }
-
-    case 'task/dueDateChangedBulk': {
-      const taskIds = new Set(action.taskIds)
-      const updates = new Map<string, Task>()
-
-      for (const task of state.tasks) {
-        if (taskIds.has(task.id)) {
-          updates.set(task.id, setTaskDueDate(task, action.dueDate))
-        }
-      }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => updates.get(task.id) ?? task),
-      }
-    }
+    case 'task/dueDateChangedBulk':
+      return updateTasks(state, action.type === 'task/dueDateChanged' ? action.taskId : new Set(action.taskIds),
+        task => setTaskDueDate(task, action.dueDate))
 
     case 'task/descriptionChanged':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          task.id === action.taskId
-            ? setTaskDescription(task, action.description)
-            : task,
-        ),
-      }
+      return updateTasks(state, action.taskId, task => setTaskDescription(task, action.description))
 
-    case 'task/projectChanged': {
-      const projectExists = state.projects.some(
-        (project) => project.id === action.projectId,
-      )
-
-      if (!projectExists) {
-        throw new Error('Cannot move a task to a missing project')
-      }
-
-      const targetTask = state.tasks.find(
-        (task) => task.id === action.taskId,
-      )
-
-      if (!targetTask) {
-        return state
-      }
-
-      if (
-        targetTask.parentTaskId !== undefined &&
-        targetTask.projectId !== action.projectId
-      ) {
-        throw new Error(
-          'Cannot move a subtask away from its parent project',
-        )
-      }
-
-      const movedIds = new Set([targetTask.id])
-
-      let changed = true
-      while (changed) {
-        changed = false
-
-        for (const task of state.tasks) {
-          if (
-            task.parentTaskId !== undefined &&
-            movedIds.has(task.parentTaskId) &&
-            !movedIds.has(task.id)
-          ) {
-            movedIds.add(task.id)
-            changed = true
-          }
-        }
-      }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => {
-          if (!movedIds.has(task.id)) {
-            return task
-          }
-
-          const moved = moveTaskToProject(task, action.projectId)
-
-          return task.projectId === action.projectId
-            ? moved
-            : setTaskList(moved, null)
-        }),
-      }
-    }
-
+    case 'task/projectChanged':
     case 'task/projectChangedBulk': {
-      const projectExists = state.projects.some(
-        (project) => project.id === action.projectId,
-      )
-
-      if (!projectExists) {
-        throw new Error('Cannot move tasks to a missing project')
+      const single = action.type === 'task/projectChanged'
+      if (!state.projects.some(project => project.id === action.projectId)) {
+        throw new Error(single ? 'Cannot move a task to a missing project' : 'Cannot move tasks to a missing project')
       }
 
-      const requested = new Set(action.taskIds)
-      const movedIds = new Set<string>()
-
+      const requested = new Set(single ? [action.taskId] : action.taskIds)
+      const roots = state.tasks.filter(task => requested.has(task.id)).map(task => task.id)
+      if (single && roots.length === 0) {return state}
+      const movedIds = collectTaskSubtreeIds(state.tasks, roots)
       for (const task of state.tasks) {
-        if (!requested.has(task.id)) {
-          continue
-        }
-
-        for (const movedId of collectTaskSubtreeIds(state.tasks, task.id)) {
-          movedIds.add(movedId)
+        if (movedIds.has(task.id) && task.parentTaskId !== undefined &&
+          !movedIds.has(task.parentTaskId) && task.projectId !== action.projectId) {
+          throw new Error('Cannot move a subtask away from its parent project')
         }
       }
 
-      for (const task of state.tasks) {
-        if (
-          !movedIds.has(task.id) ||
-          task.parentTaskId === undefined ||
-          movedIds.has(task.parentTaskId) ||
-          task.projectId === action.projectId
-        ) {
-          continue
-        }
-
-        throw new Error(
-          'Cannot move a subtask away from its parent project',
-        )
-      }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => {
-          if (!movedIds.has(task.id)) {
-            return task
-          }
-
-          const moved = moveTaskToProject(task, action.projectId)
-
-          return task.projectId === action.projectId
-            ? moved
-            : setTaskList(moved, null)
-        }),
-      }
+      return updateTasks(state, movedIds, task => {
+        const moved = moveTaskToProject(task, action.projectId)
+        return task.projectId === action.projectId ? moved : setTaskList(moved, null)
+      })
     }
 
-    case 'task/listChanged': {
-      const task = state.tasks.find((candidate) => candidate.id === action.taskId)
-
-      if (!task) {
-        return state
-      }
-
-      if (action.listId !== null) {
-        const list = (state.lists ?? []).find(
-          (candidate) => candidate.id === action.listId,
-        )
-
-        if (!list) {
-          throw new Error('Cannot assign a task to a missing list')
-        }
-
-        if (list.projectId !== task.projectId) {
-          throw new Error('Cannot assign a task to a list from another project')
-        }
-      }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((candidate) =>
-          candidate.id === action.taskId
-            ? setTaskList(candidate, action.listId)
-            : candidate,
-        ),
-      }
-    }
-
+    case 'task/listChanged':
     case 'task/listChangedBulk': {
-      const requested = new Set(action.taskIds)
-      const list =
-        action.listId === null
-          ? undefined
-          : (state.lists ?? []).find(
-              (candidate) => candidate.id === action.listId,
-            )
+      const single = action.type === 'task/listChanged'
+      const requested = new Set(single ? [action.taskId] : action.taskIds)
+      const targets = state.tasks.filter(task => requested.has(task.id))
+      if (single && targets.length === 0) {return state}
 
+      const list = action.listId === null ? undefined : (state.lists ?? []).find(candidate => candidate.id === action.listId)
       if (action.listId !== null && !list) {
-        throw new Error('Cannot assign tasks to a missing list')
+        throw new Error(single ? 'Cannot assign a task to a missing list' : 'Cannot assign tasks to a missing list')
       }
-
-      if (list) {
-        for (const task of state.tasks) {
-          if (requested.has(task.id) && task.projectId !== list.projectId) {
-            throw new Error(
-              'Cannot assign tasks to a list from another project',
-            )
-          }
-        }
+      if (list && targets.some(task => task.projectId !== list.projectId)) {
+        throw new Error(single ? 'Cannot assign a task to a list from another project' : 'Cannot assign tasks to a list from another project')
       }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) =>
-          requested.has(task.id)
-            ? setTaskList(task, action.listId)
-            : task,
-        ),
-      }
+      return updateTasks(state, requested, task => setTaskList(task, action.listId))
     }
 
     case 'task/moved':

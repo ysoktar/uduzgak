@@ -52,6 +52,43 @@ export interface Task {
   customFieldValues?: Record<string, CustomFieldValue>
 }
 
+export function setTaskFieldValue(task: Task, fieldId: string, value: CustomFieldValue | null): Task {
+  const values = { ...task.customFieldValues }
+  if (value === null) {
+    delete values[fieldId]
+  } else {
+    return { ...task, customFieldValues: { ...values, [fieldId]: value } }
+  }
+
+  const next = { ...task }
+  if (Object.keys(values).length === 0) {
+    delete next.customFieldValues
+  } else {
+    next.customFieldValues = values
+  }
+  return next
+}
+
+export function setTaskMembership(
+  task: Task,
+  key: 'assigneeIds' | 'tagIds',
+  id: string,
+  assigned: boolean,
+): Task {
+  const current = task[key] ?? []
+  if (assigned && current.includes(id)) {return task}
+  if (!assigned && task[key] === undefined) {return task}
+
+  const ids = assigned ? [...current, id] : current.filter(candidate => candidate !== id)
+  const next = { ...task }
+  if (ids.length === 0) {
+    delete next[key]
+  } else {
+    next[key] = ids
+  }
+  return next
+}
+
 export function setTaskMilestone(task: Task, isMilestone: boolean): Task {
   if (typeof isMilestone !== 'boolean') {
     throw new Error('Task milestone flag must be boolean')

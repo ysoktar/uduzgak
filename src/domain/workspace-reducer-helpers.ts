@@ -1,28 +1,7 @@
+import type { Task } from './task'
+import type { WorkspaceState } from './workspace-model'
 import type { Goal } from './goal'
 import type { TaskRelationship } from './task-relationship'
-import type { Task } from './task'
-
-export function collectTaskSubtreeIds(tasks: Array<Task>, rootTaskId: string): Set<string> {
-  const taskIds = new Set([rootTaskId])
-  let changed = true
-
-  while (changed) {
-    changed = false
-
-    for (const task of tasks) {
-      if (
-        task.parentTaskId !== undefined &&
-        taskIds.has(task.parentTaskId) &&
-        !taskIds.has(task.id)
-      ) {
-        taskIds.add(task.id)
-        changed = true
-      }
-    }
-  }
-
-  return taskIds
-}
 
 export function createsDependencyCycle(
   relationships: Array<TaskRelationship>,
@@ -56,7 +35,7 @@ export function createsDependencyCycle(
     }
 
     visited.add(current)
-    pending.push(...(adjacency.get(current) ?? []))
+    for (const target of adjacency.get(current) ?? []) {pending.push(target)}
   }
 
   return false
@@ -87,4 +66,11 @@ export function removeGoalTaskLinksForDeletedTasks(
     }
     return next
   })
+}
+
+export function updateTasks(state: WorkspaceState, ids: string | ReadonlySet<string>, update: (task: Task) => Task): WorkspaceState {
+  return {
+    ...state,
+    tasks: state.tasks.map(task => (typeof ids === 'string' ? task.id === ids : ids.has(task.id)) ? update(task) : task),
+  }
 }

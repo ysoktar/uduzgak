@@ -1,4 +1,5 @@
 import { createChecklistItem } from './checklist'
+import { collectTaskSubtreeIds } from './task-hierarchy'
 
 import type { ChecklistItem } from './checklist'
 
@@ -59,24 +60,10 @@ export function createTaskTemplate(input: CreateTaskTemplateInput): TaskTemplate
     throw new Error('Cannot template an archived task')
   }
 
-  const includedIds = new Set([input.rootTask.id])
-  let changed = true
-
-  while (changed) {
-    changed = false
-
-    for (const task of input.tasks) {
-      if (
-        task.archivedAt === undefined &&
-        task.parentTaskId !== undefined &&
-        includedIds.has(task.parentTaskId) &&
-        !includedIds.has(task.id)
-      ) {
-        includedIds.add(task.id)
-        changed = true
-      }
-    }
-  }
+  const includedIds = collectTaskSubtreeIds(
+    input.tasks.filter(task => task.archivedAt === undefined),
+    [input.rootTask.id],
+  )
 
   const subtree = [
     input.rootTask,
