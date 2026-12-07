@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import * as goalDomain from './goal'
+import { validateGoal as domainValidateGoal } from './goal'
 import { createGoal } from './goal'
 import { emptyWorkspace, workspaceReducer } from './workspace'
 
-const validateGoal = (
-  goalDomain as {
-    validateGoal?: (goal: ReturnType<typeof createGoal>) => void
-  }
-).validateGoal
+const validateGoal = domainValidateGoal
 
 function goal(id = 'goal-1') {
   return createGoal({
@@ -23,9 +19,9 @@ function goal(id = 'goal-1') {
 
 describe('Goal validation and Workspace collection', () => {
   it('rejects a malformed Goal at the validation boundary', () => {
-    expect(validateGoal).toBeTypeOf('function')
+
     expect(() =>
-      validateGoal!({
+      validateGoal({
         ...goal(),
         targetType: 'percent',
       } as never),

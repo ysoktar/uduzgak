@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import * as customFieldDomain from './custom-field'
+import { clearCustomFieldFormula, configureCustomFieldFormula, createCustomField } from './custom-field'
 
 type FormulaOperator = '+' | '-' | '*' | '/'
 
@@ -27,14 +27,14 @@ type AnyField = FormulaField | {
 
 function formulaHelpers() {
   return {
-    configure: customFieldDomain.configureCustomFieldFormula,
-    clear: customFieldDomain.clearCustomFieldFormula,
+    configure: configureCustomFieldFormula,
+    clear: clearCustomFieldFormula,
   }
 }
 
 describe('Formula custom field definitions', () => {
   it('creates Formula fields unconfigured and without Select option metadata', () => {
-    const field = customFieldDomain.createCustomField({
+    const field = createCustomField({
       id: 'field-total',
       name: '  Total score  ',
       type: 'formula',
@@ -53,8 +53,6 @@ describe('Formula custom field definitions', () => {
 
   it('configures and clears a binary Formula without mutating the source field', () => {
     const { configure, clear } = formulaHelpers()
-
-
 
     const field: FormulaField = {
       id: 'field-total',
@@ -82,8 +80,6 @@ describe('Formula custom field definitions', () => {
 
   it('rejects invalid Formula structure and non-Formula definitions', () => {
     const { configure, clear } = formulaHelpers()
-
-
 
     const formula: FormulaField = {
       id: 'field-total',

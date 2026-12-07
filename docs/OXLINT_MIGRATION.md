@@ -11,7 +11,7 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `prefer-object-has-own` | 1 | Enabled |
 | `preserve-caught-error` | 1 | Enabled |
 | `import/consistent-type-specifier-style` | 250 | Enabled |
-| `import/no-namespace` | 50 | Temporary exception |
+| `import/no-namespace` | 50 | Enabled |
 | `oxc/no-accumulating-spread` | 7 | Enabled |
 | `quality/no-array-filter-map` | 8 | Enabled |
 | `quality/no-chained-type-assertions` | 37 | Enabled |
@@ -37,4 +37,4 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `unicorn/prefer-string-replace-all` | 1 | Enabled |
 | `unicorn/prefer-structured-clone` | 1 | Enabled |
 
-25 of the 32 originally failing rules are enabled. The other 7 are temporary exceptions, not evidence of compliance. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.
+26 of the 32 originally failing rules are enabled. The other 6 are temporary exceptions, not evidence of compliance. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.

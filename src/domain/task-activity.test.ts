@@ -1,30 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import * as workspaceDomain from './workspace'
-
-type ActivityEntry = {
-  sequence: number
-  occurredAt: string
-  taskId: string
-  taskTitle: string
-  event: {
-    kind: string
-    [key: string]: unknown
-  }
-}
-
-type ActivityDomain = {
-  deriveTaskActivityEntries?: (
-    before: unknown,
-    after: unknown,
-    action: unknown,
-    occurredAt: string,
-  ) => Array<ActivityEntry>
-  describeTaskActivityEntry?: (
-    entry: ActivityEntry,
-  ) => string
-}
-
-const domain = workspaceDomain as ActivityDomain
+import { deriveTaskActivityEntries, describeTaskActivityEntry } from './workspace'
 
 const projectPlanning = {
   id: 'project-planning',
@@ -69,11 +44,8 @@ const base = {
 
 describe('Task activity history domain', () => {
   it('derives a title change with a stable sequence and captured values', () => {
-    const derive = domain.deriveTaskActivityEntries
-    const describe = domain.describeTaskActivityEntry
-
-    expect(derive).toBeTypeOf('function')
-    expect(describe).toBeTypeOf('function')
+    const derive = deriveTaskActivityEntries
+    const describe = describeTaskActivityEntry
 
     if (!derive || !describe) {
       return
@@ -120,9 +92,7 @@ describe('Task activity history domain', () => {
   })
 
   it('derives the direct Task lifecycle event kinds from before and after state', () => {
-    const derive = domain.deriveTaskActivityEntries
-
-    expect(derive).toBeTypeOf('function')
+    const derive = deriveTaskActivityEntries
 
     if (!derive) {
       return
@@ -307,9 +277,7 @@ describe('Task activity history domain', () => {
   })
 
   it('rejects non-canonical timestamps and omits no-op activity', () => {
-    const derive = domain.deriveTaskActivityEntries
-
-    expect(derive).toBeTypeOf('function')
+    const derive = deriveTaskActivityEntries
 
     if (!derive) {
       return

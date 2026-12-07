@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import * as goalDomain from './goal'
+import { unlinkGoalTask as domainUnlinkGoalTask } from './goal'
 import { createGoal, linkGoalTask } from './goal'
 
-const unlinkGoalTask = (
-  goalDomain as {
-    unlinkGoalTask?: (goal: ReturnType<typeof createGoal>, taskId: string) => ReturnType<typeof createGoal>
-  }
-).unlinkGoalTask
+const unlinkGoalTask = domainUnlinkGoalTask
 
 function linkedGoal() {
   const current = createGoal({
@@ -22,12 +18,12 @@ function linkedGoal() {
 
 describe('Goal Task unlinking domain', () => {
   it('unlinks one Task without disturbing the remaining order', () => {
-    expect(unlinkGoalTask).toBeTypeOf('function')
-    expect(unlinkGoalTask!(linkedGoal(), 'task-1').linkedTaskIds).toEqual(['task-2'])
+
+    expect(unlinkGoalTask(linkedGoal(), 'task-1').linkedTaskIds).toEqual(['task-2'])
   })
 
   it('removes the optional linkage field after unlinking the final Task', () => {
-    expect(unlinkGoalTask).toBeTypeOf('function')
+
     const current = linkGoalTask(
       createGoal({
         id: 'goal-1',
@@ -38,6 +34,6 @@ describe('Goal Task unlinking domain', () => {
       }),
       'task-1',
     )
-    expect(unlinkGoalTask!(current, 'task-1')).not.toHaveProperty('linkedTaskIds')
+    expect(unlinkGoalTask(current, 'task-1')).not.toHaveProperty('linkedTaskIds')
   })
 })

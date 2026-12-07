@@ -1,33 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import * as goalDomain from './goal'
+import { createGoal as domainCreateGoal, setGoalValues as domainSetGoalValues } from './goal'
 import type { Goal } from './goal'
 
-const createGoal = (
-  goalDomain as {
-    createGoal?: (input: {
-      id: string
-      name: string
-      description?: string
-      targetType: 'manual' | 'linkedTasks'
-      targetValue: number
-      currentValue: number
-    }) => Goal
-  }
-).createGoal
+const createGoal = domainCreateGoal
 
-const setGoalValues = (
-  goalDomain as {
-    setGoalValues?: (
-      goal: Goal,
-      targetValue: number,
-      currentValue: number,
-    ) => Goal
-  }
-).setGoalValues
+const setGoalValues = domainSetGoalValues
 
 function goal(): Goal {
-  return createGoal!({
+  return createGoal({
     id: 'goal-1',
     name: 'Adoption',
     targetType: 'manual',
@@ -38,10 +19,9 @@ function goal(): Goal {
 
 describe('Goal target and current values', () => {
   it('stores finite non-negative values without clamping current to target', () => {
-    expect(createGoal).toBeTypeOf('function')
 
     expect(
-      createGoal!({
+      createGoal({
         id: 'goal-1',
         name: 'Adoption',
         targetType: 'manual',
@@ -55,11 +35,9 @@ describe('Goal target and current values', () => {
   })
 
   it('updates both values immutably', () => {
-    expect(createGoal).toBeTypeOf('function')
-    expect(setGoalValues).toBeTypeOf('function')
 
     const current = goal()
-    const next = setGoalValues!(current, 200, 80)
+    const next = setGoalValues(current, 200, 80)
 
     expect(next).not.toBe(current)
     expect(current).toMatchObject({
@@ -73,10 +51,9 @@ describe('Goal target and current values', () => {
   })
 
   it('allows a zero target so later progress derivation can define zero-target behavior', () => {
-    expect(createGoal).toBeTypeOf('function')
 
     expect(
-      createGoal!({
+      createGoal({
         id: 'goal-zero',
         name: 'Zero target',
         targetType: 'manual',
@@ -90,7 +67,6 @@ describe('Goal target and current values', () => {
   })
 
   it('rejects negative and non-finite values', () => {
-    expect(createGoal).toBeTypeOf('function')
 
     const input = {
       id: 'goal-invalid',
@@ -100,13 +76,13 @@ describe('Goal target and current values', () => {
       currentValue: 1,
     }
 
-    expect(() => createGoal!({ ...input, targetValue: -1 })).toThrow(
+    expect(() => createGoal({ ...input, targetValue: -1 })).toThrow(
       'Goal target value must be a finite non-negative number',
     )
-    expect(() => createGoal!({ ...input, currentValue: Number.NaN })).toThrow(
+    expect(() => createGoal({ ...input, currentValue: Number.NaN })).toThrow(
       'Goal current value must be a finite non-negative number',
     )
-    expect(() => createGoal!({ ...input, targetValue: Number.POSITIVE_INFINITY })).toThrow(
+    expect(() => createGoal({ ...input, targetValue: Number.POSITIVE_INFINITY })).toThrow(
       'Goal target value must be a finite non-negative number',
     )
   })

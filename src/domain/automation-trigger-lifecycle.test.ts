@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { createAutomation } from './automation'
 
-import type { Automation } from './automation'
-
-import * as automationTrigger from './automation-trigger'
+import { matchAutomationTrigger, matchAutomationTriggers } from './automation-trigger'
 import type { TaskActivityEntry, TaskActivityEvent } from './task-activity'
 
 function entry(sequence: number, taskId: string, event: TaskActivityEvent): TaskActivityEntry {
@@ -17,14 +15,7 @@ function entry(sequence: number, taskId: string, event: TaskActivityEvent): Task
   }
 }
 
-const { matchAutomationTrigger } = automationTrigger
-
-const batchMatcher = (automationTrigger as {
-  matchAutomationTriggers?: (
-    automations: Array<Automation>,
-    entries: Array<TaskActivityEntry>,
-  ) => unknown
-}).matchAutomationTriggers
+const batchMatcher = matchAutomationTriggers
 
 describe('Automation archive/restore trigger matching', () => {
   it('matches task.archived from the Activity boundary', () => {
@@ -104,8 +95,7 @@ describe('Automation archive/restore trigger matching', () => {
       entry(3, 'task-1', { kind: 'task.statusChanged', from: 'todo', to: 'doing' }),
     ]
 
-    expect(batchMatcher).toBeTypeOf('function')
-    expect(batchMatcher!(automations, entries)).toEqual([
+    expect(batchMatcher(automations, entries)).toEqual([
       {
         automationId: 'created-a',
         taskId: 'task-1',

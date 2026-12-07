@@ -1,26 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import * as taskDomain from './task'
-
-type AttachmentDomain = typeof taskDomain & {
-  addTaskAttachment?: (
-    task: taskDomain.Task,
-    input: {
-      id: string
-      name: string
-      sizeBytes: number
-      mediaType?: string
-      now: string
-    },
-  ) => taskDomain.Task
-  deleteTaskAttachment?: (
-    task: taskDomain.Task,
-    attachmentId: string,
-  ) => taskDomain.Task
-}
+import { addTaskAttachment, createTask, deleteTaskAttachment } from './task'
 
 function task() {
-  return taskDomain.createTask({
+  return createTask({
     id: 'task-1',
     projectId: 'project-1',
     title: 'Attach file',
@@ -30,12 +13,9 @@ function task() {
 
 describe('Task attachment metadata', () => {
   it('adds and deletes immutable attachment metadata', () => {
-    const domain = taskDomain as AttachmentDomain
-    expect(domain.addTaskAttachment).toBeTypeOf('function')
-    expect(domain.deleteTaskAttachment).toBeTypeOf('function')
 
     const source = task()
-    const attached = domain.addTaskAttachment(source, {
+    const attached = addTaskAttachment(source, {
       id: ' attachment-1 ',
       name: ' report.pdf ',
       sizeBytes: 0,
@@ -54,7 +34,7 @@ describe('Task attachment metadata', () => {
     ])
     expect(source).not.toHaveProperty('attachments')
 
-    const withoutAttachment = domain.deleteTaskAttachment(
+    const withoutAttachment = deleteTaskAttachment(
       attached,
       'attachment-1',
     )
@@ -63,14 +43,11 @@ describe('Task attachment metadata', () => {
   })
 
   it('rejects invalid metadata and duplicate attachment IDs', () => {
-    const domain = taskDomain as AttachmentDomain
-    expect(domain.addTaskAttachment).toBeTypeOf('function')
-    expect(domain.deleteTaskAttachment).toBeTypeOf('function')
 
     const source = task()
 
     expect(() =>
-      domain.addTaskAttachment(source, {
+      addTaskAttachment(source, {
         id: '   ',
         name: 'report.pdf',
         sizeBytes: 1,
@@ -79,7 +56,7 @@ describe('Task attachment metadata', () => {
     ).toThrow('Task attachment ID is required')
 
     expect(() =>
-      domain.addTaskAttachment(source, {
+      addTaskAttachment(source, {
         id: 'attachment-1',
         name: '   ',
         sizeBytes: 1,
@@ -89,7 +66,7 @@ describe('Task attachment metadata', () => {
 
     for (const sizeBytes of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(() =>
-        domain.addTaskAttachment(source, {
+        addTaskAttachment(source, {
           id: 'attachment-invalid',
           name: 'report.pdf',
           sizeBytes,
@@ -99,7 +76,7 @@ describe('Task attachment metadata', () => {
     }
 
     expect(() =>
-      domain.addTaskAttachment(source, {
+      addTaskAttachment(source, {
         id: 'attachment-1',
         name: 'report.pdf',
         sizeBytes: 1,
@@ -107,7 +84,7 @@ describe('Task attachment metadata', () => {
       }),
     ).toThrow('Task attachment timestamp must be an ISO instant')
 
-    const attached = domain.addTaskAttachment(source, {
+    const attached = addTaskAttachment(source, {
       id: 'attachment-1',
       name: 'report.pdf',
       sizeBytes: 1,
@@ -117,7 +94,7 @@ describe('Task attachment metadata', () => {
     expect(attached.attachments?.[0]).not.toHaveProperty('mediaType')
 
     expect(() =>
-      domain.addTaskAttachment(attached, {
+      addTaskAttachment(attached, {
         id: 'attachment-1',
         name: 'other.pdf',
         sizeBytes: 2,
@@ -126,7 +103,7 @@ describe('Task attachment metadata', () => {
     ).toThrow('Task attachment ID must be unique')
 
     expect(() =>
-      domain.deleteTaskAttachment(attached, 'missing'),
+      deleteTaskAttachment(attached, 'missing'),
     ).toThrow('Task attachment does not exist')
   })
 })

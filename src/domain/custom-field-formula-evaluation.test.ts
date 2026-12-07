@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import * as customFieldDomain from './custom-field'
+import { evaluateCustomFieldFormula } from './custom-field'
 import type { Task } from './task'
 
 type FormulaField = {
@@ -20,20 +20,6 @@ type NumberField = {
   name: string
   type: 'number'
   createdAt: string
-}
-
-type Field = FormulaField | NumberField
-
-function evaluator() {
-  return (
-    customFieldDomain as typeof customFieldDomain & {
-      evaluateCustomFieldFormula?: (
-        fieldId: string,
-        task: Task,
-        fields: Array<Field>,
-      ) => number | null
-    }
-  ).evaluateCustomFieldFormula
 }
 
 function task(values: Record<string, number> = {}): Task {
@@ -64,8 +50,7 @@ const numberRight: NumberField = {
 
 describe('Formula custom field evaluation', () => {
   it('evaluates the four numeric binary operators', () => {
-    const evaluate = evaluator()
-    expect(evaluate).toBeTypeOf('function')
+    const evaluate = evaluateCustomFieldFormula
 
     const expected = new Map([
       ['+', 10],
@@ -97,8 +82,7 @@ describe('Formula custom field evaluation', () => {
   })
 
   it('evaluates chained Formula fields recursively', () => {
-    const evaluate = evaluator()
-    expect(evaluate).toBeTypeOf('function')
+    const evaluate = evaluateCustomFieldFormula
 
     const subtotal: FormulaField = {
       id: 'field-subtotal',
@@ -132,8 +116,7 @@ describe('Formula custom field evaluation', () => {
   })
 
   it('returns null for unavailable operands and unsafe arithmetic', () => {
-    const evaluate = evaluator()
-    expect(evaluate).toBeTypeOf('function')
+    const evaluate = evaluateCustomFieldFormula
 
     const unconfigured: FormulaField = {
       id: 'formula-unconfigured',
@@ -204,8 +187,7 @@ describe('Formula custom field evaluation', () => {
   })
 
   it('returns null when malformed persisted Formula data contains a cycle', () => {
-    const evaluate = evaluator()
-    expect(evaluate).toBeTypeOf('function')
+    const evaluate = evaluateCustomFieldFormula
 
     const first: FormulaField = {
       id: 'formula-first',

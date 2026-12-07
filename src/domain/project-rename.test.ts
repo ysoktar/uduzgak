@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import * as projectDomain from './project'
+import { createProject, renameProject as domainRenameProject } from './project'
 
-const project = projectDomain.createProject({
+const project = createProject({
   id: 'project-1',
   name: 'Robotics Research',
   now: '2026-09-03T04:30:00.000Z',
@@ -10,32 +10,18 @@ const project = projectDomain.createProject({
 
 describe('renameProject', () => {
   it('returns a renamed project without mutating the original project', () => {
-    const renameProject = (
-      projectDomain as typeof projectDomain & {
-        renameProject?: (
-          project: projectDomain.Project,
-          nextName: string,
-        ) => projectDomain.Project
-      }
-    ).renameProject
+    const renameProject = domainRenameProject
 
-    const renamed = renameProject?.(project, '  Autonomy Lab  ')
+    const renamed = renameProject(project, '  Autonomy Lab  ')
 
     expect(renamed?.name).toBe('Autonomy Lab')
     expect(project.name).toBe('Robotics Research')
   })
 
   it('rejects a blank project name', () => {
-    const renameProject = (
-      projectDomain as typeof projectDomain & {
-        renameProject?: (
-          project: projectDomain.Project,
-          nextName: string,
-        ) => projectDomain.Project
-      }
-    ).renameProject
+    const renameProject = domainRenameProject
 
-    expect(() => renameProject?.(project, '   ')).toThrow(
+    expect(() => renameProject(project, '   ')).toThrow(
       'Project name is required',
     )
   })

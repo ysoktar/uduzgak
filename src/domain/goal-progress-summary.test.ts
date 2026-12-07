@@ -2,25 +2,13 @@
 import { describe, expect, it } from 'vitest'
 
 import { createGoal, linkGoalTask } from './goal'
-import * as goalProgress from './goal-progress'
+import { summarizeGoalProgress as domainSummarizeGoalProgress } from './goal-progress'
 
-const summarizeGoalProgress = (
-  goalProgress as {
-    summarizeGoalProgress?: (
-      goal: ReturnType<typeof createGoal>,
-      tasks: Array<{ id: string; status: 'todo' | 'doing' | 'done' }>,
-    ) => {
-      targetType: 'manual' | 'linkedTasks'
-      currentValue: number
-      targetValue: number
-      percent: number
-    }
-  }
-).summarizeGoalProgress
+const summarizeGoalProgress = domainSummarizeGoalProgress
 
 describe('Goal progress summary', () => {
   it('summarizes manual numeric progress', () => {
-    expect(summarizeGoalProgress).toBeTypeOf('function')
+
     const goal = createGoal({
       id: 'goal-manual',
       name: 'Adoption',
@@ -29,7 +17,7 @@ describe('Goal progress summary', () => {
       currentValue: 20,
     })
 
-    expect(summarizeGoalProgress!(goal, [])).toEqual({
+    expect(summarizeGoalProgress(goal, [])).toEqual({
       targetType: 'manual',
       currentValue: 20,
       targetValue: 80,
@@ -38,7 +26,7 @@ describe('Goal progress summary', () => {
   })
 
   it('summarizes linked-Task completion progress', () => {
-    expect(summarizeGoalProgress).toBeTypeOf('function')
+
     let goal = createGoal({
       id: 'goal-linked',
       name: 'Launch checklist',
@@ -50,7 +38,7 @@ describe('Goal progress summary', () => {
     goal = linkGoalTask(goal, 'task-2')
 
     expect(
-      summarizeGoalProgress!(goal, [
+      summarizeGoalProgress(goal, [
         { id: 'task-1', status: 'done' },
         { id: 'task-2', status: 'todo' },
       ]),
@@ -63,7 +51,7 @@ describe('Goal progress summary', () => {
   })
 
   it('does not mutate the Goal or Task inputs', () => {
-    expect(summarizeGoalProgress).toBeTypeOf('function')
+
     let goal = createGoal({
       id: 'goal-pure',
       name: 'Pure summary',
@@ -76,7 +64,7 @@ describe('Goal progress summary', () => {
     const goalSnapshot = JSON.stringify(goal)
     const taskSnapshot = JSON.stringify(tasks)
 
-    summarizeGoalProgress!(goal, tasks)
+    summarizeGoalProgress(goal, tasks)
 
     expect(JSON.stringify(goal)).toBe(goalSnapshot)
     expect(JSON.stringify(tasks)).toBe(taskSnapshot)

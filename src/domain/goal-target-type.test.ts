@@ -1,23 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import * as goalDomain from './goal'
+import { createGoalTarget as domainCreateGoalTarget } from './goal'
 
-const createGoalTarget = (
-  goalDomain as {
-    createGoalTarget?: (input: {
-      id: string
-      name: string
-      description?: string
-      targetType: 'manual' | 'linkedTasks'
-    }) => unknown
-  }
-).createGoalTarget
+const createGoalTarget = domainCreateGoalTarget
 
 describe('Goal measurable target type', () => {
   it('stores a manual numeric target type', () => {
-    expect(createGoalTarget).toBeTypeOf('function')
+
     expect(
-      createGoalTarget!({
+      createGoalTarget({
         id: 'goal-manual',
         name: 'Revenue',
         targetType: 'manual',
@@ -30,9 +21,9 @@ describe('Goal measurable target type', () => {
   })
 
   it('stores a linked-Task target type before linkage is introduced', () => {
-    expect(createGoalTarget).toBeTypeOf('function')
+
     expect(
-      createGoalTarget!({
+      createGoalTarget({
         id: 'goal-linked',
         name: 'Launch checklist',
         description: 'Complete linked Tasks',
@@ -47,9 +38,9 @@ describe('Goal measurable target type', () => {
   })
 
   it('rejects an unsupported target type', () => {
-    expect(createGoalTarget).toBeTypeOf('function')
+
     expect(() =>
-      createGoalTarget!({
+      createGoalTarget({
         id: 'goal-invalid',
         name: 'Invalid',
         targetType: 'percent' as never,

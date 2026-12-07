@@ -19,6 +19,7 @@ import { useTaskBulkSelection } from './useTaskBulkSelection'
 import { BoardColumn, BoardStatusActions, BoardStatusFeedback, boardStatusLabel, startBoardDrag, useBoardStatusInteraction } from './BoardStatusInteraction'
 import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
+import type { WorkspaceMetadataCommands } from './WorkspaceMetadataPanels'
 import { TaskTextEditor, useTaskTextEditing } from './TaskTextEditing'
 import { errorMessage } from './workspace-ui-error'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -37,32 +38,13 @@ import type { TaskRelationshipCommands } from './TaskRelationshipEditing'
 import { createDefaultViewPreferences } from './domain/view-preferences'
 import type { TaskViewMode, ViewPreferences } from './domain/view-preferences'
 import type { TaskPriority, TaskStatus } from './domain/task'
-import type { CustomFieldFormula, CustomFieldType } from './domain/custom-field'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
-export interface AppProps extends TaskRecurrenceCommands, TaskAttachmentCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands {
+export interface AppProps extends TaskRecurrenceCommands, TaskAttachmentCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
   state?: WorkspaceState
-  onCreateCustomField?: (name: string, type: CustomFieldType) => void | boolean
-  onRenameCustomField?: (fieldId: string, name: string) => void | boolean
-  onChangeCustomFieldType?: (fieldId: string, nextType: CustomFieldType) => void | boolean
-  onDeleteCustomField?: (fieldId: string) => void | boolean
-  onConfigureCustomFieldFormula?: (fieldId: string, formula: CustomFieldFormula | null) => void | boolean
-  onAddCustomFieldOption?: (fieldId: string, name: string) => void | boolean
-  onRenameCustomFieldOption?: (fieldId: string, optionId: string, name: string) => void | boolean
-  onDeleteCustomFieldOption?: (fieldId: string, optionId: string) => void | boolean
-  onCreatePerson?: (name: string) => void | boolean
-  onRenamePerson?: (personId: string, name: string) => void | boolean
-  onDeletePerson?: (personId: string) => void | boolean
   onChangeTaskAssignee?: (taskId: string, personId: string, assigned: boolean) => void | boolean
-  onCreateTag?: (name: string) => void | boolean
-  onRenameTag?: (tagId: string, name: string) => void | boolean
-  onDeleteTag?: (tagId: string) => void | boolean
   onChangeTaskTag?: (taskId: string, tagId: string, assigned: boolean) => void | boolean
-  onCreateArea?: (name: string) => void | boolean
-  onRenameArea?: (areaId: string, name: string) => void | boolean
-  onDeleteArea?: (areaId: string) => void | boolean
-  onMoveArea?: (areaId: string, direction: MoveDirection) => void | boolean
   onChangeProjectArea?: (projectId: string, areaId: string | null) => void | boolean
   onDeleteTaskList?: (listId: string) => void | boolean
   onMoveTaskList?: (listId: string, direction: MoveDirection) => void | boolean

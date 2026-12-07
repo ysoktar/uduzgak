@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import * as customFieldDomain from './custom-field'
+import { addCustomFieldOption, createCustomField, deleteCustomFieldOption, renameCustomFieldOption } from './custom-field'
 
 type SelectOption = {
   id: string
@@ -24,15 +24,15 @@ type AnyField = SelectField | {
 
 function selectHelpers() {
   return {
-    add: customFieldDomain.addCustomFieldOption,
-    rename: customFieldDomain.renameCustomFieldOption,
-    remove: customFieldDomain.deleteCustomFieldOption,
+    add: addCustomFieldOption,
+    rename: renameCustomFieldOption,
+    remove: deleteCustomFieldOption,
   }
 }
 
 describe('Select custom field options', () => {
   it('creates Select fields with an ordered empty option collection', () => {
-    const field = customFieldDomain.createCustomField({
+    const field = createCustomField({
       id: 'field-1',
       name: '  Experiment phase  ',
       type: 'select',
@@ -50,9 +50,6 @@ describe('Select custom field options', () => {
 
   it('adds, renames, and deletes options without mutating the source field', () => {
     const { add, rename, remove } = selectHelpers()
-
-
-
 
     const field: SelectField = {
       id: 'field-1',
@@ -82,9 +79,6 @@ describe('Select custom field options', () => {
 
   it('rejects blank names, duplicate ids, non-Select fields, and missing options', () => {
     const { add, rename, remove } = selectHelpers()
-
-
-
 
     const field: SelectField = {
       id: 'field-1',

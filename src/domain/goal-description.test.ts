@@ -1,23 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import * as goalDomain from './goal'
-import type { GoalIdentity } from './goal'
+import { setGoalDescription as domainSetGoalDescription } from './goal'
 
-const setGoalDescription = (
-  goalDomain as {
-    setGoalDescription?: (
-      goal: GoalIdentity & { description?: string },
-      description: string | null,
-    ) => GoalIdentity & { description?: string }
-  }
-).setGoalDescription
+const setGoalDescription = domainSetGoalDescription
 
 describe('Goal optional description', () => {
   it('sets a trimmed description without mutating the previous Goal', () => {
-    expect(setGoalDescription).toBeTypeOf('function')
 
     const current = { id: 'goal-1', name: 'Ship beta' }
-    const next = setGoalDescription!(current, '  Reach external users  ')
+    const next = setGoalDescription(current, '  Reach external users  ')
 
     expect(next).not.toBe(current)
     expect(current).not.toHaveProperty('description')
@@ -29,7 +20,6 @@ describe('Goal optional description', () => {
   })
 
   it('clears blank or null descriptions by removing the optional field', () => {
-    expect(setGoalDescription).toBeTypeOf('function')
 
     const current = {
       id: 'goal-1',
@@ -37,11 +27,11 @@ describe('Goal optional description', () => {
       description: 'Old description',
     }
 
-    expect(setGoalDescription!(current, '   ')).toEqual({
+    expect(setGoalDescription(current, '   ')).toEqual({
       id: 'goal-1',
       name: 'Ship beta',
     })
-    expect(setGoalDescription!(current, null)).toEqual({
+    expect(setGoalDescription(current, null)).toEqual({
       id: 'goal-1',
       name: 'Ship beta',
     })

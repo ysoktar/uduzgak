@@ -5,28 +5,7 @@ import { addCustomFieldOption, createCustomField } from './custom-field'
 import type { CustomFieldDefinition } from './custom-field'
 
 import { createTask } from './task'
-import * as taskFilterDomain from './task-filter'
-
-type CustomFieldTaskFilter = {
-  fieldId: string
-  fieldType: 'text' | 'number' | 'checkbox' | 'select' | 'date'
-  value: string | number | boolean
-}
-
-type CreateCustomFieldTaskFilter = (
-  field: CustomFieldDefinition,
-  value: unknown,
-) => CustomFieldTaskFilter
-
-function getCreateCustomFieldTaskFilter():
-  | CreateCustomFieldTaskFilter
-  | undefined {
-  return (
-    taskFilterDomain as typeof taskFilterDomain & {
-      createCustomFieldTaskFilter?: CreateCustomFieldTaskFilter
-    }
-  ).createCustomFieldTaskFilter
-}
+import { createCustomFieldTaskFilter, filterTasks } from './task-filter'
 
 const baseFilter = {
   query: '',
@@ -50,8 +29,7 @@ function field(
 
 describe('Custom Field Task filtering', () => {
   it('creates normalized typed filters and rejects invalid values', () => {
-    const createFilter = getCreateCustomFieldTaskFilter()
-    expect(createFilter).toBeTypeOf('function')
+    const createFilter = createCustomFieldTaskFilter
 
     const text = field('field-text', 'Notes', 'text')
     const number = field('field-number', 'Score', 'number')
@@ -62,49 +40,48 @@ describe('Custom Field Task filtering', () => {
       { id: 'option-review', name: 'Review' },
     )
 
-    expect(createFilter?.(text, '  CAMERA  ')).toEqual({
+    expect(createFilter(text, '  CAMERA  ')).toEqual({
       fieldId: text.id,
       fieldType: 'text',
       value: 'CAMERA',
     })
-    expect(createFilter?.(number, 4)).toEqual({
+    expect(createFilter(number, 4)).toEqual({
       fieldId: number.id,
       fieldType: 'number',
       value: 4,
     })
-    expect(createFilter?.(checkbox, false)).toEqual({
+    expect(createFilter(checkbox, false)).toEqual({
       fieldId: checkbox.id,
       fieldType: 'checkbox',
       value: false,
     })
-    expect(createFilter?.(select, 'option-review')).toEqual({
+    expect(createFilter(select, 'option-review')).toEqual({
       fieldId: select.id,
       fieldType: 'select',
       value: 'option-review',
     })
-    expect(createFilter?.(date, ' 2026-09-21 ')).toEqual({
+    expect(createFilter(date, ' 2026-09-21 ')).toEqual({
       fieldId: date.id,
       fieldType: 'date',
       value: '2026-09-21',
     })
 
-    expect(() => createFilter?.(text, '   ')).toThrow(
+    expect(() => createFilter(text, '   ')).toThrow(
       'Custom field filter value is required',
     )
-    expect(() => createFilter?.(number, Number.NaN)).toThrow(
+    expect(() => createFilter(number, Number.NaN)).toThrow(
       'Custom field value does not match field type',
     )
-    expect(() => createFilter?.(select, 'missing-option')).toThrow(
+    expect(() => createFilter(select, 'missing-option')).toThrow(
       'Custom field option not found',
     )
-    expect(() => createFilter?.(date, '2026-02-30')).toThrow(
+    expect(() => createFilter(date, '2026-02-30')).toThrow(
       'Date custom field value must use YYYY-MM-DD',
     )
   })
 
   it('filters Text, Number, Checkbox, Select, and Date values with built-in filters', () => {
-    const createFilter = getCreateCustomFieldTaskFilter()
-    expect(createFilter).toBeTypeOf('function')
+    const createFilter = createCustomFieldTaskFilter
 
     const text = field('field-text', 'Notes', 'text')
     const number = field('field-number', 'Score', 'number')
@@ -167,10 +144,9 @@ describe('Custom Field Task filtering', () => {
     ]
 
     for (const [definition, value, expectedIds] of cases) {
-      const customField = createFilter?.(definition, value)
+      const customField = createFilter(definition, value)
       expect(
-        taskFilterDomain
-          .filterTasks(
+        filterTasks(
             tasks,
             { ...baseFilter, customField },
             fields,
@@ -179,10 +155,9 @@ describe('Custom Field Task filtering', () => {
       ).toEqual(expectedIds)
     }
 
-    const combined = createFilter?.(text, 'camera')
+    const combined = createFilter(text, 'camera')
     expect(
-      taskFilterDomain
-        .filterTasks(
+      filterTasks(
           tasks,
           { ...baseFilter, status: 'doing', customField: combined },
           fields,
@@ -214,8 +189,7 @@ describe('Custom Field Task filtering', () => {
     const tasks = [alpha, beta]
 
     expect(
-      taskFilterDomain
-        .filterTasks(
+      filterTasks(
           tasks,
           {
             ...baseFilter,
@@ -231,8 +205,7 @@ describe('Custom Field Task filtering', () => {
     ).toEqual(['task-alpha', 'task-beta'])
 
     expect(
-      taskFilterDomain
-        .filterTasks(
+      filterTasks(
           tasks,
           {
             ...baseFilter,

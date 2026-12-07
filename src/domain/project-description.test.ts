@@ -1,27 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import * as projectDomain from './project'
+import { createProject, setProjectDescription } from './project'
 
-const project = projectDomain.createProject({
+const project = createProject({
   id: 'project-1',
   name: 'Robotics Research',
   now: '2026-09-03T16:50:00.000Z',
 })
 
-function getSetProjectDescription() {
-  return (
-    projectDomain as typeof projectDomain & {
-      setProjectDescription?: (
-        project: projectDomain.Project,
-        description: string | null,
-      ) => projectDomain.Project
-    }
-  ).setProjectDescription
-}
-
 describe('setProjectDescription', () => {
   it('stores a trimmed description without mutating the original project', () => {
-    const updated = getSetProjectDescription()?.(
+    const updated = setProjectDescription(
       project,
       '  Camera-guided robotics experiments.  ',
     )
@@ -36,7 +25,7 @@ describe('setProjectDescription', () => {
       description: 'Camera-guided robotics experiments.',
     }
 
-    expect(getSetProjectDescription()?.(described, null)).toEqual(project)
+    expect(setProjectDescription(described, null)).toEqual(project)
   })
 
   it('treats a blank description as cleared', () => {
@@ -45,6 +34,6 @@ describe('setProjectDescription', () => {
       description: 'Camera-guided robotics experiments.',
     }
 
-    expect(getSetProjectDescription()?.(described, '   ')).toEqual(project)
+    expect(setProjectDescription(described, '   ')).toEqual(project)
   })
 })

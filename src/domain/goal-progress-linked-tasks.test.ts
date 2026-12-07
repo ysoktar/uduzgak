@@ -2,16 +2,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { createGoal, linkGoalTask } from './goal'
-import * as goalProgress from './goal-progress'
+import { deriveLinkedTaskGoalProgress as domainDeriveLinkedTaskGoalProgress } from './goal-progress'
 
-const deriveLinkedTaskGoalProgress = (
-  goalProgress as {
-    deriveLinkedTaskGoalProgress?: (
-      goal: ReturnType<typeof createGoal>,
-      tasks: Array<{ id: string; status: 'todo' | 'doing' | 'done' }>,
-    ) => { currentValue: number; targetValue: number }
-  }
-).deriveLinkedTaskGoalProgress
+const deriveLinkedTaskGoalProgress = domainDeriveLinkedTaskGoalProgress
 
 function linkedGoal() {
   let goal = createGoal({
@@ -28,10 +21,9 @@ function linkedGoal() {
 
 describe('linked-Task Goal progress values', () => {
   it('derives current and target from linked Task completion, not stored numeric values', () => {
-    expect(deriveLinkedTaskGoalProgress).toBeTypeOf('function')
 
     expect(
-      deriveLinkedTaskGoalProgress!(linkedGoal(), [
+      deriveLinkedTaskGoalProgress(linkedGoal(), [
         { id: 'task-1', status: 'done' },
         { id: 'task-2', status: 'doing' },
       ]),
@@ -42,10 +34,9 @@ describe('linked-Task Goal progress values', () => {
   })
 
   it('ignores unrelated Tasks and counts a missing linked Task as incomplete', () => {
-    expect(deriveLinkedTaskGoalProgress).toBeTypeOf('function')
 
     expect(
-      deriveLinkedTaskGoalProgress!(linkedGoal(), [
+      deriveLinkedTaskGoalProgress(linkedGoal(), [
         { id: 'task-1', status: 'done' },
         { id: 'unrelated', status: 'done' },
       ]),
