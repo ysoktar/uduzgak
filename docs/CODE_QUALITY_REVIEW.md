@@ -22,8 +22,10 @@
   automation in either direction suppress reversal.
 - Gantt owns schedule drafts, analysis controls and critical-task selection.
   Workweek and excluded dates come directly from persisted preferences.
-- All views share one filtered/sorted Task set. Only the active projection
-  runs, and Table/Timeline summaries use the same entries as Task details.
+- All views share one filtered/sorted Task set. Project, list and parent
+  lookups use one index; only the active projection runs. Table/Timeline
+  summaries use the same entries as Task details. Relative reorder controls
+  render destinations on demand and restore focus after a successful edit.
 - Bulk selection owns visible IDs, archived selection, delete confirmation and
   clearing selection only after an accepted command. Bulk edit controls own
   their form drafts and accept only the bulk command interface.
@@ -32,10 +34,20 @@
 - View preferences own per-view filters, saved sets, custom filter drafts and
   explicit user-event persistence. React render/updater callbacks stay pure.
 
+## Static checks
+
+All 32 rules initially disabled during the Cloudflare Oxlint migration are
+enabled for production and tests. Narrow inline exceptions are retained for
+runtime DOM and ciphertext checks, untrusted storage inputs and null-prototype
+register dictionaries. Malformed-input tests use explicit TypeScript
+expectations instead of unsafe fixture casts. TypeScript build and behavioral
+verification remain separate checks.
+
 ## Remaining work
 
 - Separate remaining Task metadata editing from root UI orchestration
   without moving an entire root interface to another file.
-- Reintroduce [remaining lint rules](OXLINT_MIGRATION.md) at meaningful boundaries.
 - Consolidate overlapping tests while preserving unique behavioral and security
   regressions. Use executable browser journeys for runtime verification.
+- Redesign the workspace around everyday tasks and a deliberate information
+  hierarchy, with live visual, keyboard and narrow-screen validation.
