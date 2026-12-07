@@ -37,7 +37,7 @@ import { useTaskRelationshipEditing } from './TaskRelationshipEditing'
 import type { TaskRelationshipCommands } from './TaskRelationshipEditing'
 import { createDefaultViewPreferences, isTaskViewMode } from './domain/view-preferences'
 import type { ViewPreferences } from './domain/view-preferences'
-import type { TaskStatus } from './domain/task'
+import type { Task, TaskStatus } from './domain/task'
 import { selectValue, taskStatuses, taskPriorities } from './select-value'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
@@ -739,6 +739,50 @@ export function App({
           const tasks = visibleTasksByProject.get(project.id) ?? []
           const projection = createTaskViewProjection(taskViewMode, tasks, projectLists, taskGroup)
           const projectSummary = summarizeTasks(projectTasks)
+          const renderTask = (task: Task) => {
+            if (bulkSelectionMode && taskViewMode === 'list') {
+              return (
+                <li key={task.id}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select task ${task.title}`}
+                      checked={selectedVisibleTaskIdSet.has(task.id)}
+                      onChange={(event) =>
+                        changeVisibleTaskSelection(
+                          task.id,
+                          event.target.checked,
+                        )
+                      }
+                    />
+                    Select task {task.title}
+                  </label>
+                  <span>{task.title}</span>
+                </li>
+              )
+            }
+
+            const parentTask =
+              task.parentTaskId === undefined
+                ? undefined
+                : index.tasksById.get(task.parentTaskId)
+            const immediateSubtaskCount = index.subtaskCounts.get(task.id) ?? 0
+            return (
+              <TaskWorkItem key={task.id} task={task} parentTask={parentTask}
+                immediateSubtaskCount={immediateSubtaskCount} viewMode={taskViewMode}
+                manualSort={taskSort === 'manual'} detailsOpen={selectedTaskId === task.id}
+                selected={selectedVisibleTaskIdSet.has(task.id)} canChangeStatus={!!onChangeTaskStatus}
+                projectTasks={projectTasks} activeTasksById={index.activeTasksById} board={board}
+                onOpenDetails={() => setDetailTaskId(task.id)}
+                onSelect={selected => changeVisibleTaskSelection(task.id, selected)}
+                onReordered={setTaskReorderResult} onTaskRemoved={handleTaskRemoved}
+                reportError={setError}
+                onMoveTask={onMoveTask} onMoveTaskBefore={onMoveTaskBefore} onMoveTaskAfter={onMoveTaskAfter}
+                onChangeTaskPriority={onChangeTaskPriority} onChangeTaskStartDate={onChangeTaskStartDate}
+                onChangeTaskDueDate={onChangeTaskDueDate} onDuplicateTask={onDuplicateTask}
+                onSaveTaskTemplate={onSaveTaskTemplate} onArchiveTask={onArchiveTask} onDeleteTask={onDeleteTask} />
+            )
+          }
 
           return (
             <section key={project.id} className="workspace-project">
@@ -824,93 +868,53 @@ export function App({
                       <p id={`board-keyboard-help-${project.id}`}>Use status buttons or the status selector to move tasks without dragging.</p>
                     </>
                   ) : null}
-                  <ul
-                    className={
-                      taskViewMode === 'board'
-                        ? 'task-board'
-                        : taskViewMode === 'calendar'
-                          ? 'task-calendar'
-                          : taskViewMode === 'timeline'
-                            ? 'task-timeline-details'
-                            : taskViewMode === 'gantt'
-                              ? 'task-gantt-details'
-                            : taskViewMode === 'table'
-                              ? 'task-table-details'
-                              : undefined
-                    }
-                  >
-                  {projection.entries.map((entry) => {
-                    if (entry.type === 'group') {
-                      return (
-                        <li key={`task-group-${entry.key}`}>
-                          <h3>{entry.label}</h3>
-                        </li>
-                      )
-                    }
+                  {projection.mode === 'board' ? (
+                    <ul className="task-board" aria-label={`Board for ${project.name}`}>
+                      {projection.columns.map(column => (
+                        <BoardColumn key={column.key} projectId={project.id} status={column.key}
+                          count={column.tasks.length} interaction={board}>
+                          {column.tasks.map(renderTask)}
+                        </BoardColumn>
+                      ))}
+                    </ul>
+                  ) : (
+                    <ul
+                      className={
+                        taskViewMode === 'calendar'
+                            ? 'task-calendar'
+                            : taskViewMode === 'timeline'
+                              ? 'task-timeline-details'
+                              : taskViewMode === 'gantt'
+                                ? 'task-gantt-details'
+                              : taskViewMode === 'table'
+                                ? 'task-table-details'
+                                : undefined
+                      }
+                    >
+                      {projection.entries.map((entry) => {
+                        if (entry.type === 'group') {
+                          return (
+                            <li key={`task-group-${entry.key}`}>
+                              <h3>{entry.label}</h3>
+                            </li>
+                          )
+                        }
 
-                    if (entry.type === 'board-column') {
-                      return (
-                        <BoardColumn key={`board-column-${entry.key}`} projectId={project.id} status={entry.key} count={entry.count} interaction={board} />
-                      )
-                    }
+                        if (entry.type === 'calendar-section') {
+                          return (
+                            <li
+                              key={`calendar-section-${entry.key}`}
+                              className="task-calendar-heading"
+                            >
+                              <h3>{entry.label}</h3>
+                            </li>
+                          )
+                        }
 
-                    if (entry.type === 'calendar-section') {
-                      return (
-                        <li
-                          key={`calendar-section-${entry.key}`}
-                          className="task-calendar-heading"
-                        >
-                          <h3>{entry.label}</h3>
-                        </li>
-                      )
-                    }
-
-                    const task = entry.task
-
-                    if (bulkSelectionMode && taskViewMode === 'list') {
-                      return (
-                        <li key={task.id}>
-                          <label>
-                            <input
-                              type="checkbox"
-                              aria-label={`Select task ${task.title}`}
-                              checked={selectedVisibleTaskIdSet.has(task.id)}
-                              onChange={(event) =>
-                                changeVisibleTaskSelection(
-                                  task.id,
-                                  event.target.checked,
-                                )
-                              }
-                            />
-                            Select task {task.title}
-                          </label>
-                          <span>{task.title}</span>
-                        </li>
-                      )
-                    }
-
-                    const parentTask =
-                      task.parentTaskId === undefined
-                        ? undefined
-                        : index.tasksById.get(task.parentTaskId)
-                    const immediateSubtaskCount = index.subtaskCounts.get(task.id) ?? 0
-                    return (
-                      <TaskWorkItem key={task.id} task={task} parentTask={parentTask}
-                        immediateSubtaskCount={immediateSubtaskCount} viewMode={taskViewMode}
-                        manualSort={taskSort === 'manual'} detailsOpen={selectedTaskId === task.id}
-                        selected={selectedVisibleTaskIdSet.has(task.id)} canChangeStatus={!!onChangeTaskStatus}
-                        projectTasks={projectTasks} activeTasksById={index.activeTasksById} board={board}
-                        onOpenDetails={() => setDetailTaskId(task.id)}
-                        onSelect={selected => changeVisibleTaskSelection(task.id, selected)}
-                        onReordered={setTaskReorderResult} onTaskRemoved={handleTaskRemoved}
-                        reportError={setError}
-                        onMoveTask={onMoveTask} onMoveTaskBefore={onMoveTaskBefore} onMoveTaskAfter={onMoveTaskAfter}
-                        onChangeTaskPriority={onChangeTaskPriority} onChangeTaskStartDate={onChangeTaskStartDate}
-                        onChangeTaskDueDate={onChangeTaskDueDate} onDuplicateTask={onDuplicateTask}
-                        onSaveTaskTemplate={onSaveTaskTemplate} onArchiveTask={onArchiveTask} onDeleteTask={onDeleteTask} />
-                    )
-                  })}
-                  </ul>
+                        return renderTask(entry.task)
+                      })}
+                    </ul>
+                  )}
                 </>
               )}
               <WorkspaceProjectManagement project={project} activeProjects={activeProjects}

@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
-import type { DragEvent } from 'react'
+import type { DragEvent, ReactNode } from 'react'
 
 import type { TaskStatusTransition } from './application/task-status-transition'
 import type { Task, TaskStatus } from './domain/task'
@@ -20,14 +20,20 @@ interface PendingUndo {
   reversal: NonNullable<TaskStatusTransition['undo']>
 }
 
-function focusStatus(taskId: string) {
-  document.getElementById(`task-status-${taskId}`)?.focus()
-}
-
 export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: ChangeStatus) {
   const [message, setMessage] = useState('')
   const [pendingUndo, setPendingUndo] = useState<PendingUndo | null>(null)
   const undo = pendingUndo?.reversal.available() ? pendingUndo : null
+  const pendingFocus = useRef<string | null>(null)
+
+  useLayoutEffect(() => {
+    if (pendingFocus.current === null) {return}
+    const target = document.getElementById(`task-status-${pendingFocus.current}`)
+      ?? document.getElementById('task-search')
+      ?? document.getElementById('workspace-content')
+    pendingFocus.current = null
+    target?.focus()
+  })
 
   function move(task: Task, status: TaskStatus, source: 'drop' | 'button', keyboard = false) {
     if (task.status === status) {
@@ -51,7 +57,7 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
       : source === 'drop'
         ? `Moved ${task.title} into ${status}`
         : `Moved ${task.title} to ${labels[status]}`)
-    if (keyboard) {focusStatus(task.id)}
+    if (keyboard) {pendingFocus.current = task.id}
   }
 
   function drop(event: DragEvent, projectId: string, status: TaskStatus) {
@@ -82,14 +88,15 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
         return
       }
       setMessage(`Restored ${undo.title} to ${labels[undo.previousStatus]}`)
-      if (keyboard) {focusStatus(undo.taskId)}
+      if (keyboard) {pendingFocus.current = undo.taskId}
     } catch (error) {
       setMessage(errorMessage(error))
     }
   }
 
-  function select(taskId: string, status: TaskStatus) {
-    changeStatus?.(taskId, status)
+  function select(taskId: string, status: TaskStatus, restoreFocus = false) {
+    const result = changeStatus?.(taskId, status)
+    if (restoreFocus && result) {pendingFocus.current = taskId}
     setPendingUndo(null)
   }
 
@@ -127,35 +134,42 @@ export function BoardStatusActions({ task, interaction }: { task: Task; interact
 
   return (
     <div className="task-board-actions" role="group" aria-label={`Board status actions for ${task.title}`} aria-describedby={`board-keyboard-help-${task.projectId}`}>
-      {quickTransitions.map(status => (
-        <button key={status} type="button" onClick={event => interaction.move(task, status, 'button', event.detail === 0)}>
-          Move {task.title}{(task.status === 'todo' && status === 'done') || (task.status === 'done' && status === 'todo') ? ' directly' : ''} to {labels[status]}
-        </button>
-      ))}
+      {quickTransitions.map(status => {
+        const direct = (task.status === 'todo' && status === 'done') || (task.status === 'done' && status === 'todo')
+        return (
+          <button key={status} type="button"
+            aria-label={`Move ${task.title}${direct ? ' directly' : ''} to ${labels[status]}`}
+            onClick={event => interaction.move(task, status, 'button', event.detail === 0)}>
+            To {labels[status]}
+          </button>
+        )
+      })}
     </div>
   )
 }
 
-export function BoardColumn({ projectId, status, count, interaction }: {
+export function BoardColumn({ projectId, status, count, interaction, children }: {
   projectId: string
   status: TaskStatus
   count: number
+  children: ReactNode
   interaction: Interaction
 }) {
   const label = labels[status]
   return (
     <li
-      className={`task-board-heading task-board-heading-${status}`}
+      className="task-board-column"
       aria-describedby={`board-keyboard-help-${projectId}`}
       aria-label={`Drop task into ${label}`}
       onDragOver={event => event.preventDefault()}
       onDrop={event => interaction.drop(event, projectId, status)}
     >
-      <div role="group" aria-label={`${label} Board column`}>
+      <div className="task-board-heading" role="group" aria-label={`${label} Board column`}>
         <h3>{label}</h3>
         <span>{count} {count === 1 ? 'task' : 'tasks'}</span>
         {count === 0 ? <small>Drop a task here</small> : null}
       </div>
+      <ul className="task-board-stack" aria-label={`${label} tasks`}>{children}</ul>
     </li>
   )
 }

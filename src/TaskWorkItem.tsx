@@ -49,7 +49,7 @@ export function TaskWorkItem({
       onDragStart={viewMode === 'board' ? event => startBoardDrag(event, task.id) : undefined}
       className={
         viewMode === 'board'
-          ? 'task-work-item task-board-card task-board-card-' + task.status
+          ? 'task-work-item task-board-card'
           : viewMode === 'calendar'
             ? 'task-work-item task-calendar-card'
             : 'task-work-item'
@@ -170,7 +170,7 @@ export function TaskWorkItem({
             id={`task-status-${task.id}`}
             aria-label={`Status for ${task.title}`}
             value={task.status}
-            onChange={event => selectValue(event.target.value, taskStatuses, status => board.select(task.id, status))}
+            onChange={event => selectValue(event.target.value, taskStatuses, status => board.select(task.id, status, viewMode === 'board'))}
           >
             <option value="todo">To do</option>
             <option value="doing">Doing</option>

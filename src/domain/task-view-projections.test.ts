@@ -12,19 +12,26 @@ const tasks = [task('second'), task('first', '2026-10-20')]
 
 it('only projects the chosen mode while preserving its display order and headings', () => {
   const list = createTaskViewProjection('list', tasks, [], 'none')
+  if (list.mode !== 'list') {throw new Error('Missing List projection')}
   expect(list.entries).toEqual(tasks.map(task => ({ type: 'task', task })))
-  expect(createTaskViewProjection('board', tasks, [], 'none').entries).toEqual([
-    { type: 'board-column', key: 'todo', count: 2 }, ...list.entries,
-    { type: 'board-column', key: 'doing', count: 0 },
-    { type: 'board-column', key: 'done', count: 0 },
+  const board = createTaskViewProjection('board', tasks, [], 'none')
+  if (board.mode !== 'board') {throw new Error('Missing Board projection')}
+  expect(board.columns).toEqual([
+    { key: 'todo', label: 'To do', tasks },
+    { key: 'doing', label: 'Doing', tasks: [] },
+    { key: 'done', label: 'Done', tasks: [] },
   ])
-  expect(createTaskViewProjection('calendar', tasks, [], 'none').entries).toEqual([
+  const calendar = createTaskViewProjection('calendar', tasks, [], 'none')
+  if (calendar.mode !== 'calendar') {throw new Error('Missing Calendar projection')}
+  expect(calendar.entries).toEqual([
     { type: 'calendar-section', key: '2026-10-20', label: '2026-10-20' },
     { type: 'task', task: tasks[1] },
     { type: 'calendar-section', key: 'undated', label: 'No due date' },
     { type: 'task', task: tasks[0] },
   ])
-  expect(createTaskViewProjection('gantt', tasks, [], 'none').entries).toEqual(list.entries)
+  const gantt = createTaskViewProjection('gantt', tasks, [], 'none')
+  if (gantt.mode !== 'gantt') {throw new Error('Missing Gantt projection')}
+  expect(gantt.entries).toEqual(list.entries)
 })
 
 it('returns matching summary and detail ordering for Timeline and Table', () => {

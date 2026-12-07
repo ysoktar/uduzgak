@@ -27,7 +27,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Capability | Implemented behavior |
 | --- | --- |
 | List | Flat or grouped by status, priority or List |
-| Board | Fixed To do/Doing/Done columns; pointer and keyboard moves, filter reset and safe one-step Undo |
+| Board | Independent To do/Doing/Done task stacks with full-column drop targets; pointer and keyboard moves, filter reset and safe one-step Undo |
 | Calendar | Due-date sections in calendar order, undated Tasks last |
 | Table | Title, status, priority, due date and list summary; shared Task editing |
 | Timeline | Due-date order and undated Tasks last |

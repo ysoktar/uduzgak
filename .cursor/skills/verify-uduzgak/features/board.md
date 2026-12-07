@@ -3,7 +3,7 @@
 ## Sub-features
 
 - Switch from List to Board, move using a status button and reverse the last move.
-- Drag a Task into another status column.
+- Drag a Task into another status column; verify it belongs to the destination task list.
 - Invalidate Undo after a subsequent Workspace edit.
 - Complete a recurring Task without offering a partial reversal; persist both occurrences.
 

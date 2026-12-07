@@ -64,6 +64,7 @@ it('moves through all quick status transitions, announces and focuses each, and 
     expect(feedback().textContent).toContain('Moved Alpha notes to ' + label)
     expect(document.activeElement).toBe(selector())
     expect(column(label).textContent).toContain('1 task')
+    expect(within(column(label)).getByRole('list', { name: label + ' tasks' }).contains(selector())).toBe(true)
   }
   expect(undo()?.getAttribute('title')).toContain('Alpha notes to Doing')
   fireEvent.click(undo()!, { detail: 0 })
@@ -120,6 +121,7 @@ it('retains an unused reversal across a view switch but invalidates it after ano
   expect(status()).toBe('todo')
   await user.click(action('Move Alpha notes to Doing'))
   await user.selectOptions(selector(), 'done')
+  expect(document.activeElement).toBe(selector())
   expect(undo()).toBeNull()
   await user.click(action('Move Alpha notes to Doing'))
   act(() => {commands.archiveTask(task.id)})
@@ -156,6 +158,10 @@ it('clears all Board filters without losing sort or view and restores keyboard f
   expect(feedback().textContent).toContain('Board filters cleared')
   expect(document.activeElement).toBe(search)
   expect(screen.queryByRole('button', { name: 'Show all Board tasks' })).toBeNull()
+  await user.selectOptions(status, 'todo')
+  fireEvent.click(action('Move Alpha notes to Doing'), { detail: 0 })
+  expect(screen.queryByLabelText('Status for Alpha notes')).toBeNull()
+  expect(document.activeElement).toBe(search)
 })
 
 it('does not announce a successful move or create Undo when persistence fails', async () => {

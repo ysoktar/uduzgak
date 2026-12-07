@@ -291,6 +291,7 @@ def run_feature(feature, browser, url, evidence):
             )
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('doing')
             expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_be_visible()
+            expect(page.get_by_role('list', name='Doing tasks', exact=True).get_by_label(f'Doing board task {TASK}', exact=True)).to_be_visible()
             snapshot(page, evidence, 'board-dragged')
             page.get_by_label(f'Due date for {TASK}', exact=True).fill('2026-12-06')
             expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_have_count(0)
