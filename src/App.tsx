@@ -1,8 +1,10 @@
+import { WorkspaceProjectManagement } from './WorkspaceProjectManagement'
+import type { ProjectManagementCommands } from './WorkspaceProjectManagement'
 import { TaskDetailPanel } from './TaskDetailPanel'
 import type { TaskDetailCommands } from './TaskDetailPanel'
 import { WorkspaceTemplates } from './WorkspaceTemplates'
 import type { WorkspaceTemplateCommands } from './WorkspaceTemplates'
-import { ProjectCreator, ProjectEditor, ListCreator, ListEditor, TaskCreator, useWorkspaceHierarchyEditing } from './WorkspaceHierarchyEditing'
+import { ProjectCreator, TaskCreator, useWorkspaceHierarchyEditing } from './WorkspaceHierarchyEditing'
 import type { WorkspaceHierarchyCommands } from './WorkspaceHierarchyEditing'
 import { useTaskCustomFieldEditing } from './TaskCustomFieldEditing'
 import type { TaskCustomFieldCommands } from './TaskCustomFieldEditing'
@@ -40,23 +42,13 @@ import { selectValue, taskStatuses, taskPriorities } from './select-value'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
-export interface AppProps extends TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
+export interface AppProps extends ProjectManagementCommands, TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
   state?: WorkspaceState
-  onChangeProjectArea?: (projectId: string, areaId: string | null) => void | boolean
-  onDeleteTaskList?: (listId: string) => void | boolean
-  onMoveTaskList?: (listId: string, direction: MoveDirection) => void | boolean
-  onMoveTaskListBefore?: (listId: string, targetListId: string) => void | boolean
-  onMoveTaskListAfter?: (listId: string, targetListId: string) => void | boolean
-  onMoveProject?: (projectId: string, direction: MoveDirection) => void | boolean
-  onMoveProjectBefore?: (projectId: string, targetProjectId: string) => void | boolean
-  onMoveProjectAfter?: (projectId: string, targetProjectId: string) => void | boolean
-  onArchiveProject?: (projectId: string) => void | boolean
   onRestoreProject?: (projectId: string) => void | boolean
   onDuplicateTask?: (taskId: string) => void | boolean
   onArchiveTask?: (taskId: string) => void | boolean
   onRestoreTask?: (taskId: string) => void | boolean
   onRestoreTasks?: (taskIds: Array<string>) => void | boolean
-  onDeleteProject?: (projectId: string) => void | boolean
   onRenameTask?: (taskId: string, title: string) => void | boolean
   onDeleteTask?: (taskId: string) => void | boolean
   onMoveTask?: (taskId: string, direction: MoveDirection) => void | boolean
@@ -722,33 +714,7 @@ export function App({
         {showProjects ? "Hide projects and tasks" : "Show projects and tasks"}
       </button>
       <div id="workspace-projects" role="region" aria-label="Projects and tasks" className="workspace-projects" hidden={!showProjects}>
-      <WorkspaceMetadataPanels
-        areas={areas}
-        activeProjects={activeProjects}
-        customFields={customFields}
-        people={people}
-        tags={tags}
-        setError={setError}
-        clearTaskFieldDrafts={customFieldEditing.clearField}
-        onAddCustomFieldOption={onAddCustomFieldOption}
-        onChangeCustomFieldType={onChangeCustomFieldType}
-        onConfigureCustomFieldFormula={onConfigureCustomFieldFormula}
-        onCreateArea={onCreateArea}
-        onCreateCustomField={onCreateCustomField}
-        onCreatePerson={onCreatePerson}
-        onCreateTag={onCreateTag}
-        onDeleteArea={onDeleteArea}
-        onDeleteCustomField={onDeleteCustomField}
-        onDeleteCustomFieldOption={onDeleteCustomFieldOption}
-        onDeletePerson={onDeletePerson}
-        onDeleteTag={onDeleteTag}
-        onMoveArea={onMoveArea}
-        onRenameArea={onRenameArea}
-        onRenameCustomField={onRenameCustomField}
-        onRenameCustomFieldOption={onRenameCustomFieldOption}
-        onRenamePerson={onRenamePerson}
-        onRenameTag={onRenameTag}
-      />
+
 
       {activeProjects.length === 0 ? (
         <div role="status" aria-label="Empty workspace guidance" className="workspace-empty-guidance">
@@ -774,54 +740,8 @@ export function App({
           const projectSummary = summarizeTasks(projectTasks)
 
           return (
-            <section key={project.id}>
+            <section key={project.id} className="workspace-project">
               <h2>{project.name}</h2>
-              {onMoveProjectBefore ? (
-                <div className="workspace-native-drag">
-                  <button type="button" draggable aria-label={`Drag project ${project.name}`}
-                    onDragStart={event => {
-                      event.dataTransfer.setData('application/x-uduzgak-project',project.id)
-                      event.dataTransfer.effectAllowed='move'
-                    }}>Drag project {project.name}</button>
-                  {onMoveProjectAfter ? (
-                    <button type="button" aria-label={`Drop after project ${project.name}`}
-                      onDragOver={event=>event.preventDefault()}
-                      onDrop={event=>{
-                        event.preventDefault()
-                        const source=event.dataTransfer.getData('application/x-uduzgak-project')
-                        if(source && source!==project.id){onMoveProjectAfter(source,project.id)}
-                      }}>Drop after project {project.name}</button>
-                  ) : null}
-                  <button type="button" aria-label={`Drop before project ${project.name}`}
-                    onDragOver={event=>event.preventDefault()}
-                    onDrop={event=>{
-                      event.preventDefault()
-                      const source=event.dataTransfer.getData('application/x-uduzgak-project')
-                      if(source && source!==project.id){onMoveProjectBefore(source,project.id)}
-                    }}>Drop before project {project.name}</button>
-                </div>
-              ) : null}
-              {onMoveProjectBefore ? (
-                <RelativeReorder label={`project ${project.name}`}
-                  getCandidates={() => activeProjects.filter(candidate => candidate.id !== project.id && candidate.areaId === project.areaId).map(candidate => ({ id: candidate.id, label: candidate.name }))}
-                  onMoveBefore={candidate => onMoveProjectBefore(project.id, candidate.id)} />
-              ) : null}
-              {onMoveProject ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => onMoveProject(project.id, 'up')}
-                  >
-                    Move project {project.name} up
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onMoveProject(project.id, 'down')}
-                  >
-                    Move project {project.name} down
-                  </button>
-                </>
-              ) : null}
               <p className="project-summary">
                 {projectSummary.done} of {projectSummary.total} tasks done
               </p>
@@ -829,160 +749,9 @@ export function App({
               <p className="project-visible-count">
                 Showing {tasks.length} of {projectTasks.length} tasks
               </p>
-
-              {onChangeProjectArea ? (
-                <>
-                  <label htmlFor={`project-area-${project.id}`}>
-                    Area for {project.name}
-                  </label>
-                  <select
-                    id={`project-area-${project.id}`}
-                    value={project.areaId ?? ''}
-                    onChange={(event) =>
-                      onChangeProjectArea(
-                        project.id,
-                        event.target.value || null,
-                      )
-                    }
-                  >
-                    <option value="">No area</option>
-                    {areas.map((area) => (
-                      <option key={area.id} value={area.id}>
-                        {area.name}
-                      </option>
-                    ))}
-                  </select>
-                </>
-              ) : null}
-
-              <ProjectEditor project={project} editing={hierarchy.project} />
-
-              {hierarchy.list.canCreate ? (
-                <section>
-                  <h3>Lists for {project.name}</h3>
-                  <ListCreator project={project} editing={hierarchy.list} />
-
-                  {projectLists.length === 0 ? (
-                    <p>No lists yet.</p>
-                  ) : (
-                    <ul>
-                      {projectLists.map((list) => {
-                        const count = index.listCounts.get(list.id) ?? 0
-                        return (
-                          <li key={list.id}>
-                            <span>
-                              {list.name} ({count} {count === 1 ? 'task' : 'tasks'})
-                            </span>
-                            {onMoveTaskListBefore ? (
-                              <div className="workspace-native-drag">
-                                <button type="button" draggable aria-label={`Drag list ${list.name}`}
-                                  onDragStart={event=>{
-                                    event.dataTransfer.setData('application/x-uduzgak-list',list.id)
-                                    event.dataTransfer.effectAllowed='move'
-                                  }}>Drag list {list.name}</button>
-                                {onMoveTaskListAfter ? (
-                                  <button type="button" aria-label={`Drop after list ${list.name}`}
-                                    onDragOver={event=>event.preventDefault()}
-                                    onDrop={event=>{
-                                      event.preventDefault()
-                                      const source=event.dataTransfer.getData('application/x-uduzgak-list')
-                                      if(source && source!==list.id){onMoveTaskListAfter(source,list.id)}
-                                    }}>Drop after list {list.name}</button>
-                                ) : null}
-                                <button type="button" aria-label={`Drop before list ${list.name}`}
-                                  onDragOver={event=>event.preventDefault()}
-                                  onDrop={event=>{
-                                    event.preventDefault()
-                                    const source=event.dataTransfer.getData('application/x-uduzgak-list')
-                                    if(source && source!==list.id){onMoveTaskListBefore(source,list.id)}
-                                  }}>Drop before list {list.name}</button>
-                              </div>
-                            ) : null}
-                            {onMoveTaskListBefore ? (
-                              <RelativeReorder label={`list ${list.name}`}
-                                getCandidates={() => projectLists.filter(candidate => candidate.id !== list.id).map(candidate => ({ id: candidate.id, label: candidate.name }))}
-                                onMoveBefore={candidate => onMoveTaskListBefore(list.id, candidate.id)} />
-                            ) : null}
-                            {onMoveTaskList ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    onMoveTaskList(list.id, 'up')
-                                  }
-                                >
-                                  Move list {list.name} up
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    onMoveTaskList(list.id, 'down')
-                                  }
-                                >
-                                  Move list {list.name} down
-                                </button>
-                              </>
-                            ) : null}
-                            <ListEditor list={list} editing={hierarchy.list} />
-                            {onDeleteTaskList ? (
-                              <button
-                                type="button"
-                                onClick={() => onDeleteTaskList(list.id)}
-                              >
-                                Delete list {list.name}
-                              </button>
-                            ) : null}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                </section>
-              ) : null}
-
-              {onSaveProjectTemplate ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    try {
-                      if (onSaveProjectTemplate(project.id, project.name) === false) {return}
-                      setError(null)
-                    } catch (error_) {
-                      setError(errorMessage(error_))
-                    }
-                  }}
-                >
-                  Save project as template {project.name}
-                </button>
-              ) : null}
-
-              {onArchiveProject ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (onArchiveProject(project.id) === false) {return}
-                    if (effectiveProjectView === project.id) {
-                      updatePreferences({ projectView: 'all' })
-                    }
-                  }}
-                >
-                  Archive project {project.name}
-                </button>
-              ) : null}
-
-              {onDeleteProject ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (onDeleteProject(project.id) === false) {return}
-                    if (effectiveProjectView === project.id) {
-                      updatePreferences({ projectView: 'all' })
-                    }
-                  }}
-                >
-                  Delete project {project.name}
-                </button>
-              ) : null}
+              <a className="project-management-link" href={`#project-management-${encodeURIComponent(project.id)}`}>
+                Manage project
+              </a>
 
               <TaskCreator project={project} lists={projectLists} editing={hierarchy.task} />
 
@@ -1150,6 +919,14 @@ export function App({
                                   : undefined
                         }
                       >
+                        <button type="button" id={`task-open-${task.id}`}
+                          className="task-detail-trigger"
+                          aria-label={`Open details for ${task.title}`}
+                          aria-expanded={selectedTaskId === task.id}
+                          aria-controls={selectedTaskId === task.id ? 'task-detail-panel' : undefined}
+                          onClick={() => setDetailTaskId(task.id)}>
+                          {task.title}
+                        </button>
                         <label>
                           <input
                             type="checkbox"
@@ -1164,14 +941,6 @@ export function App({
                           />
                           <span className="task-selection-text">Select</span>
                         </label>
-                        <button type="button" id={`task-open-${task.id}`}
-                          className="task-detail-trigger"
-                          aria-label={`Open details for ${task.title}`}
-                          aria-expanded={selectedTaskId === task.id}
-                          aria-controls={selectedTaskId === task.id ? 'task-detail-panel' : undefined}
-                          onClick={() => setDetailTaskId(task.id)}>
-                          {task.title}
-                        </button>
                         {taskViewMode === 'board' && onChangeTaskStatus ? (
                           <BoardStatusActions task={task} interaction={board} />
                         ) : null}
@@ -1366,11 +1135,51 @@ export function App({
                   </ul>
                 </>
               )}
+              <WorkspaceProjectManagement project={project} activeProjects={activeProjects}
+                areas={areas} projectLists={projectLists} listCounts={index.listCounts}
+                projectEditing={hierarchy.project} listEditing={hierarchy.list}
+                onChangeProjectArea={onChangeProjectArea} onDeleteTaskList={onDeleteTaskList}
+                onMoveTaskList={onMoveTaskList} onMoveTaskListBefore={onMoveTaskListBefore}
+                onMoveTaskListAfter={onMoveTaskListAfter} onMoveProject={onMoveProject}
+                onMoveProjectBefore={onMoveProjectBefore} onMoveProjectAfter={onMoveProjectAfter}
+                onArchiveProject={onArchiveProject} onDeleteProject={onDeleteProject}
+                onSaveProjectTemplate={onSaveProjectTemplate} reportError={setError}
+                onProjectRemoved={projectId => {
+                  if (effectiveProjectView === projectId) {updatePreferences({ projectView: 'all' })}
+                }} />
             </section>
           )
         })
       )}
 
+
+      <WorkspaceMetadataPanels
+        areas={areas}
+        activeProjects={activeProjects}
+        customFields={customFields}
+        people={people}
+        tags={tags}
+        setError={setError}
+        clearTaskFieldDrafts={customFieldEditing.clearField}
+        onAddCustomFieldOption={onAddCustomFieldOption}
+        onChangeCustomFieldType={onChangeCustomFieldType}
+        onConfigureCustomFieldFormula={onConfigureCustomFieldFormula}
+        onCreateArea={onCreateArea}
+        onCreateCustomField={onCreateCustomField}
+        onCreatePerson={onCreatePerson}
+        onCreateTag={onCreateTag}
+        onDeleteArea={onDeleteArea}
+        onDeleteCustomField={onDeleteCustomField}
+        onDeleteCustomFieldOption={onDeleteCustomFieldOption}
+        onDeletePerson={onDeletePerson}
+        onDeleteTag={onDeleteTag}
+        onMoveArea={onMoveArea}
+        onRenameArea={onRenameArea}
+        onRenameCustomField={onRenameCustomField}
+        onRenameCustomFieldOption={onRenameCustomFieldOption}
+        onRenamePerson={onRenamePerson}
+        onRenameTag={onRenameTag}
+      />
 
       <WorkspaceTemplates
         taskTemplates={state.taskTemplates ?? []}

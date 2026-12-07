@@ -164,6 +164,8 @@ def run_feature(feature, browser, url, evidence):
                 page.get_by_role('link', name='Back to tasks', exact=True).click()
                 expect(page.get_by_role('main')).to_be_in_viewport()
             page.set_viewport_size({'width': 1440, 'height': 1000})
+            page.get_by_role('link', name='Manage project', exact=True).click()
+            expect(page.get_by_role('heading', name='Project management', exact=True)).to_be_in_viewport()
             page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             expect(page.get_by_role('complementary', name='Task details')).to_be_visible()
             snapshot(page, evidence, 'workspace-task-details')
