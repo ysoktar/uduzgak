@@ -1,4 +1,5 @@
 export interface ChangeOutboxBackend {
+  // oxlint-disable-next-line quality/no-unknown-returns -- The transport/storage result is untrusted and explicitly checked by its consumer.
   get(key: string): Promise<unknown>
   set(key: string, value: unknown): Promise<void>
   delete(key: string): Promise<void>

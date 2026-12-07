@@ -1,6 +1,4 @@
-import { validateAutomation } from './automation'
-
-import type { Automation, AutomationCondition } from './automation'
+import type { AutomationCondition } from './automation'
 
 import type { WorkspaceState } from './workspace'
 
@@ -31,25 +29,10 @@ function matchesConditionAgainstTask(
   }
 }
 
-export function matchesAutomationCondition(
-  condition: AutomationCondition,
-  workspace: WorkspaceState,
-  taskId: string,
+/** Match prevalidated rules against one task snapshot. */
+export function matchesTaskConditions(
+  conditions: ReadonlyArray<AutomationCondition>,
+  task: WorkspaceTask | undefined,
 ): boolean {
-  const task = workspace.tasks.find((candidate) => candidate.id === taskId)
-  return task ? matchesConditionAgainstTask(condition, task) : false
-}
-
-export function matchesAutomationConditions(
-  automation: Automation,
-  workspace: WorkspaceState,
-  taskId: string,
-): boolean {
-  validateAutomation(automation)
-  const task = workspace.tasks.find((candidate) => candidate.id === taskId)
-  if (!task) {return false}
-
-  return automation.conditions.every((condition) =>
-    matchesConditionAgainstTask(condition, task),
-  )
+  return task !== undefined && conditions.every(condition => matchesConditionAgainstTask(condition, task))
 }

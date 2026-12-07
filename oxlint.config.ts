@@ -5,12 +5,11 @@ export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
   ignorePatterns: [...(cloudflare.ignorePatterns ?? []), 'dist/**'],
-  // Legacy violations are tracked in docs/OXLINT_MIGRATION.md.
-  // Re-enable one rule at a time, preserving behavioral coverage.
-  rules: {
-    '@nkzw/no-instanceof': 'off',
-    'quality/no-unknown-returns': 'off',
-    'quality/no-unsafe-dictionary-type': 'off',
-    'typescript/no-unsafe-type-assertion': 'off',
-  },
+  // Legacy malformed-input and fixture assertions remain only in test files.
+  overrides: [
+    {
+      files: ['**/*.test.ts', '**/*.test.tsx'],
+      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
+    },
+  ],
 })

@@ -8,7 +8,9 @@
 - Reducers and commands are split by domain ownership. Storage shape validation
   is separate from version migration and persistence.
 - Tracked edits prepare activity and automation before committing one Workspace
-  snapshot. Archived Tasks cannot be automation targets.
+  snapshot. Rule definitions are indexed once per transaction; each event
+  evaluates eligible conditions against its pre-action snapshot, and the
+  action budget bounds cascades.
 - Manual Room preview authenticates every cached and downloaded packet. See
   [ADR 0001](adr/0001-authenticated-room-cache.md).
 - Typed command outcomes distinguish accepted edits from rejected writes. Forms

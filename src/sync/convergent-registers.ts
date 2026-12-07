@@ -60,12 +60,14 @@ export function materializeRegisters(
     if (!prior || compare(change, prior) > 0) {fields.set(change.field, change)}
     byEntity.set(change.entity, fields)
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Null-prototype dictionary prevents prototype-key collisions for arbitrary entity IDs.
   const output = Object.create(null) as Record<string, Record<string, RegisterChange['value']>>
   for (const [entity, fields] of byEntity) {
     const deletion = fields.get('$deleted')
     const latestEdit = [...fields.values()].filter(change => change.field !== '$deleted')
       .sort(compare).at(-1)
     if (deletion?.value === true && (!latestEdit || compare(deletion, latestEdit) >= 0)) {continue}
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Field names are untrusted; keep the dictionary free of inherited properties.
     const result = Object.create(null) as Record<string, RegisterChange['value']>
     for (const [field, change] of fields) {
       if (field !== '$deleted') {result[field] = change.value}

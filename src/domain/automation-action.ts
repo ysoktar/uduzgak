@@ -15,6 +15,7 @@ export interface AutomationExecutionContext {
 
 export interface AutomationActionApplicationResult {
   workspace: WorkspaceState
+  workspaceAction: ActivityTrackableWorkspaceAction
   context: AutomationExecutionContext
 }
 
@@ -65,7 +66,7 @@ function consumeExecutionContext(
   }
 }
 
-export function workspaceActionForAutomationAction(
+function workspaceActionForAutomationAction(
   action: AutomationAction,
   taskId: string,
   context: AutomationExecutionContext,
@@ -113,6 +114,7 @@ export function applyAutomationAction(
 
   return {
     workspace: workspaceReducer(workspace, workspaceAction),
+    workspaceAction,
     context: nextContext,
   }
 }

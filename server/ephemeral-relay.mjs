@@ -57,6 +57,7 @@ export function createEphemeralMailboxStore({
   }
   function put(room, id, ciphertext) {
     valid(room, id)
+    // oxlint-disable-next-line @nkzw/no-instanceof -- Reject values that are not native Uint8Array instances at the ciphertext boundary.
     if (!(ciphertext instanceof Uint8Array) || ciphertext.length < 29 || ciphertext[0] !== 1 ||
       ciphertext.length > maxMessageBytes) {throw new Error('Message too large')}
     purge()

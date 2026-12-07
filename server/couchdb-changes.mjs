@@ -29,6 +29,7 @@ export function createCouchDbChangeAdapter({ url, database, username, password, 
     kind: 'couchdb',
     async put(room, id, sealed) {
       validate(room, id)
+      // oxlint-disable-next-line @nkzw/no-instanceof -- Reject values that are not native Uint8Array instances at the ciphertext boundary.
       if (!(sealed instanceof Uint8Array) || sealed.length < 29 || sealed.length > 65_536 || sealed[0] !== 1)
         {throw new Error('Invalid encrypted change')}
       const ciphertext = Buffer.from(sealed).toString('base64url')

@@ -9,6 +9,7 @@ function validate(room: string, id?: string): void {
     {throw new Error('Invalid change identity')}
 }
 function copyCiphertext(input: unknown): Array<number> {
+  // oxlint-disable-next-line @nkzw/no-instanceof -- Reject values that are not native Uint8Array instances at the ciphertext boundary.
   if (!(input instanceof Uint8Array) || input.length < 29 || input.length > 65_536 || input[0] !== 1)
     {throw new Error('Invalid encrypted change')}
   return Array.from(input)

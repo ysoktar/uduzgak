@@ -1,3 +1,4 @@
+import { isRecord } from './raw-document'
 import { normalizeDateCustomFieldValue } from '../domain/custom-field'
 import { normalizeTaskGanttNonWorkingDates } from '../domain/task-gantt'
 import type { CustomFieldTaskFilter } from '../domain/task-filter'
@@ -19,10 +20,6 @@ const VIEW_PREFERENCES_STORAGE_MIGRATIONS: VersionedDocumentMigrations = {}
 interface StoredViewPreferencesV1 {
   version: 1
   preferences: ViewPreferences
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
 }
 
 export function migrateViewPreferencesStorageDocument(

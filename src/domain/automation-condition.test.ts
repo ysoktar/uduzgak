@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { createAutomation } from './automation'
-import { matchesAutomationCondition, matchesAutomationConditions } from './automation-condition'
+import { matchesTaskConditions } from './automation-condition'
 import type { AutomationCondition } from './automation'
 import type { WorkspaceState } from './workspace'
 
@@ -38,7 +38,7 @@ it('matches each supported condition against the target task', () => {
     [{ kind: 'tag', tagId: 'review' }, 'dated', false],
   ]
   for (const [condition, taskId, expected] of cases) {
-    expect(matchesAutomationCondition(condition, workspace, taskId), JSON.stringify([condition, taskId])).toBe(expected)
+    expect(matchesTaskConditions([condition], workspace.tasks.find(task => task.id === taskId)), JSON.stringify([condition, taskId])).toBe(expected)
   }
 })
 
@@ -54,11 +54,11 @@ it('requires all conditions on one existing task without mutating the snapshot',
       { kind: 'tag', tagId: 'urgent' },
     ],
   })
-  expect(matchesAutomationConditions(automation, workspace, 'dated')).toBe(true)
-  expect(matchesAutomationConditions({ ...automation, conditions: [
+  expect(matchesTaskConditions(automation.conditions, workspace.tasks[0])).toBe(true)
+  expect(matchesTaskConditions([
     { kind: 'project', projectId: 'inbox' }, { kind: 'tag', tagId: 'review' },
-  ] }, workspace, 'dated')).toBe(false)
-  expect(matchesAutomationConditions({ ...automation, conditions: [] }, workspace, 'dated')).toBe(true)
-  expect(matchesAutomationConditions({ ...automation, conditions: [] }, workspace, 'missing')).toBe(false)
+  ], workspace.tasks[0])).toBe(false)
+  expect(matchesTaskConditions([], workspace.tasks[0])).toBe(true)
+  expect(matchesTaskConditions([], undefined)).toBe(false)
   expect(workspace).toEqual(before)
 })

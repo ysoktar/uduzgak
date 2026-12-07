@@ -4,7 +4,7 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 
 | Rule | Initial diagnostics | Current status |
 | --- | ---: | --- |
-| `@nkzw/no-instanceof` | 11 | Temporary exception |
+| `@nkzw/no-instanceof` | 11 | Enabled (local boundary exceptions) |
 | `curly` | 236 | Enabled |
 | `no-promise-executor-return` | 10 | Enabled |
 | `no-useless-assignment` | 1 | Enabled |
@@ -18,8 +18,8 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `quality/no-conditional-empty-object-spread` | 15 | Enabled |
 | `quality/no-known-value-widening` | 11 | Enabled |
 | `quality/no-reflect-get` | 1 | Enabled |
-| `quality/no-unknown-returns` | 8 | Temporary exception |
-| `quality/no-unsafe-dictionary-type` | 11 | Temporary exception |
+| `quality/no-unknown-returns` | 8 | Enabled (local boundary exceptions) |
+| `quality/no-unsafe-dictionary-type` | 11 | Enabled (local boundary exceptions) |
 | `react-hooks/exhaustive-deps` | 1 | Enabled |
 | `typescript/array-type` | 385 | Enabled |
 | `typescript/no-misused-promises` | 3 | Enabled |
@@ -28,7 +28,7 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `typescript/no-unsafe-assignment` | 2 | Enabled |
 | `typescript/no-unsafe-call` | 1 | Enabled |
 | `typescript/no-unsafe-return` | 1 | Enabled |
-| `typescript/no-unsafe-type-assertion` | 324 | Temporary exception |
+| `typescript/no-unsafe-type-assertion` | 324 | Enabled in production; test-only exception |
 | `typescript/unbound-method` | 36 | Enabled |
 | `unicorn/catch-error-name` | 46 | Enabled |
 | `unicorn/consistent-function-scoping` | 10 | Enabled |
@@ -37,6 +37,6 @@ The original lint command passed. The initial preset scan found 1,784 diagnostic
 | `unicorn/prefer-string-replace-all` | 1 | Enabled |
 | `unicorn/prefer-structured-clone` | 1 | Enabled |
 
-28 of the 32 originally failing rules are enabled. The other 4 are temporary exceptions, not evidence of compliance. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.
+All 32 originally failing rules are enabled for production code, with explicit line-level boundary exceptions. The unsafe-assertion rule remains disabled in test files while legacy malformed-input cases and fixtures are consolidated. Prioritize replacing unchecked runtime casts at persisted and remote input boundaries, then mechanical style rules. The original counts are not current diagnostic counts.
 
-The remaining exceptions cover real runtime checks (DOM and binary values), untrusted storage/transport data at the validation boundary, and unchecked assertions. Do not remove executable validation just to satisfy style rules.
+Local exceptions cover same-document DOM narrowing, native ciphertext byte checks, and deliberately unknown storage/transport input. The test-only exception covers unchecked assertions. Do not remove executable validation just to satisfy style rules.

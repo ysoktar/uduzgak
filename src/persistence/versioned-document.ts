@@ -1,4 +1,6 @@
-export type VersionedDocument = Record<string, unknown> & {
+import type { RawRecord } from './raw-document'
+
+export type VersionedDocument = RawRecord & {
   version: number
 }
 

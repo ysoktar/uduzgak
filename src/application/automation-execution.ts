@@ -1,9 +1,9 @@
-import { applyAutomationAction, createAutomationExecutionContext, workspaceActionForAutomationAction } from '../domain/automation-action'
+import { applyAutomationAction, createAutomationExecutionContext } from '../domain/automation-action'
 
 import type { AutomationExecutionContext } from '../domain/automation-action'
 
-import { matchesAutomationConditions } from '../domain/automation-condition'
-import { matchAutomationTriggers } from '../domain/automation-trigger'
+import { matchesTaskConditions } from '../domain/automation-condition'
+import { indexAutomationTriggers } from '../domain/automation-trigger'
 import { deriveTaskActivityEntries } from '../domain/task-activity'
 import { workspaceReducer } from '../domain/workspace'
 
@@ -62,40 +62,22 @@ export function executeAutomationTransaction(
   let nextWorkspace = initiating.workspace
   const pendingEntries = [...initiating.entries]
 
+  if (pendingEntries.length === 0) {return { workspace: nextWorkspace, context }}
+  const matching = indexAutomationTriggers(nextWorkspace.automations ?? [])
   for (let entryIndex = 0; entryIndex < pendingEntries.length; entryIndex += 1) {
     const entry = pendingEntries[entryIndex]
-    if (!entry) {continue}
+    const task = nextWorkspace.tasks.find(candidate => candidate.id === entry.taskId)
+    if (!task) {continue}
 
-    const snapshot = nextWorkspace
-    const automations = snapshot.automations ?? []
-    const matches = matchAutomationTriggers(automations, [entry])
-    const eligible = matches.flatMap((match) => {
-      const automation = automations.find(
-        (candidate) => candidate.id === match.automationId,
-      )
-
-      if (
-        !automation ||
-        !matchesAutomationConditions(automation, snapshot, match.taskId)
-      ) {
-        return []
-      }
-
-      return [{ automation, match }]
-    })
-
-    for (const { automation, match } of eligible) {
+    // All eligibility for this event is evaluated before its first action mutates the snapshot.
+    const eligible = matching(entry).filter(automation => matchesTaskConditions(automation.conditions, task))
+    for (const automation of eligible) {
       for (const action of automation.actions) {
         const beforeAction = nextWorkspace
-        const workspaceAction = workspaceActionForAutomationAction(
-          action,
-          match.taskId,
-          context,
-        )
         const applied = applyAutomationAction(
           action,
           beforeAction,
-          match.taskId,
+          entry.taskId,
           context,
         )
         context = applied.context
@@ -103,7 +85,7 @@ export function executeAutomationTransaction(
         const generatedEntries = deriveTaskActivityEntries(
           beforeAction,
           applied.workspace,
-          workspaceAction,
+          applied.workspaceAction,
           context.occurredAt,
         )
 
@@ -117,7 +99,7 @@ export function executeAutomationTransaction(
                   ...generatedEntries,
                 ],
               }
-        pendingEntries.push(...generatedEntries)
+        for (const generated of generatedEntries) {pendingEntries.push(generated)}
       }
     }
   }

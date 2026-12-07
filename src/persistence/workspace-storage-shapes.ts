@@ -1,3 +1,4 @@
+import { isRecord, hasOnlyKeys } from './raw-document'
 import { validateAutomation } from '../domain/automation'
 
 import { validateGoal } from '../domain/goal'
@@ -11,10 +12,6 @@ import type { TaskAttachment, TaskTimeEntry } from '../domain/task'
 import type { TaskTemplateTask } from '../domain/task-template'
 import type { ProjectTemplateList, ProjectTemplateTask } from '../domain/project-template'
 import type { CustomFieldOption } from '../domain/custom-field'
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
 
 function isValidKnowledgeDocument(value: unknown): boolean {
   if (!isRecord(value)) {
@@ -102,14 +99,6 @@ function isIsoInstant(value: unknown): value is string {
   )
 }
 
-
-function hasOnlyKeys(
-  value: Record<string, unknown>,
-  keys: ReadonlyArray<string>,
-): boolean {
-  const allowed = new Set(keys)
-  return Object.keys(value).every((key) => allowed.has(key))
-}
 
 function isNonBlankString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0

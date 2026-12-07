@@ -1,3 +1,4 @@
+import { isRecord, hasOnlyKeys } from './raw-document'
 import type { ViewPreferences } from '../domain/view-preferences'
 import type { WorkspaceState } from '../domain/workspace'
 import {
@@ -17,17 +18,7 @@ export interface WorkspaceBackupV1 {
   viewPreferences: ViewPreferences
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
 
-function hasOnlyKeys(
-  value: Record<string, unknown>,
-  keys: ReadonlyArray<string>,
-): boolean {
-  const allowed = new Set(keys)
-  return Object.keys(value).every((key) => allowed.has(key))
-}
 
 function isCanonicalInstant(value: string): boolean {
   const instant = new Date(value)

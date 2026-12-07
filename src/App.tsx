@@ -198,15 +198,15 @@ export function App({
       const target = event.target
       const appMain = document.getElementById('workspace-content')
       const appHeader = document.querySelector('.workspace-app-header')
+      // oxlint-disable-next-line @nkzw/no-instanceof -- Same-document DOM event target must be narrowed before accessing DOM properties.
       if (target instanceof Node && target !== document.body &&
         target !== document.documentElement &&
         !appMain?.contains(target) && !appHeader?.contains(target)) {return}
       const slash = event.key === '/' && !event.ctrlKey && !event.metaKey
       const controlSearch = event.key.toLowerCase() === 'k' && (event.ctrlKey !== event.metaKey)
-      const editable = target instanceof HTMLInputElement ||
-        target instanceof HTMLTextAreaElement ||
-        target instanceof HTMLSelectElement ||
-        (target instanceof HTMLElement && target.isContentEditable)
+      // oxlint-disable-next-line @nkzw/no-instanceof -- Same-document event target must be a DOM element.
+      const editable = target instanceof HTMLElement &&
+        (target.matches('input, textarea, select') || target.isContentEditable)
       if (event.defaultPrevented || event.repeat || event.isComposing || (!slash && !controlSearch) || event.altKey || (slash && editable)) {return}
       event.preventDefault()
       focusTaskSearch()
