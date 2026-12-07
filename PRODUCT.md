@@ -1,0 +1,50 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+People organizing projects and tasks in a workspace on their own device.
+Authenticated accounts, remote team membership and role-based collaboration
+are not implemented; the application must not imply they exist.
+
+## Product Purpose
+
+Make project and task work easy to navigate, edit and review. The primary
+workflow starts from a project and its tasks, not a dashboard of statistics.
+Supplementary views support planning, reporting, knowledge and automation.
+
+## Positioning
+
+The workspace runs locally without an account or mandatory backend. Local
+edits remain on the device unless the user explicitly exports a backup or
+stages and uploads selected encrypted Task fields. Remote previews are manual,
+authenticated and non-applying.
+
+## Operating Context
+
+The same workspace supports List, Board, Calendar, Table, Timeline and Gantt
+views, with shared Task data and view-specific preferences. Users can work
+without internet access. Backups, archived work, and optional Room transport
+are distinct from routine task editing.
+
+## Capabilities and Constraints
+
+[FEATURES.md](FEATURES.md) is the authoritative implementation inventory.
+Preserve its current behavior during interface migration. Existing Workspace
+and preference storage formats and manual Room security boundaries remain
+compatible. The working product name is uduzgak; name clearance and release
+licensing remain open.
+
+## Product Principles
+
+- Project and task work comes first; management and configuration support it.
+- Keep task editing contextual and progressive rather than displaying every
+  available operation at once.
+- Preserve local ownership, explicit network actions and recoverable errors.
+- Use one consistent interaction contract across all Task views.
+- Keep keyboard, touch and narrow-screen operation real, not decorative.
