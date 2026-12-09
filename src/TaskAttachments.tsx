@@ -18,7 +18,9 @@ export function TaskAttachments({ task, onAddTaskAttachment, onDeleteTaskAttachm
       <label htmlFor={`task-attachment-${task.id}`}>
         Add attachment for {task.title}
       </label>
+      <p className="task-attachment-note" id={`task-attachment-note-${task.id}`}>Attachment metadata only. File content is not stored.</p>
       <input
+        aria-describedby={`task-attachment-note-${task.id}`}
         id={`task-attachment-${task.id}`}
         type="file"
         onChange={(event) => {

@@ -32,9 +32,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Table | Single selectable row per Task with status, priority, due date and list; edit in the shared details panel |
 | Timeline | Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
 | Gantt | Explicit schedules, keyboard/drag edit, milestones, baselines, dependencies and conflicts, critical paths, working-week and holiday calendar, resource contention and derived forecast dates |
-| Search and sort | Title/description search, status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
+| Search and sort | Always-available title/description search and view selection; collapsible status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |
-| Bulk actions | Visible Task selection; status, priority, dates, tags, people, custom fields, project/list moves, archive, restore and delete |
+| Bulk actions | Contextual controls after visible Task selection; status, priority, dates, tags, people, custom fields, project/list moves, archive, restore and delete |
 | Templates | Reusable Task/Subtask and Project/List structure with fresh IDs |
 | Automations | Local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
 | Goals and dashboard | Manual or linked-Task goals, derived progress, counts, distributions, due-date attention and Project completion |

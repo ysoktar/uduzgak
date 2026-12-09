@@ -1,3 +1,4 @@
+import { TaskViewToolbar } from './TaskViewToolbar'
 import { TaskWorkItem, TaskWorkItemControls } from './TaskWorkItem'
 import type { TaskWorkItemCommands } from './TaskWorkItem'
 import { TaskTableView, TaskTimelineView } from './TaskCompactViews'
@@ -24,7 +25,7 @@ import type { TaskStatusTransition } from './application/task-status-transition'
 import { WorkspaceMetadataPanels } from './WorkspaceMetadataPanels'
 import type { WorkspaceMetadataCommands } from './WorkspaceMetadataPanels'
 import { useTaskTextEditing } from './TaskTextEditing'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { GanttViewControls } from './GanttViewControls'
 import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
@@ -36,10 +37,9 @@ import { summarizeTasks } from './domain/task-summary'
 import { collectTaskSubtreeIds } from './domain/task-hierarchy'
 import { useTaskRelationshipEditing } from './TaskRelationshipEditing'
 import type { TaskRelationshipCommands } from './TaskRelationshipEditing'
-import { createDefaultViewPreferences, isTaskViewMode } from './domain/view-preferences'
+import { createDefaultViewPreferences } from './domain/view-preferences'
 import type { ViewPreferences } from './domain/view-preferences'
 import type { Task, TaskStatus } from './domain/task'
-import { selectValue, taskStatuses, taskPriorities } from './select-value'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
 
@@ -157,24 +157,6 @@ export function App({
   const [activityHistoryOpen, setActivityHistoryOpen] = useState(false)
   const [showTaskFilters, setShowTaskFilters] = useState(true)
   const taskSearchRef = useRef<HTMLInputElement>(null)
-  const focusSearchOnOpen = useRef(false)
-  useEffect(() => {
-    if (showTaskFilters && focusSearchOnOpen.current) {
-      focusSearchOnOpen.current = false
-      taskSearchRef.current?.focus()
-      taskSearchRef.current?.select()
-    }
-  }, [showTaskFilters])
-
-  const focusTaskSearch = useCallback(() => {
-    if (!showTaskFilters) {
-      focusSearchOnOpen.current = true
-      setShowTaskFilters(true)
-    } else {
-      taskSearchRef.current?.focus()
-      taskSearchRef.current?.select()
-    }
-  }, [showTaskFilters])
   useEffect(() => {
     function handleTaskSearchShortcut(event: KeyboardEvent) {
       const target = event.target
@@ -191,22 +173,19 @@ export function App({
         (target.matches('input, textarea, select') || target.isContentEditable)
       if (event.defaultPrevented || event.repeat || event.isComposing || (!slash && !controlSearch) || event.altKey || (slash && editable)) {return}
       event.preventDefault()
-      focusTaskSearch()
+      taskSearchRef.current?.focus()
+      taskSearchRef.current?.select()
     }
     document.addEventListener('keydown', handleTaskSearchShortcut)
     return () => document.removeEventListener('keydown', handleTaskSearchShortcut)
-  }, [focusTaskSearch])
+  }, [])
   const [showProjects, setShowProjects] = useState(true)
-  const [filterSetName, setFilterSetName] = useState('')
-  const [savedViewName, setSavedViewName] = useState('')
   const [error, setError] = useState<string | null>(null)
   const customFields = state.customFields ?? []
   const view = useTaskViewPreferences(initialViewPreferences, customFields, onViewPreferencesChange, setError)
-  const { preferences: viewPreferences, update: updatePreferences, updateFilters: updateFilterSortPreferences,
-    switchView: changeTaskViewMode, group: taskGroup, mode: taskViewMode, savedFilterSets, savedViews } = view
+  const { preferences: viewPreferences, update: updatePreferences, group: taskGroup, mode: taskViewMode } = view
   const { projectView, query: searchQuery, status: statusFilter, priority: priorityFilter, dueDate: dueDateFilter, sort: taskSort } = viewPreferences
-  const { fields: filterableCustomFields, effectiveFilter: effectiveCustomFieldFilter, controlField: customFieldFilterControlField,
-    controlValue: customFieldFilterControlValue, sortField: activeCustomFieldSortField, effectiveSort: effectiveCustomFieldSort } = view.custom
+  const { effectiveFilter: effectiveCustomFieldFilter, effectiveSort: effectiveCustomFieldSort } = view.custom
   const textEditing = useTaskTextEditing({ rename: onRenameTask, describe: onChangeTaskDescription }, setError)
   const taskTimeEditing = useTaskTimeEditing({ onChangeTaskTimeEstimate, onAddTaskTrackedMinutes, onStartTaskTimer, onStopTaskTimer, onDeleteTaskTimeEntry }, setError)
   const customFieldEditing = useTaskCustomFieldEditing({ onChangeTaskCustomFieldValue })
@@ -374,365 +353,72 @@ export function App({
         </section>
       ) : null}
 
-      {onAddTaskAttachment && onDeleteTaskAttachment ? (
-        <p>Attachment metadata only. File content is not stored.</p>
-      ) : null}
-
-      <button type="button" className="workspace-disclosure-button" aria-controls="workspace-filters"
-        aria-expanded={showTaskFilters} onClick={() => setShowTaskFilters(value => !value)}>
-        {showTaskFilters ? "Hide task filters" : "Show task filters"}
-      </button>
-      <div id="workspace-filters" role="region" aria-label="Task filters and sorting" className="workspace-filters" hidden={!showTaskFilters}>
-      {error ? <p role="alert">{error}</p> : null}
-      <p role="status" aria-label="Task reorder result" aria-live="polite">{taskReorderResult}</p>
-      <BoardStatusFeedback interaction={board} showUndo={taskViewMode === 'board'} />
-
-      <label htmlFor="task-search">Search tasks</label>
-      <small className="task-search-shortcut-hint">Press / to search tasks</small>
-      <small className="task-search-shortcut-hint">Or use Ctrl+K / Cmd+K</small>
-      <input
-        aria-keyshortcuts="/ Control+K Meta+K"
-        id="task-search"
-        type="search"
-        enterKeyHint="search"
-        ref={taskSearchRef}
-        value={searchQuery}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            if (searchQuery !== '') {
-              updateFilterSortPreferences({ query: '' })
-            } else {
-              event.currentTarget.blur()
-            }
-          }
-        }}
-        onChange={(event) =>
-          updateFilterSortPreferences({ query: event.target.value })
-        }
-      />
-
-      <button type="button" disabled={searchQuery === ''} onClick={() => {
-        updateFilterSortPreferences({ query: '' })
-        taskSearchRef.current?.focus()
-      }}>
-        Clear task search
-      </button>
-
-      <label htmlFor="task-status-filter">Filter by status</label>
-      <select
-        id="task-status-filter"
-        value={statusFilter}
-        onChange={(event) =>
-          selectValue(event.target.value, ['all', ...taskStatuses] as const, status => updateFilterSortPreferences({ status }))
-        }
-      >
-        <option value="all">All statuses</option>
-        <option value="todo">To do</option>
-        <option value="doing">Doing</option>
-        <option value="done">Done</option>
-      </select>
-
-      <label htmlFor="task-priority-filter">Filter by priority</label>
-      <select
-        id="task-priority-filter"
-        value={priorityFilter}
-        onChange={(event) =>
-          selectValue(event.target.value, ['all', ...taskPriorities] as const, priority => updateFilterSortPreferences({ priority }))
-        }
-      >
-        <option value="all">All priorities</option>
-        <option value="low">Low</option>
-        <option value="normal">Normal</option>
-        <option value="high">High</option>
-      </select>
-
-
-
-      <label htmlFor="custom-field-filter">Custom field filter</label>
-      <select
-        id="custom-field-filter"
-        value={customFieldFilterControlField?.id ?? ''}
-        onChange={event => view.custom.selectField(event.target.value)}
-      >
-        <option value="">No custom field filter</option>
-        {filterableCustomFields.map((field) => (
-          <option key={field.id} value={field.id}>
-            {field.name}
-          </option>
-        ))}
-      </select>
-
-      {customFieldFilterControlField?.type === 'select' ? (
-        <label>
-          Filter custom field {customFieldFilterControlField.name}
-          <select
-            aria-label={`Filter custom field ${customFieldFilterControlField.name}`}
-            value={customFieldFilterControlValue}
-            onChange={event => view.custom.changeFilterValue(customFieldFilterControlField, event.target.value)}
-          >
-            <option value="">Choose option</option>
-            {(customFieldFilterControlField.options ?? []).map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : customFieldFilterControlField?.type === 'checkbox' ? (
+      <TaskViewToolbar view={view} taskSearchRef={taskSearchRef} showTaskFilters={showTaskFilters}
+        onToggleFilters={() => setShowTaskFilters(value => !value)} />
+      <div className="workspace-feedback">
+        {error ? <p role="alert">{error}</p> : null}
+        <p role="status" aria-label="Task reorder result" aria-live="polite">{taskReorderResult}</p>
+        <BoardStatusFeedback interaction={board} showUndo={taskViewMode === 'board'} />
+      </div>
+      <div className="workspace-selection" role="region" aria-label="Task selection">
         <label>
           <input
             type="checkbox"
-            aria-label={`Filter custom field ${customFieldFilterControlField.name}`}
-            checked={
-              effectiveCustomFieldFilter?.fieldId ===
-                customFieldFilterControlField.id &&
-              effectiveCustomFieldFilter.value === true
+            id="select-visible-tasks"
+            aria-label="Select all visible tasks"
+            checked={allVisibleTasksSelected}
+            onChange={(event) =>
+              changeAllVisibleTaskSelection(event.target.checked)
             }
-            onChange={event => view.custom.changeFilterValue(customFieldFilterControlField, event.target.checked)}
           />
-          Filter custom field {customFieldFilterControlField.name}
+          Select all visible tasks
         </label>
-      ) : customFieldFilterControlField ? (
-        <label>
-          Filter custom field {customFieldFilterControlField.name}
-          <input
-            aria-label={`Filter custom field ${customFieldFilterControlField.name}`}
-            type={
-              customFieldFilterControlField.type === 'number'
-                ? 'number'
-                : customFieldFilterControlField.type === 'date'
-                  ? 'date'
-                  : 'text'
-            }
-            value={customFieldFilterControlValue}
-            onChange={event => view.custom.changeFilterValue(customFieldFilterControlField, event.target.value)}
-          />
-        </label>
-      ) : null}
-
-      <label htmlFor="task-due-date-filter">Filter by due date</label>
-      <select
-        id="task-due-date-filter"
-        value={dueDateFilter}
-        onChange={(event) =>
-          selectValue(event.target.value, ['all', 'withDueDate', 'withoutDueDate'] as const, dueDate => updateFilterSortPreferences({ dueDate }))
-        }
-      >
-        <option value="all">All due dates</option>
-        <option value="withDueDate">With due date</option>
-        <option value="withoutDueDate">Without due date</option>
-      </select>
-
-
-
-      <label htmlFor="task-sort">Sort tasks</label>
-      <select
-        id="task-sort"
-        value={
-          activeCustomFieldSortField
-            ? `custom:${activeCustomFieldSortField.id}`
-            : taskSort
-        }
-        onChange={(event) => {
-          const value = event.target.value
-
-          if (value.startsWith('custom:')) {
-            updateFilterSortPreferences({
-              customFieldSortFieldId: value.slice('custom:'.length),
-            })
-            return
-          }
-
-          selectValue(value, ['created', 'title', 'dueDate', 'priority', 'manual'] as const,
-            sort => updateFilterSortPreferences({ sort, customFieldSortFieldId: undefined }))
-        }}
-      >
-        <option value="created">Created</option>
-        <option value="title">Title</option>
-        <option value="dueDate">Due date</option>
-        <option value="priority">Priority</option>
-        <option value="manual">Manual</option>
-        {filterableCustomFields.map((field) => (
-          <option key={field.id} value={`custom:${field.id}`}>
-            Custom field: {field.name}
-          </option>
-        ))}
-      </select>
-
-      <label htmlFor="task-view">Task view</label>
-      <select
-        id="task-view"
-        value={taskViewMode}
-        onChange={event => {
-          if (isTaskViewMode(event.target.value)) {changeTaskViewMode(event.target.value)}
-        }}
-      >
-        <option value="list">List</option>
-        <option value="board">Board</option>
-        <option value="calendar">Calendar</option>
-        <option value="table">Table</option>
-        <option value="timeline">Timeline</option>
-        <option value="gantt">Gantt</option>
-      </select>
-
-      <label htmlFor="task-group">Group tasks</label>
-      <select
-        id="task-group"
-        value={taskGroup}
-        onChange={(event) =>
-          selectValue(event.target.value, ['none', 'status', 'priority', 'list'] as const, group => updatePreferences({ group }))
-        }
-      >
-        <option value="none">None</option>
-        <option value="status">Status</option>
-        <option value="priority">Priority</option>
-        <option value="list">List</option>
-      </select>
-
-      <label>
-        <input
-          type="checkbox"
-          aria-label="Select all visible tasks"
-          checked={allVisibleTasksSelected}
-          onChange={(event) =>
-            changeAllVisibleTaskSelection(event.target.checked)
-          }
-        />
-        Select all visible tasks
-      </label>
-      {activeProjects.length > 0 && activeTasks.length === 0 ? (
-        <p role="status" aria-label="No tasks in workspace">No tasks yet. Add a task to a project below.</p>
-      ) : null}
-      {visibleTaskIds.length === 0 && activeTasks.length > 0 ? (
-        <div role="status" aria-label="No matching tasks">
-          <p>No tasks match the current filters.</p>
-          <button type="button" onClick={() => {
-            view.clearFilters()
-          }}>Clear filters and show tasks</button>
-        </div>
-      ) : null}
-      <span role="status" aria-label="Visible task count">
-        {visibleTaskIds.length} visible {visibleTaskIds.length === 1 ? 'task' : 'tasks'}
-      </span>
-      <span>
-        {selectedVisibleTaskIds.length}{' '}
-        {selectedVisibleTaskIds.length === 1 ? 'task' : 'tasks'} selected
-      </span>
-      {onRestoreTasks ? (
-        <span>
-          {selectedVisibleArchivedTaskIds.length}{' '}
-          {selectedVisibleArchivedTaskIds.length === 1
-            ? 'archived task'
-            : 'archived tasks'}{' '}
-          selected
+        {activeProjects.length > 0 && activeTasks.length === 0 ? (
+          <p role="status" aria-label="No tasks in workspace">No tasks yet. Add a task to a project below.</p>
+        ) : null}
+        {visibleTaskIds.length === 0 && activeTasks.length > 0 ? (
+          <div role="status" aria-label="No matching tasks">
+            <p>No tasks match the current filters.</p>
+            <button type="button" onClick={() => {
+              view.clearFilters()
+            }}>Clear filters and show tasks</button>
+          </div>
+        ) : null}
+        <span role="status" aria-label="Visible task count">
+          {visibleTaskIds.length} visible {visibleTaskIds.length === 1 ? 'task' : 'tasks'}
         </span>
-      ) : null}
-
-      <BulkTaskActions
-        bulk={bulk}
-        commands={{ onChangeTasksStatus, onChangeTasksPriority, onChangeTasksTag, onChangeTasksAssignee, onChangeTasksStartDate, onChangeTasksDueDate, onChangeTasksCustomFieldValue, onChangeTasksProject, onChangeTasksList, onArchiveTasks, onDeleteTasks }}
-        visibleTasks={visibleTasks}
-        projects={activeProjects}
-        lists={lists}
-        customFields={customFields}
-        tags={tags}
-        people={people}
-      />
-
-      <label htmlFor="filter-set-name">Filter set name</label>
-      <input
-        id="filter-set-name"
-        value={filterSetName}
-        onChange={(event) => setFilterSetName(event.target.value)}
-      />
-      <button
-        type="button"
-        onClick={() => {
-          if (view.saveFilterSet(filterSetName)) {setFilterSetName('')}
-        }}
-      >
-        Save current filters
-      </button>
-
-      {savedFilterSets.length > 0 ? (
-        <section>
-          <h2>Saved filter sets</h2>
-          <ul>
-            {savedFilterSets.map((filterSet) => (
-              <li key={filterSet.name}>
-                <span>{filterSet.name}</span>
-                <button
-                  type="button"
-                  aria-label={`Apply saved filter set ${filterSet.name}`}
-                  onClick={() => view.applyFilterSet(filterSet.name)}
-                >
-                  Apply
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Delete saved filter set ${filterSet.name}`}
-                  onClick={() => view.deleteFilterSet(filterSet.name)}
-                >
-                  Delete
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <label htmlFor="saved-view-name">Saved view name</label>
-      <input
-        id="saved-view-name"
-        value={savedViewName}
-        onChange={(event) => setSavedViewName(event.target.value)}
-      />
-      <button
-        type="button"
-        onClick={() => {
-          if (view.saveView(savedViewName)) {setSavedViewName('')}
-        }}
-      >
-        Save current view
-      </button>
-
-      {savedViews.length > 0 ? (
-        <section>
-          <h2>Saved views</h2>
-          <ul>
-            {savedViews.map((savedView) => (
-              <li key={savedView.name}>
-                <span>{savedView.name}</span>
-                <button
-                  type="button"
-                  aria-label={`Apply saved view ${savedView.name}`}
-                  onClick={() => view.applyView(savedView.name)}
-                >
-                  Apply
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Delete saved view ${savedView.name}`}
-                  onClick={() => view.deleteView(savedView.name)}
-                >
-                  Delete
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <button
-        type="button"
-        onClick={() => {
-          view.clearFilters()
-        }}
-      >
-        Clear task filters
-      </button>
-
+        <span>
+          {selectedVisibleTaskIds.length}{' '}
+          {selectedVisibleTaskIds.length === 1 ? 'task' : 'tasks'} selected
+        </span>
+        {onRestoreTasks ? (
+          <span>
+            {selectedVisibleArchivedTaskIds.length}{' '}
+            {selectedVisibleArchivedTaskIds.length === 1
+              ? 'archived task'
+              : 'archived tasks'}{' '}
+            selected
+          </span>
+        ) : null}
       </div>
+      {bulkSelectionMode ? (
+        <section className="workspace-bulk-actions" aria-label="Bulk task actions">
+          <BulkTaskActions
+            bulk={bulk}
+            onExit={() => {
+              bulk.exit()
+              document.getElementById('select-visible-tasks')?.focus()
+            }}
+            commands={{ onChangeTasksStatus, onChangeTasksPriority, onChangeTasksTag, onChangeTasksAssignee, onChangeTasksStartDate, onChangeTasksDueDate, onChangeTasksCustomFieldValue, onChangeTasksProject, onChangeTasksList, onArchiveTasks, onDeleteTasks }}
+            visibleTasks={visibleTasks}
+            projects={activeProjects}
+            lists={lists}
+            customFields={customFields}
+            tags={tags}
+            people={people}
+          />
+        </section>
+      ) : null}
       <button type="button" className="workspace-disclosure-button" aria-controls="workspace-projects"
         aria-expanded={showProjects} onClick={() => setShowProjects(value => !value)}>
         {showProjects ? "Hide projects and tasks" : "Show projects and tasks"}

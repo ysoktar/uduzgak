@@ -21,6 +21,7 @@ export interface BulkTaskCommands {
 
 interface BulkTaskActionsProps {
   bulk: ReturnType<typeof useTaskBulkSelection>
+  onExit: () => void
   commands: BulkTaskCommands
   visibleTasks: Array<Task>
   projects: WorkspaceState['projects']
@@ -31,7 +32,7 @@ interface BulkTaskActionsProps {
 }
 
 /** Bulk edit drafts live with their controls; selection remains shared by all views. */
-export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists, customFields, tags, people }: BulkTaskActionsProps) {
+export function BulkTaskActions({ bulk, onExit, commands, visibleTasks, projects, lists, customFields, tags, people }: BulkTaskActionsProps) {
   const { onChangeTasksStatus, onChangeTasksPriority, onChangeTasksTag, onChangeTasksAssignee, onChangeTasksStartDate, onChangeTasksDueDate, onChangeTasksCustomFieldValue, onChangeTasksProject, onChangeTasksList, onArchiveTasks, onDeleteTasks } = commands
   const [bulkStatus, setBulkStatus] = useState<TaskStatus>('todo')
   const [bulkPriority, setBulkPriority] = useState<TaskPriority>('normal')
@@ -44,7 +45,7 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
   const [bulkCustomFieldChecked, setBulkCustomFieldChecked] = useState(false)
   const [bulkProjectId, setBulkProjectId] = useState('')
   const [bulkListId, setBulkListId] = useState('')
-  const { enabled: bulkSelectionMode, deletePending: bulkDeletePending, setDeletePending: setBulkDeletePending } = bulk
+  const { deletePending: bulkDeletePending, setDeletePending: setBulkDeletePending } = bulk
   const { selected: selectedVisibleTaskIds, selectedSet: selectedVisibleTaskIdSet, run: runBulkAction } = bulk.active
   const selectedVisibleProjectIds = [
     ...new Set(
@@ -75,17 +76,12 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
 
   return (
     <>
-      {bulkSelectionMode ? (
-        <button
-          type="button"
-          onClick={bulk.exit}
-        >
-          Exit bulk selection mode
-        </button>
-      ) : null}
+      <button type="button" className="bulk-exit" onClick={onExit}>
+        Exit bulk selection mode
+      </button>
 
       {onChangeTasksStatus ? (
-        <>
+        <div className="bulk-action-field">
           <label htmlFor="bulk-task-status">Bulk status</label>
           <select
             id="bulk-task-status"
@@ -109,11 +105,11 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
           >
             Apply bulk status
           </button>
-        </>
+        </div>
       ) : null}
 
       {onChangeTasksPriority ? (
-        <>
+        <div className="bulk-action-field">
           <label htmlFor="bulk-task-priority">Bulk priority</label>
           <select
             id="bulk-task-priority"
@@ -137,11 +133,11 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
           >
             Apply bulk priority
           </button>
-        </>
+        </div>
       ) : null}
 
       {onChangeTasksTag && tags.length > 0 ? (
-        <>
+        <div className="bulk-action-field">
           <label htmlFor="bulk-task-tag">Bulk tag</label>
           <select
             id="bulk-task-tag"
@@ -177,11 +173,11 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
           >
             Remove bulk tag
           </button>
-        </>
+        </div>
       ) : null}
 
       {onChangeTasksAssignee && people.length > 0 ? (
-        <>
+        <div className="bulk-action-field">
           <label htmlFor="bulk-task-assignee">Bulk assignee</label>
           <select
             id="bulk-task-assignee"
@@ -225,11 +221,11 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
           >
             Unassign bulk person
           </button>
-        </>
+        </div>
       ) : null}
 
       {onChangeTasksStartDate ? (
-        <>
+        <div className="bulk-action-field">
           <label htmlFor="bulk-task-start-date">Bulk start date</label>
           <input
             id="bulk-task-start-date"
@@ -264,11 +260,11 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
           >
             Clear bulk start date
           </button>
-        </>
+        </div>
       ) : null}
 
       {onChangeTasksDueDate ? (
-        <>
+        <div className="bulk-action-field">
           <label htmlFor="bulk-task-due-date">Bulk due date</label>
           <input
             id="bulk-task-due-date"
@@ -303,11 +299,11 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
           >
             Clear bulk due date
           </button>
-        </>
+        </div>
       ) : null}
 
       {onChangeTasksCustomFieldValue && editableBulkCustomFields.length > 0 ? (
-        <>
+        <div className="bulk-action-field">
           <label htmlFor="bulk-task-custom-field">Bulk custom field</label>
           <select
             id="bulk-task-custom-field"
@@ -432,11 +428,11 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
           >
             Clear bulk custom field
           </button>
-        </>
+        </div>
       ) : null}
 
       {onChangeTasksProject ? (
-        <>
+        <div className="bulk-action-field">
           <label htmlFor="bulk-task-project">Bulk project</label>
           <select
             id="bulk-task-project"
@@ -463,11 +459,11 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
           >
             Move selected tasks to project
           </button>
-        </>
+        </div>
       ) : null}
 
       {onChangeTasksList ? (
-        <>
+        <div className="bulk-action-field">
           <label htmlFor="bulk-task-list">Bulk list</label>
           <select
             id="bulk-task-list"
@@ -499,7 +495,7 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
           selectedVisibleProjectId === null ? (
             <span>Only list clearing is available across projects.</span>
           ) : null}
-        </>
+        </div>
       ) : null}
 
       {onArchiveTasks ? (
@@ -515,7 +511,7 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
       ) : null}
 
       {onDeleteTasks ? (
-        <>
+        <div className="bulk-action-field">
           <button
             type="button"
             disabled={selectedVisibleTaskIds.length === 0}
@@ -542,7 +538,7 @@ export function BulkTaskActions({ bulk, commands, visibleTasks, projects, lists,
               </button>
             </div>
           ) : null}
-        </>
+        </div>
       ) : null}
 
     </>

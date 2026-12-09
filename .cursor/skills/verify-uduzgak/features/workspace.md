@@ -12,7 +12,7 @@
 - Reject a synthetic storage write, retain the edited title and project description, retry explicitly and verify after reload.
 - Create and select a list, delete it before submitting a task draft, and verify no stale list ID is persisted.
 - Create a task relationship and attach a file; reload to verify the relationship and metadata only, then delete the attachment.
-- Apply a bulk status change only to the visible selection, leaving hidden Tasks unchanged.
+- Apply a bulk status change only to the visible selection, leaving hidden Tasks unchanged. Bulk controls appear after selection and remain available with filters collapsed.
 
 ## How to get to it (user POV)
 

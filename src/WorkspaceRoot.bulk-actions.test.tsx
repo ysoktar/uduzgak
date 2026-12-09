@@ -36,7 +36,9 @@ describe('WorkspaceRoot bulk Task actions', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    expect(screen.queryByRole('region', { name: 'Bulk task actions' })).toBeNull()
     await user.click(screen.getByLabelText('Select all visible tasks'))
+    expect(screen.getByRole('region', { name: 'Bulk task actions' })).toBeTruthy()
     await user.selectOptions(screen.getByLabelText('Bulk status'), 'done')
     await user.click(screen.getByRole('button', { name: 'Apply bulk status' }))
 

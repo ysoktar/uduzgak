@@ -95,6 +95,7 @@ it('retains Task and Project drafts on rejection and accepts a deliberate retry'
 it('retains visible bulk selection until a successful commit', () => {
   const { store, setFailure } = fixture()
   fireEvent.click(screen.getByLabelText('Select all visible tasks'))
+  click('Hide task filters')
   input('Bulk status', 'done')
   setFailure(true)
   click('Apply bulk status')
