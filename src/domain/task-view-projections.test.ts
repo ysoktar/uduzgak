@@ -34,13 +34,11 @@ it('only projects the chosen mode while preserving its display order and heading
   expect(gantt.entries).toEqual(list.entries)
 })
 
-it('returns matching summary and detail ordering for Timeline and Table', () => {
+it('projects Timeline and Table in their native display order', () => {
   const timeline = createTaskViewProjection('timeline', tasks, [], 'none')
   if (timeline.mode !== 'timeline') {throw new Error('Missing Timeline projection')}
   expect(timeline.items.map(item => item.task.id)).toEqual(['first', 'second'])
-  expect(timeline.entries).toEqual(timeline.items.map(item => ({ type: 'task', task: item.task })))
   const table = createTaskViewProjection('table', tasks, [], 'none')
   if (table.mode !== 'table') {throw new Error('Missing Table projection')}
   expect(table.rows.map(row => [row.taskId, row.list])).toEqual([['second', 'No list'], ['first', 'No list']])
-  expect(table.entries).toEqual(tasks.map(task => ({ type: 'task', task })))
 })

@@ -36,13 +36,26 @@ interface TaskWorkItemProps extends TaskWorkItemCommands {
   reportError: (message: string | null) => void
 }
 
-export function TaskWorkItem({
-  task, parentTask, immediateSubtaskCount, viewMode, manualSort, detailsOpen, selected,
-  canChangeStatus, projectTasks, activeTasksById, board, onOpenDetails, onSelect, onReordered,
-  onTaskRemoved, reportError, onMoveTask, onMoveTaskBefore, onMoveTaskAfter,
-  onChangeTaskPriority, onChangeTaskStartDate, onChangeTaskDueDate,
-  onDuplicateTask, onSaveTaskTemplate, onArchiveTask, onDeleteTask,
-}: TaskWorkItemProps) {
+export function TaskOpenButton({ taskId, title, detailsOpen, onOpenDetails }: {
+  taskId: string
+  title: string
+  detailsOpen: boolean
+  onOpenDetails: () => void
+}) {
+  return (
+    <button type="button" id={`task-open-${taskId}`} data-task-id={taskId}
+      className="task-detail-trigger"
+      aria-label={`Open details for ${title}`}
+      aria-expanded={detailsOpen}
+      aria-controls={detailsOpen ? 'task-detail-panel' : undefined}
+      onClick={onOpenDetails}>
+      {title}
+    </button>
+  )
+}
+
+export function TaskWorkItem(props: TaskWorkItemProps) {
+  const { task, viewMode, detailsOpen, selected, onOpenDetails, onSelect } = props
   return (
     <li
       draggable={viewMode === 'board'}
@@ -59,23 +72,12 @@ export function TaskWorkItem({
           ? `${boardStatusLabel(task.status)} board task ${task.title}`
           : viewMode === 'calendar'
             ? `${task.dueDate ?? 'No due date'} calendar task ${task.title}`
-            : viewMode === 'timeline'
-              ? `Timeline task details ${task.title}`
-              : viewMode === 'gantt'
-                ? `Gantt task details ${task.title}`
-              : viewMode === 'table'
-                ? `Table task details ${task.title}`
-                : undefined
+            : viewMode === 'gantt'
+              ? `Gantt task details ${task.title}`
+              : undefined
       }
     >
-      <button type="button" id={`task-open-${task.id}`}
-        className="task-detail-trigger"
-        aria-label={`Open details for ${task.title}`}
-        aria-expanded={detailsOpen}
-        aria-controls={detailsOpen ? 'task-detail-panel' : undefined}
-        onClick={onOpenDetails}>
-        {task.title}
-      </button>
+      <TaskOpenButton taskId={task.id} title={task.title} detailsOpen={detailsOpen} onOpenDetails={onOpenDetails} />
       <label>
         <input
           type="checkbox"
@@ -87,6 +89,20 @@ export function TaskWorkItem({
         />
         <span className="task-selection-text">Select</span>
       </label>
+      <TaskWorkItemControls {...props} />
+    </li>
+  )
+}
+
+export function TaskWorkItemControls({
+  task, parentTask, immediateSubtaskCount, viewMode, manualSort,
+  canChangeStatus, projectTasks, activeTasksById, board, onReordered,
+  onTaskRemoved, reportError, onMoveTask, onMoveTaskBefore, onMoveTaskAfter,
+  onChangeTaskPriority, onChangeTaskStartDate, onChangeTaskDueDate,
+  onDuplicateTask, onSaveTaskTemplate, onArchiveTask, onDeleteTask,
+}: Omit<TaskWorkItemProps, 'detailsOpen' | 'selected' | 'onOpenDetails' | 'onSelect'>) {
+  return (
+    <>
       {viewMode === 'board' && canChangeStatus ? (
         <BoardStatusActions task={task} interaction={board} />
       ) : null}
@@ -243,6 +259,6 @@ export function TaskWorkItem({
         onSaveTaskTemplate={onSaveTaskTemplate} onArchiveTask={onArchiveTask}
         onDeleteTask={onDeleteTask} reportError={reportError}
         onTaskRemoved={onTaskRemoved} />
-    </li>
+    </>
   )
 }

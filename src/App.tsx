@@ -1,5 +1,6 @@
-import { TaskWorkItem } from './TaskWorkItem'
+import { TaskWorkItem, TaskWorkItemControls } from './TaskWorkItem'
 import type { TaskWorkItemCommands } from './TaskWorkItem'
+import { TaskTableView, TaskTimelineView } from './TaskCompactViews'
 import { WorkspaceProjectManagement } from './WorkspaceProjectManagement'
 import type { ProjectManagementCommands } from './WorkspaceProjectManagement'
 import { TaskDetailPanel } from './TaskDetailPanel'
@@ -267,10 +268,12 @@ export function App({
   function handleTaskRemoved(taskId: string) {
     const removedIds = collectTaskSubtreeIds(state.tasks, [taskId])
     if (detailTaskId && removedIds.has(detailTaskId)) {setDetailTaskId(null)}
-    const currentIndex = visibleTasks.findIndex(task => task.id === taskId)
-    const adjacentTask = visibleTasks.slice(currentIndex + 1).find(task => !removedIds.has(task.id))
-      ?? visibleTasks.slice(0, currentIndex).reverse().find(task => !removedIds.has(task.id))
-    const focusTarget = adjacentTask ? document.getElementById(`task-open-${adjacentTask.id}`) : null
+    // Use the displayed order, which can differ from the sort order in Board and Timeline.
+    const triggers = Array.from(document.querySelectorAll<HTMLButtonElement>('.task-detail-trigger'))
+    const currentIndex = triggers.findIndex(trigger => trigger.dataset.taskId === taskId)
+    const surviving = (trigger: HTMLButtonElement) => !removedIds.has(trigger.dataset.taskId ?? '')
+    const focusTarget = triggers.slice(currentIndex + 1).find(surviving)
+      ?? triggers.slice(0, currentIndex).reverse().find(surviving)
     const target = focusTarget ?? taskSearchRef.current ?? document.getElementById('workspace-content')
     target?.focus()
   }
@@ -293,6 +296,26 @@ export function App({
     run: runArchivedBulkAction,
   } = bulk.archived
   const bulkSelectionMode = bulk.enabled
+  const compactInteraction = {
+    selectedTaskId,
+    selectedTaskIds: selectedVisibleTaskIdSet,
+    onSelectTask: changeVisibleTaskSelection,
+    onOpenTask: setDetailTaskId,
+  }
+  function taskWorkItemProps(task: Task) {
+    return {
+      task, parentTask: task.parentTaskId === undefined ? undefined : index.tasksById.get(task.parentTaskId),
+      immediateSubtaskCount: index.subtaskCounts.get(task.id) ?? 0,
+      viewMode: taskViewMode, manualSort: taskSort === 'manual',
+      canChangeStatus: !!onChangeTaskStatus,
+      projectTasks: index.tasksByProject.get(task.projectId) ?? [],
+      activeTasksById: index.activeTasksById, board,
+      onReordered: setTaskReorderResult, onTaskRemoved: handleTaskRemoved, reportError: setError,
+      onMoveTask, onMoveTaskBefore, onMoveTaskAfter, onChangeTaskPriority, onChangeTaskStartDate,
+      onChangeTaskDueDate, onDuplicateTask, onSaveTaskTemplate, onArchiveTask, onDeleteTask,
+    }
+  }
+
   const gantt = useGanttInteraction({
     preferences: viewPreferences,
     updatePreferences,
@@ -762,26 +785,11 @@ export function App({
               )
             }
 
-            const parentTask =
-              task.parentTaskId === undefined
-                ? undefined
-                : index.tasksById.get(task.parentTaskId)
-            const immediateSubtaskCount = index.subtaskCounts.get(task.id) ?? 0
-            return (
-              <TaskWorkItem key={task.id} task={task} parentTask={parentTask}
-                immediateSubtaskCount={immediateSubtaskCount} viewMode={taskViewMode}
-                manualSort={taskSort === 'manual'} detailsOpen={selectedTaskId === task.id}
-                selected={selectedVisibleTaskIdSet.has(task.id)} canChangeStatus={!!onChangeTaskStatus}
-                projectTasks={projectTasks} activeTasksById={index.activeTasksById} board={board}
-                onOpenDetails={() => setDetailTaskId(task.id)}
-                onSelect={selected => changeVisibleTaskSelection(task.id, selected)}
-                onReordered={setTaskReorderResult} onTaskRemoved={handleTaskRemoved}
-                reportError={setError}
-                onMoveTask={onMoveTask} onMoveTaskBefore={onMoveTaskBefore} onMoveTaskAfter={onMoveTaskAfter}
-                onChangeTaskPriority={onChangeTaskPriority} onChangeTaskStartDate={onChangeTaskStartDate}
-                onChangeTaskDueDate={onChangeTaskDueDate} onDuplicateTask={onDuplicateTask}
-                onSaveTaskTemplate={onSaveTaskTemplate} onArchiveTask={onArchiveTask} onDeleteTask={onDeleteTask} />
-            )
+            return <TaskWorkItem key={task.id} {...taskWorkItemProps(task)}
+              detailsOpen={selectedTaskId === task.id}
+              selected={selectedVisibleTaskIdSet.has(task.id)}
+              onOpenDetails={() => setDetailTaskId(task.id)}
+              onSelect={selected => changeVisibleTaskSelection(task.id, selected)} />
           }
 
           return (
@@ -810,49 +818,6 @@ export function App({
                       onCaptureTaskGanttBaseline={onCaptureTaskGanttBaseline}
                     />
                   ) : null}
-                  {projection.mode === 'timeline' ? (
-                    <ol
-                      className="task-timeline-summary"
-                      aria-label={`Task timeline for ${project.name}`}
-                    >
-                      {projection.items.map((item) => (
-                        <li
-                          key={item.task.id}
-                          aria-label={`${item.dueDateLabel} timeline item ${item.task.title}`}
-                        >
-                          <span>{item.dueDateLabel}</span>
-                          <span>{item.task.title}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : null}
-                  {projection.mode === 'table' ? (
-                    <table
-                      className="task-table-summary"
-                      aria-label={`Task table for ${project.name}`}
-                    >
-                      <thead>
-                        <tr>
-                          <th scope="col">Title</th>
-                          <th scope="col">Status</th>
-                          <th scope="col">Priority</th>
-                          <th scope="col">Due date</th>
-                          <th scope="col">List</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {projection.rows.map((row) => (
-                          <tr key={row.taskId}>
-                            <td>{row.title}</td>
-                            <td>{row.status}</td>
-                            <td>{row.priority}</td>
-                            <td>{row.dueDate}</td>
-                            <td>{row.list}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  ) : null}
                   {taskViewMode === 'board' ? (
                     <>
                       {searchQuery !== '' || statusFilter !== 'all' || priorityFilter !== 'all' || dueDateFilter !== 'all' || effectiveCustomFieldFilter !== undefined ? (
@@ -868,7 +833,11 @@ export function App({
                       <p id={`board-keyboard-help-${project.id}`}>Use status buttons or the status selector to move tasks without dragging.</p>
                     </>
                   ) : null}
-                  {projection.mode === 'board' ? (
+                  {projection.mode === 'table' ? (
+                    <TaskTableView projectName={project.name} rows={projection.rows} interaction={compactInteraction} />
+                  ) : projection.mode === 'timeline' ? (
+                    <TaskTimelineView projectName={project.name} items={projection.items} interaction={compactInteraction} />
+                  ) : projection.mode === 'board' ? (
                     <ul className="task-board" aria-label={`Board for ${project.name}`}>
                       {projection.columns.map(column => (
                         <BoardColumn key={column.key} projectId={project.id} status={column.key}
@@ -879,17 +848,7 @@ export function App({
                     </ul>
                   ) : (
                     <ul
-                      className={
-                        taskViewMode === 'calendar'
-                            ? 'task-calendar'
-                            : taskViewMode === 'timeline'
-                              ? 'task-timeline-details'
-                              : taskViewMode === 'gantt'
-                                ? 'task-gantt-details'
-                              : taskViewMode === 'table'
-                                ? 'task-table-details'
-                                : undefined
-                      }
+                      className={taskViewMode === 'calendar' ? 'task-calendar' : taskViewMode === 'gantt' ? 'task-gantt-details' : undefined}
                     >
                       {projection.entries.map((entry) => {
                         if (entry.type === 'group') {
@@ -1067,7 +1026,13 @@ export function App({
           onChangeTaskList={onChangeTaskList} onChangeTaskProject={onChangeTaskProject}
           onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment}
           onChangeTaskRecurrence={onChangeTaskRecurrence}
-          reportError={setError} onClose={closeTaskDetails} />
+          reportError={setError} onClose={closeTaskDetails}>
+          {taskViewMode === 'table' || taskViewMode === 'timeline' ? (
+            <section className="task-detail-quick-edit" aria-label="Task properties">
+              <TaskWorkItemControls key={selectedTask.id} {...taskWorkItemProps(selectedTask)} />
+            </section>
+          ) : null}
+        </TaskDetailPanel>
       ) : null}
     </main>
     </>

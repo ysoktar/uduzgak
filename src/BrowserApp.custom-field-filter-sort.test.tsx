@@ -141,8 +141,8 @@ describe('BrowserApp Custom Field filtering and sorting', () => {
     ).toBe(true)
 
     change('Task view', 'table')
-    expect(screen.getByLabelText('Table task details Alpha task')).toBeTruthy()
-    expect(screen.queryByLabelText('Table task details Beta task')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Open details for Alpha task' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Open details for Beta task' })).toBeNull()
 
     const persisted = loadViewPreferences(storage)
     expect(persisted.customFieldFilter).toEqual({

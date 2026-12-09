@@ -23,8 +23,8 @@ type TaskEntry =
   | { type: 'calendar-section'; key: string; label: string }
 
 type TaskViewProjection =
-  | { mode: 'table'; entries: Array<TaskEntry>; rows: Array<TaskTableRow> }
-  | { mode: 'timeline'; entries: Array<TaskEntry>; items: Array<TaskTimelineItem> }
+  | { mode: 'table'; rows: Array<TaskTableRow> }
+  | { mode: 'timeline'; items: Array<TaskTimelineItem> }
   | { mode: 'board'; columns: Array<TaskBoardColumn> }
   | { mode: Exclude<TaskViewMode, 'table' | 'timeline' | 'board'>; entries: Array<TaskEntry> }
 
@@ -47,12 +47,10 @@ export function createTaskViewProjection(
         { type: 'calendar-section', key: section.key, label: section.label },
         ...taskEntries(section.tasks),
       ]) }
-    case 'timeline': {
-      const items = createTaskTimelineItems(tasks)
-      return { mode, items, entries: taskEntries(items.map(item => item.task)) }
-    }
+    case 'timeline':
+      return { mode, items: createTaskTimelineItems(tasks) }
     case 'table':
-      return { mode, rows: createTaskTableRows(tasks, lists), entries: taskEntries(tasks) }
+      return { mode, rows: createTaskTableRows(tasks, lists) }
     case 'list':
       return { mode, entries: group === 'none' ? taskEntries(tasks) : groupTasks(tasks, group, lists).flatMap(bucket => [
         { type: 'group', key: bucket.key, label: bucket.label },

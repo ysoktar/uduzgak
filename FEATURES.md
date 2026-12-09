@@ -29,8 +29,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | List | Flat or grouped by status, priority or List |
 | Board | Independent To do/Doing/Done task stacks with full-column drop targets; pointer and keyboard moves, filter reset and safe one-step Undo |
 | Calendar | Due-date sections in calendar order, undated Tasks last |
-| Table | Title, status, priority, due date and list summary; shared Task editing |
-| Timeline | Due-date order and undated Tasks last |
+| Table | Single selectable row per Task with status, priority, due date and list; edit in the shared details panel |
+| Timeline | Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
 | Gantt | Explicit schedules, keyboard/drag edit, milestones, baselines, dependencies and conflicts, critical paths, working-week and holiday calendar, resource contention and derived forecast dates |
 | Search and sort | Title/description search, status/priority/due-date and custom-field filters; created/title/due-date/priority/manual/custom-field sort |
 | Preferences | Per-view filters/sort, shared project focus and List grouping; saved filter sets and saved views |

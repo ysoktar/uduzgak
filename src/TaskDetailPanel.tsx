@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 import type { Task } from './domain/task'
 import type { WorkspaceState } from './domain/workspace'
 import { TaskRelationshipEditor } from './TaskRelationshipEditing'
@@ -40,12 +41,13 @@ interface TaskDetailPanelProps extends TaskDetailCommands {
   taskTimeEditing: ReturnType<typeof useTaskTimeEditing>
   reportError: (message: string | null) => void
   onClose: () => void
+  children?: ReactNode
 }
 
 export function TaskDetailPanel({
   task, people, tags, customFields, lists, activeProjects,
   relationshipEditing, customFieldEditing, subtaskEditing, taskChecklistEditing,
-  textEditing, taskTimeEditing, reportError, onClose,
+  textEditing, taskTimeEditing, reportError, onClose, children,
   onChangeTaskAssignee, onChangeTaskTag, onChangeTaskList, onChangeTaskProject,
   onAddTaskAttachment, onDeleteTaskAttachment, onChangeTaskRecurrence,
 }: TaskDetailPanelProps) {
@@ -61,6 +63,7 @@ export function TaskDetailPanel({
         <h2 tabIndex={-1} ref={headingRef}>Task details: {task.title}</h2>
         <button type="button" onClick={onClose}>Close task details</button>
       </div>
+      {children}
       <TaskTextEditor task={task} editing={textEditing} />
       <TaskRelationshipEditor task={task} editing={relationshipEditing} />
 

@@ -277,47 +277,129 @@ textarea {
   border-left: 3px solid #cbd5e1;
 }
 
-.task-table-summary {
+.task-table-scroll {
+  max-width: 100%;
+  margin-block: 16px;
+  overflow-x: auto;
+  border: 1px solid var(--workspace-border);
+  border-radius: 8px;
+}
+
+.task-table {
   width: 100%;
-  margin-top: 20px;
+  min-width: 540px;
   border-collapse: collapse;
+  font-size: 0.875rem;
 }
 
-.task-table-summary th,
-.task-table-summary td {
-  padding: 10px 12px;
-  border: 1px solid #dbe0e7;
+.task-table th,
+.task-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--workspace-border);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
 }
 
-.task-table-summary th {
+.task-table th {
   background: #eef2f6;
+  font-weight: 600;
 }
 
-.task-table-details {
-  margin-top: 14px;
+.task-table th:first-child {
+  width: 35%;
 }
 
-.task-timeline-summary {
-  margin: 20px 0 0;
-  padding: 0;
+.task-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.task-row-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.task-row-selection {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 36px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.task-row-heading input[type='checkbox'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--workspace-accent);
+}
+
+.task-row-heading .task-detail-trigger {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+
+.task-timeline {
+  display: grid;
+  gap: 0;
+  padding: 0 0 0 12px;
+  margin: 16px 0;
   list-style: none;
-  display: grid;
-  gap: 10px;
+  border-inline-start: 2px solid var(--workspace-border);
 }
 
-.task-timeline-summary > li {
+.task-timeline > li {
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
-  gap: 12px;
-  padding: 10px 12px;
-  border-left: 3px solid #cbd5e1;
-  background: #f8fafc;
+  grid-template-columns: minmax(96px, 124px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--workspace-border);
+  background: transparent;
 }
 
-.task-timeline-details {
-  margin-top: 14px;
+.task-timeline > li > time,
+.task-timeline > li > span {
+  grid-column: auto;
+  font-size: 0.85rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #596273;
+}
+
+@container (max-width: 360px) {
+  .task-timeline > li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+.task-detail-quick-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--workspace-border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.task-detail-quick-edit > label {
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 /* Critical-path markings remain readable without relying on color alone. */
@@ -475,17 +557,6 @@ textarea {
   letter-spacing: -0.035em;
 }
 
-/* Fixed Task table cells wrap long titles and values on narrow screens. */
-.task-table-summary {
-  table-layout: fixed;
-  max-width: 100%;
-}
-.task-table-summary th,
-.task-table-summary td {
-  overflow-wrap: anywhere;
-  min-width: 0;
-}
-
 /* Navigable, keyboard-visible entrypoints to the existing Workspace panels. */
 .workspace-section-nav {
   display: flex;
@@ -575,10 +646,6 @@ textarea {
     position: static;
     gap: 8px;
     padding: 10px;
-  }
-  .task-table-details {
-    max-width: 100%;
-    overflow-x: auto;
   }
 }
 

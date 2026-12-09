@@ -6,7 +6,7 @@
 - Create a Project and Task through the normal forms.
 - Open the task Actions disclosure and press Escape to close it; low-frequency actions are not displayed by default.
 - Open one Task details panel from its title, and close it to return to the working view.
-- Keep checklist and tracked-time drafts when switching views; save both through the ordinary UI.
+- Keep checklist and tracked-time drafts when switching views; save both through the ordinary UI. Verify one entry per task in Table and Timeline, editing in the details panel, and no page-wide horizontal overflow at 390 px.
 - Create a text custom field, save its value on blur and reload.
 - Change Task status and restore from local storage after reload.
 - Reject a synthetic storage write, retain the edited title and project description, retry explicitly and verify after reload.
