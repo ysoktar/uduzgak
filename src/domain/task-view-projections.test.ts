@@ -23,15 +23,13 @@ it('only projects the chosen mode while preserving its display order and heading
   ])
   const calendar = createTaskViewProjection('calendar', tasks, [], 'none')
   if (calendar.mode !== 'calendar') {throw new Error('Missing Calendar projection')}
-  expect(calendar.entries).toEqual([
-    { type: 'calendar-section', key: '2026-10-20', label: '2026-10-20' },
-    { type: 'task', task: tasks[1] },
-    { type: 'calendar-section', key: 'undated', label: 'No due date' },
-    { type: 'task', task: tasks[0] },
+  expect(calendar.sections).toEqual([
+    { key: '2026-10-20', label: '2026-10-20', tasks: [tasks[1]] },
+    { key: 'undated', label: 'No due date', tasks: [tasks[0]] },
   ])
   const gantt = createTaskViewProjection('gantt', tasks, [], 'none')
   if (gantt.mode !== 'gantt') {throw new Error('Missing Gantt projection')}
-  expect(gantt.entries).toEqual(list.entries)
+  expect(gantt).toEqual({ mode: 'gantt' })
 })
 
 it('projects Timeline and Table in their native display order', () => {

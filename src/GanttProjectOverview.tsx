@@ -1,3 +1,5 @@
+import { TaskRowHeading } from './TaskCompactViews'
+import type { RowInteraction } from './TaskCompactViews'
 import { GanttResourceSummary } from './GanttResourceSummary'
 import { GanttResourceDates } from './GanttResourceDates'
 import { GanttCriticalSummary } from './GanttCriticalSummary'
@@ -13,13 +15,16 @@ import {
 import { createTaskGanttResourceOverview } from './domain/task-gantt-resource-overview'
 import { createTaskGanttOverviewSelection } from './domain/task-gantt-overview-selection'
 
-export function GanttProjectOverview({ projectName, tasks, relationships, gantt, onChangeTaskMilestone, onCaptureTaskGanttBaseline }: {
+const DAY_MS = 86_400_000
+const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / DAY_MS
+const dayDate = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10)
+
+export function GanttProjectOverview({ projectName, tasks, relationships, gantt, interaction }: {
   projectName: string
   tasks: Array<Task>
   relationships: Array<TaskRelationship>
   gantt: GanttInteraction
-  onChangeTaskMilestone?: (taskId: string, isMilestone: boolean) => void
-  onCaptureTaskGanttBaseline?: (taskId: string) => void
+  interaction: RowInteraction
 }) {
   const {
     criticalOnly: ganttOverviewCriticalOnly,
@@ -72,6 +77,14 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
   )
   const ganttScheduleConflicts = createTaskGanttScheduleConflicts(tasks, relationships)
   const ganttTaskNames = new Map(tasks.map((task) => [task.id, task.title] as const))
+  const scheduled = ganttItems.flatMap(item => item.startDate && item.dueDate
+    ? [{ start: dayNumber(item.startDate), end: dayNumber(item.dueDate) }] : [])
+  const first = scheduled.reduce((minimum, range) => Math.min(minimum, range.start), Infinity)
+  const last = scheduled.reduce((maximum, range) => Math.max(maximum, range.end), -Infinity)
+  const span = last - first + 1
+  const overviewIds = new Set(ganttOverviewItems.map(item => item.task.id))
+  const hiddenItems = ganttItems.filter(item => !overviewIds.has(item.task.id))
+
   return (
     <>
       {ganttCriticalPath ? (
@@ -97,13 +110,19 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
           excludedDateCount={ganttNonWorkingDates.length}
         />
       ) : null}
+      {scheduled.length > 0 ? (
+        <div className="gantt-axis" aria-label="Gantt date range">
+          <time dateTime={dayDate(first)}>{dayDate(first)}</time>
+          <span>{span} {span === 1 ? 'day' : 'days'}</span>
+          <time dateTime={dayDate(last)}>{dayDate(last)}</time>
+        </div>
+      ) : null}
       <ol
         className="task-gantt-summary"
         aria-label={`Task Gantt for ${projectName}`}
       >
         {ganttOverviewItems.map((item) => {
           const criticalRow = ganttCriticalRows.get(item.task.id)
-          const draft = gantt.draft(item.task)
           const resourceRow = ganttResourceRows.get(item.task.id)
           const workingRow = ganttWorkingRows.get(item.task.id)
           const projectedRow = ganttProjectedWorkingRows.get(item.task.id)
@@ -112,138 +131,110 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
             <li
               key={item.task.id}
               className={criticalRow?.isCritical ? 'task-gantt-critical' : undefined}
-              draggable={gantt.canSchedule}
-              onDragStart={(event) =>
-                event.dataTransfer.setData('text/plain', item.task.id)
-              }
               aria-label={
                 item.isScheduled
                   ? `${item.startDate} to ${item.dueDate} Gantt item ${item.task.title}`
                   : `Unscheduled Gantt item ${item.task.title}`
               }
             >
-              <span>{item.task.title}</span>
-              <GanttResourceDates taskTitle={item.task.title} dates={ganttResourceDatesByTask.get(item.task.id)} />
-              {resourceRow && resourceRow.resourceWaitDays > 0 ? (
-                <span aria-label={`Gantt resource wait for ${item.task.title}`}>
-                  {resourceRow.resourceWaitDays} working days waiting for an assigned person
-                </span>
-              ) : null}
-              {resourceRow ? (
-                <span aria-label={`Gantt resource slot for ${item.task.title}`}>
-                  {resourceRow.earliestStart}–{resourceRow.earliestFinish} logical working-day slots
-                </span>
-              ) : null}
-              {criticalRow ? (
-                <span aria-label={`Critical path status for ${item.task.title}`}>
-                  {criticalRow.isCritical
-                    ? 'Critical (0 days slack)'
-                    : `Not critical (${criticalRow.slackDays} days slack)`}
-                </span>
-              ) : null}
-              {workingRow ? (
-                <span aria-label={`Gantt working-day status for ${item.task.title}`}>
-                  {workingRow.isCritical
-                    ? 'Critical (0 working days slack)'
-                    : `Not critical (${workingRow.slackDays} working days slack)`}
-                </span>
-              ) : null}
-              {projectedRow ? (
-                <span aria-label={`Gantt projected working dates for ${item.task.title}`}>
-                  {`Earliest ${projectedRow.earliestStartDate} to ${projectedRow.earliestFinishDate}; latest ${projectedRow.latestStartDate} to ${projectedRow.latestFinishDate} (derived, not saved)`}
-                </span>
-              ) : null}
-              {ganttShowLogicalOffsets && criticalRow ? (
-                <span aria-label={`Gantt logical offsets for ${item.task.title}`}>
-                  {`Earliest ${criticalRow.earliestStart} to ${criticalRow.earliestFinish} days; latest ${criticalRow.latestStart} to ${criticalRow.latestFinish} days`}
-                </span>
-              ) : null}
-              {item.task.isMilestone ? <span>Milestone</span> : null}
-              {item.task.ganttBaseline ? (
-                <span>Baseline {createTaskGanttBaselineComparison(item.task)}</span>
-              ) : null}
-              {onChangeTaskMilestone ? (
-                <button
-                  type="button"
-                  onClick={() => onChangeTaskMilestone(item.task.id, !item.task.isMilestone)}
-                >
-                  {item.task.isMilestone ? `Unmark milestone ${item.task.title}` : `Mark milestone ${item.task.title}`}
-                </button>
-              ) : null}
-              {onCaptureTaskGanttBaseline ? (
-                <button
-                  type="button"
-                  disabled={!item.isScheduled}
-                  onClick={() => onCaptureTaskGanttBaseline(item.task.id)}
-                >
-                  Capture Gantt baseline for {item.task.title}
-                </button>
-              ) : null}
-              {item.isScheduled ? (
-                <span>{item.startDate} to {item.dueDate}</span>
-              ) : (
-                <span>Unscheduled</span>
-              )}
-              {gantt.canSchedule ? (
-                <span>
-                  <label>
-                    Gantt start for {item.task.title}
-                    <input
-                      type="date"
-                      value={draft.startDate}
-                      onChange={(event) =>
-                        gantt.updateDraft(item.task, { startDate: event.target.value })
-                      }
-                    />
-                  </label>
-                  <label>
-                    Gantt due for {item.task.title}
-                    <input
-                      type="date"
-                      value={draft.dueDate}
-                      onChange={(event) =>
-                        gantt.updateDraft(item.task, { dueDate: event.target.value })
-                      }
-                    />
-                  </label>
-                  <span
-                    aria-label={`Drop Gantt schedule for ${item.task.title}`}
-                    onDragOver={(event) => event.preventDefault()}
-                    onDrop={(event) => {
+              <TaskRowHeading taskId={item.task.id} title={item.task.title} interaction={interaction} />
+              {item.startDate && item.dueDate ? (
+                <div className="gantt-track" aria-label={`Move schedule for ${item.task.title}`}
+                  onDragOver={event => {
+                    if (gantt.canSchedule && event.dataTransfer.types.includes('application/x-uduzgak-gantt-task')) {
                       event.preventDefault()
-                      if (
-                        event.dataTransfer.getData('text/plain') !==
-                        item.task.id
-                      ) {
-                        return
-                      }
-                      gantt.applySchedule(
-                        item.task.id,
-                        draft.startDate,
-                        draft.dueDate,
-                      )
-                    }}
-                  >
-                    Drop schedule here
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      gantt.applySchedule(
-                        item.task.id,
-                        draft.startDate,
-                        draft.dueDate,
-                      )
                     }
-                  >
-                    Apply Gantt schedule for {item.task.title}
-                  </button>
-                </span>
+                  }}
+                  onDrop={event => {
+                    event.preventDefault()
+                    if (!gantt.canSchedule || event.dataTransfer.getData('application/x-uduzgak-gantt-task') !== item.task.id
+                      || !item.startDate || !item.dueDate) {return}
+                    const rect = event.currentTarget.getBoundingClientRect()
+                    if (rect.width <= 0) {return}
+                    const duration = dayNumber(item.dueDate) - dayNumber(item.startDate)
+                    const grabOffset = Number(event.dataTransfer.getData('application/x-uduzgak-gantt-offset'))
+                    if (!Number.isFinite(grabOffset)) {return}
+                    const offset = Math.floor((event.clientX - rect.left) / rect.width * span) - grabOffset
+                    const start = first + Math.max(0, Math.min(span - duration - 1, offset))
+                    gantt.applySchedule(item.task.id, dayDate(start), dayDate(start + duration))
+                  }}>
+                  <span className="gantt-bar" draggable={gantt.canSchedule}
+                    aria-label={`Schedule bar for ${item.task.title}`}
+                    title={gantt.canSchedule ? 'Drag to move within the displayed range, or open task details to edit dates' : undefined}
+                    onDragStart={event => {
+                      const rect = event.currentTarget.getBoundingClientRect()
+                      if (!item.startDate || !item.dueDate) {return}
+                      const duration = dayNumber(item.dueDate) - dayNumber(item.startDate) + 1
+                      const offset = rect.width > 0 ? Math.min(duration - 1, Math.max(0,
+                        Math.floor((event.clientX - rect.left) / rect.width * duration))) : 0
+                      event.dataTransfer.setData('application/x-uduzgak-gantt-task', item.task.id)
+                      event.dataTransfer.setData('application/x-uduzgak-gantt-offset', String(offset))
+                      event.dataTransfer.effectAllowed = 'move'
+                    }}
+                    style={{
+                      insetInlineStart: `${(dayNumber(item.startDate) - first) / span * 100}%`,
+                      width: `${(dayNumber(item.dueDate) - dayNumber(item.startDate) + 1) / span * 100}%`,
+                    }} />
+                </div>
               ) : null}
+              <div className="gantt-row-metadata">
+                <GanttResourceDates taskTitle={item.task.title} dates={ganttResourceDatesByTask.get(item.task.id)} />
+                {resourceRow && resourceRow.resourceWaitDays > 0 ? (
+                  <span aria-label={`Gantt resource wait for ${item.task.title}`}>
+                    {resourceRow.resourceWaitDays} working days waiting for an assigned person
+                  </span>
+                ) : null}
+                {resourceRow ? (
+                  <span aria-label={`Gantt resource slot for ${item.task.title}`}>
+                    {resourceRow.earliestStart}–{resourceRow.earliestFinish} logical working-day slots
+                  </span>
+                ) : null}
+                {criticalRow ? (
+                  <span aria-label={`Critical path status for ${item.task.title}`}>
+                    {criticalRow.isCritical
+                      ? 'Critical (0 days slack)'
+                      : `Not critical (${criticalRow.slackDays} days slack)`}
+                  </span>
+                ) : null}
+                {workingRow ? (
+                  <span aria-label={`Gantt working-day status for ${item.task.title}`}>
+                    {workingRow.isCritical
+                      ? 'Critical (0 working days slack)'
+                      : `Not critical (${workingRow.slackDays} working days slack)`}
+                  </span>
+                ) : null}
+                {projectedRow ? (
+                  <span aria-label={`Gantt projected working dates for ${item.task.title}`}>
+                    {`Earliest ${projectedRow.earliestStartDate} to ${projectedRow.earliestFinishDate}; latest ${projectedRow.latestStartDate} to ${projectedRow.latestFinishDate} (derived, not saved)`}
+                  </span>
+                ) : null}
+                {ganttShowLogicalOffsets && criticalRow ? (
+                  <span aria-label={`Gantt logical offsets for ${item.task.title}`}>
+                    {`Earliest ${criticalRow.earliestStart} to ${criticalRow.earliestFinish} days; latest ${criticalRow.latestStart} to ${criticalRow.latestFinish} days`}
+                  </span>
+                ) : null}
+                {item.task.isMilestone ? <span>Milestone</span> : null}
+                {item.task.ganttBaseline ? (
+                  <span>Baseline {createTaskGanttBaselineComparison(item.task)}</span>
+                ) : null}
+                {item.isScheduled ? (
+                  <span>{item.startDate} to {item.dueDate}</span>
+                ) : (
+                  <span>Unscheduled</span>
+                )}
+              </div>
             </li>
           )
         })}
       </ol>
+      {hiddenItems.length > 0 ? (
+        <div className="gantt-excluded">
+          <h3>Outside critical-path filter</h3>
+          <ul>{hiddenItems.map(({ task }) => (
+            <li key={task.id}><TaskRowHeading taskId={task.id} title={task.title} interaction={interaction} /></li>
+          ))}</ul>
+        </div>
+      ) : null}
       {ganttOverviewEdges.length > 0 ? (
         <ol
           className="task-gantt-dependency-lines"

@@ -34,6 +34,7 @@ describe('WorkspaceRoot Gantt milestones and baselines', () => {
         projectView: project.id, viewMode: 'gantt',
       })}
     />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open details for Quality gate' }))
     const gantt = screen.getByRole('list', { name: 'Task Gantt for Launch' })
     expect(within(gantt).queryByText('Milestone')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Mark milestone Quality gate' }))

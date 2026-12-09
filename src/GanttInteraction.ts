@@ -11,8 +11,6 @@ import type { ViewPreferences } from './domain/view-preferences'
 import type { GanttViewControlsProps } from './GanttViewControls'
 import { errorMessage } from './workspace-ui-error'
 
-type ScheduleDraft = { startDate: string; dueDate: string }
-
 interface GanttInteractionOptions {
   preferences: ViewPreferences
   updatePreferences: (patch: Partial<ViewPreferences>) => void
@@ -24,15 +22,10 @@ interface GanttInteractionOptions {
   onSelect: (ids: Array<string>) => void
 }
 
-function defaultDraft(task: Task): ScheduleDraft {
-  return { startDate: task.startDate ?? '', dueDate: task.dueDate ?? '' }
-}
-
 export function useGanttInteraction({
   preferences, updatePreferences, onError, onChangeSchedule,
   visibleProjects, visibleTasks, relationships, onSelect,
 }: GanttInteractionOptions) {
-  const [drafts, setDrafts] = useState<Record<string, ScheduleDraft>>({})
   const [criticalOnly, setCriticalOnly] = useState(false)
   const [showLogicalOffsets, setShowLogicalOffsets] = useState(false)
   const [showWorkingDays, setShowWorkingDays] = useState(false)
@@ -90,13 +83,6 @@ export function useGanttInteraction({
     controls,
     workingWeekdays,
     canSchedule: onChangeSchedule !== undefined,
-    draft: (task: Task) => drafts[task.id] ?? defaultDraft(task),
-    updateDraft(task: Task, patch: Partial<ScheduleDraft>) {
-      setDrafts(current => ({
-        ...current,
-        [task.id]: { ...(current[task.id] ?? defaultDraft(task)), ...patch },
-      }))
-    },
     applySchedule(taskId: string, startDate: string, dueDate: string) {
       if (!onChangeSchedule) {return}
       try {

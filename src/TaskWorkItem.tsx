@@ -60,22 +60,8 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
     <li
       draggable={viewMode === 'board'}
       onDragStart={viewMode === 'board' ? event => startBoardDrag(event, task.id) : undefined}
-      className={
-        viewMode === 'board'
-          ? 'task-work-item task-board-card'
-          : viewMode === 'calendar'
-            ? 'task-work-item task-calendar-card'
-            : 'task-work-item'
-      }
-      aria-label={
-        viewMode === 'board'
-          ? `${boardStatusLabel(task.status)} board task ${task.title}`
-          : viewMode === 'calendar'
-            ? `${task.dueDate ?? 'No due date'} calendar task ${task.title}`
-            : viewMode === 'gantt'
-              ? `Gantt task details ${task.title}`
-              : undefined
-      }
+      className={viewMode === 'board' ? 'task-work-item task-board-card' : 'task-work-item'}
+      aria-label={viewMode === 'board' ? `${boardStatusLabel(task.status)} board task ${task.title}` : undefined}
     >
       <TaskOpenButton taskId={task.id} title={task.title} detailsOpen={detailsOpen} onOpenDetails={onOpenDetails} />
       <label>

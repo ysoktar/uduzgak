@@ -2,14 +2,14 @@ import type { TaskTableRow } from './domain/task-table'
 import type { TaskTimelineItem } from './domain/task-timeline'
 import { TaskOpenButton } from './TaskWorkItem'
 
-interface RowInteraction {
+export interface RowInteraction {
   selectedTaskId?: string
   selectedTaskIds: ReadonlySet<string>
   onSelectTask: (taskId: string, selected: boolean) => void
   onOpenTask: (taskId: string) => void
 }
 
-function TaskRowHeading({ taskId, title, interaction }: {
+export function TaskRowHeading({ taskId, title, interaction }: {
   taskId: string
   title: string
   interaction: RowInteraction

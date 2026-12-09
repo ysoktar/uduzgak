@@ -3,6 +3,7 @@ import type { TaskList } from './task-list'
 import { createTaskBoardColumns } from './task-board'
 import type { TaskBoardColumn } from './task-board'
 import { createTaskCalendarSections } from './task-calendar'
+import type { TaskCalendarSection } from './task-calendar'
 import { groupTasks } from './task-group'
 
 import type { TaskGroup } from './task-group'
@@ -20,13 +21,14 @@ import type { TaskViewMode } from './view-preferences'
 type TaskEntry =
   | { type: 'task'; task: Task }
   | { type: 'group'; key: string; label: string }
-  | { type: 'calendar-section'; key: string; label: string }
 
 type TaskViewProjection =
   | { mode: 'table'; rows: Array<TaskTableRow> }
   | { mode: 'timeline'; items: Array<TaskTimelineItem> }
   | { mode: 'board'; columns: Array<TaskBoardColumn> }
-  | { mode: Exclude<TaskViewMode, 'table' | 'timeline' | 'board'>; entries: Array<TaskEntry> }
+  | { mode: 'calendar'; sections: Array<TaskCalendarSection> }
+  | { mode: 'gantt' }
+  | { mode: 'list'; entries: Array<TaskEntry> }
 
 function taskEntries(tasks: Array<Task>): Array<TaskEntry> {
   return tasks.map(task => ({ type: 'task', task }))
@@ -43,10 +45,7 @@ export function createTaskViewProjection(
     case 'board':
       return { mode, columns: createTaskBoardColumns(tasks) }
     case 'calendar':
-      return { mode, entries: createTaskCalendarSections(tasks).flatMap(section => [
-        { type: 'calendar-section', key: section.key, label: section.label },
-        ...taskEntries(section.tasks),
-      ]) }
+      return { mode, sections: createTaskCalendarSections(tasks) }
     case 'timeline':
       return { mode, items: createTaskTimelineItems(tasks) }
     case 'table':
@@ -57,6 +56,6 @@ export function createTaskViewProjection(
         ...taskEntries(bucket.tasks),
       ]) }
     case 'gantt':
-      return { mode, entries: taskEntries(tasks) }
+      return { mode }
   }
 }

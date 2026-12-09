@@ -320,6 +320,7 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_count(2)
         elif feature == 'gantt':
             page.get_by_label('Task view', exact=True).select_option('gantt')
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             page.get_by_label(f'Gantt start for {TASK}', exact=True).fill('2026-12-06')
             page.get_by_label(f'Gantt due for {TASK}', exact=True).fill('2026-12-08')
             page.get_by_role('button', name=f'Apply Gantt schedule for {TASK}', exact=True).press('Enter')
@@ -338,6 +339,7 @@ def run_feature(feature, browser, url, evidence):
             page.get_by_label('Task view', exact=True).select_option('gantt')
             expect(workweek).to_have_attribute('aria-pressed', 'true')
             page.reload(wait_until='domcontentloaded')
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             expect(page.get_by_label(f'Start date for {TASK}', exact=True)).to_have_value('2026-12-06')
             expect(page.get_by_label(f'Due date for {TASK}', exact=True)).to_have_value('2026-12-08')
             page.get_by_role('button', name='Show Gantt working-day analysis', exact=True).click()

@@ -1,3 +1,5 @@
+import { TaskCalendarView } from './TaskCalendarView'
+import { GanttScheduleEditor } from './GanttScheduleEditor'
 import { TaskViewToolbar } from './TaskViewToolbar'
 import { TaskWorkItem, TaskWorkItemControls } from './TaskWorkItem'
 import type { TaskWorkItemCommands } from './TaskWorkItem'
@@ -498,12 +500,6 @@ export function App({
                 <p>{projectTasks.length === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
               ) : (
                 <>
-                  {taskViewMode === 'gantt' ? (
-                    <GanttProjectOverview projectName={project.name} tasks={tasks} relationships={relationships} gantt={gantt}
-                      onChangeTaskMilestone={onChangeTaskMilestone}
-                      onCaptureTaskGanttBaseline={onCaptureTaskGanttBaseline}
-                    />
-                  ) : null}
                   {taskViewMode === 'board' ? (
                     <>
                       {searchQuery !== '' || statusFilter !== 'all' || priorityFilter !== 'all' || dueDateFilter !== 'all' || effectiveCustomFieldFilter !== undefined ? (
@@ -523,6 +519,11 @@ export function App({
                     <TaskTableView projectName={project.name} rows={projection.rows} interaction={compactInteraction} />
                   ) : projection.mode === 'timeline' ? (
                     <TaskTimelineView projectName={project.name} items={projection.items} interaction={compactInteraction} />
+                  ) : projection.mode === 'calendar' ? (
+                    <TaskCalendarView sections={projection.sections} interaction={compactInteraction} />
+                  ) : projection.mode === 'gantt' ? (
+                    <GanttProjectOverview projectName={project.name} tasks={tasks} relationships={relationships}
+                      gantt={gantt} interaction={compactInteraction} />
                   ) : projection.mode === 'board' ? (
                     <ul className="task-board" aria-label={`Board for ${project.name}`}>
                       {projection.columns.map(column => (
@@ -533,24 +534,11 @@ export function App({
                       ))}
                     </ul>
                   ) : (
-                    <ul
-                      className={taskViewMode === 'calendar' ? 'task-calendar' : taskViewMode === 'gantt' ? 'task-gantt-details' : undefined}
-                    >
+                    <ul>
                       {projection.entries.map((entry) => {
                         if (entry.type === 'group') {
                           return (
                             <li key={`task-group-${entry.key}`}>
-                              <h3>{entry.label}</h3>
-                            </li>
-                          )
-                        }
-
-                        if (entry.type === 'calendar-section') {
-                          return (
-                            <li
-                              key={`calendar-section-${entry.key}`}
-                              className="task-calendar-heading"
-                            >
                               <h3>{entry.label}</h3>
                             </li>
                           )
@@ -713,8 +701,13 @@ export function App({
           onAddTaskAttachment={onAddTaskAttachment} onDeleteTaskAttachment={onDeleteTaskAttachment}
           onChangeTaskRecurrence={onChangeTaskRecurrence}
           reportError={setError} onClose={closeTaskDetails}>
-          {taskViewMode === 'table' || taskViewMode === 'timeline' ? (
+          {taskViewMode !== 'list' && taskViewMode !== 'board' ? (
             <section className="task-detail-quick-edit" aria-label="Task properties">
+              {taskViewMode === 'gantt' ? (
+                <GanttScheduleEditor key={selectedTask.id}
+                  task={selectedTask} gantt={gantt} onChangeTaskMilestone={onChangeTaskMilestone}
+                  onCaptureTaskGanttBaseline={onCaptureTaskGanttBaseline} />
+              ) : null}
               <TaskWorkItemControls key={selectedTask.id} {...taskWorkItemProps(selectedTask)} />
             </section>
           ) : null}

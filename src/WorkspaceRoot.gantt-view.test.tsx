@@ -124,7 +124,7 @@ describe('WorkspaceRoot Gantt view', () => {
     expect(within(overview()).queryByText('Unscheduled')).toBeNull()
     expect(within(dependencies()).getAllByRole('listitem')).toHaveLength(1)
     expect(within(dependencies()).getByText('Alpha blocks Beta')).toBeTruthy()
-    expect(screen.getByRole('listitem', { name: 'Gantt task details Side task' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Open details for Side task' })).toBeTruthy()
     expect(screen.getByText(/Logical critical path: 5 days/)).toBeTruthy()
     fireEvent.click(toggle)
     expect(within(overview()).getAllByRole('listitem')).toHaveLength(4)

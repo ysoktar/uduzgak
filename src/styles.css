@@ -269,12 +269,34 @@ textarea {
   }
 }
 
-.task-calendar-heading {
-  background: #eef2f6;
+/* Calendar uses a month grid on wider workspaces and a dated agenda on narrow ones. */
+.calendar-month, .calendar-undated { margin: 16px 0; }
+.calendar-month h3, .calendar-undated h3 { margin: 0 0 8px; }
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-block-start: 1px solid var(--workspace-border);
+  border-inline-start: 1px solid var(--workspace-border);
 }
-
-.task-calendar-card {
-  border-left: 3px solid #cbd5e1;
+.calendar-grid > * {
+  min-width: 0;
+  padding: 4px;
+  border-block-end: 1px solid var(--workspace-border);
+  border-inline-end: 1px solid var(--workspace-border);
+}
+.calendar-weekday { color: #596273; font-size: .8rem; text-align: center; }
+.calendar-day, .calendar-blank { min-height: 72px; }
+.calendar-day h4 { margin: 0; font-size: .85rem; }
+.calendar-tasks { margin: 0; padding: 0; list-style: none; gap: 2px; }
+.calendar-tasks > li { grid-template-columns: minmax(0, 1fr); padding: 0; border: 0; background: transparent; }
+.calendar-tasks .task-row-heading { gap: 0; }
+.calendar-tasks .task-row-selection { min-width: 24px; }
+.calendar-tasks .task-detail-trigger { font-size: .8rem; overflow-wrap: anywhere; }
+@container (max-width: 800px) {
+  .calendar-grid { grid-template-columns: minmax(0, 1fr); }
+  .calendar-blank, .calendar-weekday, .calendar-day:not(.calendar-day-populated) { display: none; }
+  .calendar-day { min-height: 0; padding: 8px; }
+  .calendar-day h4 time { font-size: .9rem; }
 }
 
 .task-table-scroll {
@@ -402,11 +424,43 @@ textarea {
   font-weight: 600;
 }
 
-/* Critical-path markings remain readable without relying on color alone. */
-.task-gantt-summary > li.task-gantt-critical {
-  border-left: 4px solid #35628d;
-  background: #f0f5fb;
+/* The chart shares a fixed date scale across all visible rows. */
+.gantt-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .8rem;
+  color: #596273;
+  font-variant-numeric: tabular-nums;
+  margin-block: 12px 4px;
+  padding-inline: 12px 9px;
 }
+.task-gantt-summary { list-style: none; padding: 0; margin: 0; gap: 4px; }
+.task-gantt-summary > li { grid-template-columns: minmax(0, 1fr); display: grid; gap: 4px; padding: 8px; border-inline-start-width: 4px; }
+.gantt-track {
+  min-width: 0;
+  position: relative;
+  height: 28px;
+  border-radius: 4px;
+  background: #eef2f6;
+}
+.gantt-bar {
+  position: absolute;
+  inset-block: 4px;
+  min-width: 3px;
+  border-radius: 3px;
+  background: #527c9f;
+}
+.gantt-bar[draggable='true'] { cursor: grab; }
+.gantt-bar[draggable='true']:active { cursor: grabbing; }
+.task-gantt-summary > li.task-gantt-critical { border-inline-start: 4px solid #35628d; }
+.task-gantt-critical .gantt-bar { background: #204c7d; }
+.gantt-row-metadata { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #596273; font-size: .8rem; }
+.gantt-schedule-editor { display: grid; gap: 8px; border-bottom: 1px solid var(--workspace-border); padding-bottom: 12px; }
+.gantt-schedule-editor label { display: grid; gap: 4px; font-size: .85rem; }
+.gantt-excluded li { grid-template-columns: minmax(0, 1fr); }
+.gantt-excluded ul { margin: 0; padding: 0; list-style: none; }
 
 .task-gantt-schedule-warning {
   margin-top: 14px;

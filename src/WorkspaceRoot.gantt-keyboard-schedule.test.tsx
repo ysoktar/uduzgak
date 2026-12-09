@@ -50,6 +50,7 @@ describe('WorkspaceRoot keyboard-accessible Gantt scheduling', () => {
       />,
     )
 
+    fireEvent.click(screen.getByRole('button', { name: 'Open details for Keyboard schedule' }))
     const start = screen.getByLabelText<HTMLInputElement>(
       'Gantt start for Keyboard schedule',
     )
