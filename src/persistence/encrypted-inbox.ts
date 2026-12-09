@@ -8,7 +8,8 @@ function validate(room: string, id?: string): void {
   if (!roomPattern.test(room) || (id !== undefined && !idPattern.test(id)))
     {throw new Error('Invalid change identity')}
 }
-function copyCiphertext(input: unknown): number[] {
+function copyCiphertext(input: unknown): Array<number> {
+  // oxlint-disable-next-line @nkzw/no-instanceof -- Reject values that are not native Uint8Array instances at the ciphertext boundary.
   if (!(input instanceof Uint8Array) || input.length < 29 || input.length > 65_536 || input[0] !== 1)
     {throw new Error('Invalid encrypted change')}
   return Array.from(input)
@@ -24,10 +25,10 @@ const entryKey = (room: string, id: string) => `encrypted-inbox:${room}:${id}`
 /** Keeps remote ciphertext until a separate verified CRDT consumer acknowledges it. */
 export function createEncryptedInbox(backend: ChangeOutboxBackend) {
   return {
-    async receive(room: string, records: readonly EncryptedRecord[]): Promise<void> {
+    async receive(room: string, records: ReadonlyArray<EncryptedRecord>): Promise<void> {
       validate(room)
       // Validate the whole batch and identify conflicting duplicate IDs before any writes.
-      const checked = new Map<string, number[]>()
+      const checked = new Map<string, Array<number>>()
       for (const record of records) {
         validate(room, record.id)
         const encoded = copyCiphertext(record.ciphertext)
@@ -39,7 +40,7 @@ export function createEncryptedInbox(backend: ChangeOutboxBackend) {
       }
       // Check persisted identities before writing new records. This prevents
       // a later conflict from leaving earlier new packets in the inbox.
-      const toWrite: Array<{ key: string; encoded: number[] }> = []
+      const toWrite: Array<{ key: string; encoded: Array<number> }> = []
       for (const [id, encoded] of checked) {
         const key = entryKey(room, id)
         const previous = await backend.get(key)
@@ -54,12 +55,12 @@ export function createEncryptedInbox(backend: ChangeOutboxBackend) {
       }
       for (const { key, encoded } of toWrite) {await backend.set(key, encoded)}
     },
-    async pending(room: string): Promise<EncryptedRecord[]> {
+    async pending(room: string): Promise<Array<EncryptedRecord>> {
       validate(room)
       const prefix = `encrypted-inbox:${room}:`
       const keys = (await backend.keys()).filter(key =>
         key.startsWith(prefix) && idPattern.test(key.slice(prefix.length))).sort()
-      const records: EncryptedRecord[] = []
+      const records: Array<EncryptedRecord> = []
       for (const key of keys) {
         const value = await backend.get(key)
         if (value !== undefined) {records.push({

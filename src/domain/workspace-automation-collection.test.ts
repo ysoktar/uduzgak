@@ -20,7 +20,7 @@ describe('Workspace Automation collection', () => {
     const withAutomation = workspaceReducer(emptyWorkspace, {
       type: 'automation/added',
       automation: first,
-    } as never)
+    })
 
     expect(withAutomation.automations).toEqual([first])
     expect(emptyWorkspace).not.toHaveProperty('automations')
@@ -28,7 +28,7 @@ describe('Workspace Automation collection', () => {
       workspaceReducer(withAutomation, {
         type: 'automation/added',
         automation: automation('automation-1'),
-      } as never),
+      }),
     ).toThrow('Automation id must be unique')
   })
 
@@ -36,32 +36,32 @@ describe('Workspace Automation collection', () => {
     const first = workspaceReducer(emptyWorkspace, {
       type: 'automation/added',
       automation: automation(),
-    } as never)
+    })
     const renamed = workspaceReducer(first, {
       type: 'automation/nameChanged',
       automationId: 'automation-1',
       name: 'Morning triage',
-    } as never)
+    })
     const disabled = workspaceReducer(renamed, {
       type: 'automation/enabledChanged',
       automationId: 'automation-1',
       enabled: false,
-    } as never)
+    })
     const retriggered = workspaceReducer(disabled, {
       type: 'automation/triggerChanged',
       automationId: 'automation-1',
       trigger: { kind: 'task.statusChanged' },
-    } as never)
+    })
     const conditioned = workspaceReducer(retriggered, {
       type: 'automation/conditionsChanged',
       automationId: 'automation-1',
       conditions: [{ kind: 'status', status: 'doing' }],
-    } as never)
+    })
     const actioned = workspaceReducer(conditioned, {
       type: 'automation/actionsChanged',
       automationId: 'automation-1',
       actions: [{ kind: 'status.set', status: 'done' }],
-    } as never)
+    })
 
     expect(first.automations?.[0]?.name).toBe('Daily triage')
     expect(actioned.automations?.[0]).toMatchObject({
@@ -78,11 +78,11 @@ describe('Workspace Automation collection', () => {
     const withAutomation = workspaceReducer(emptyWorkspace, {
       type: 'automation/added',
       automation: automation(),
-    } as never)
+    })
     const next = workspaceReducer(withAutomation, {
       type: 'automation/deleted',
       automationId: 'automation-1',
-    } as never)
+    })
 
     expect(next).not.toHaveProperty('automations')
     expect(withAutomation.automations).toHaveLength(1)

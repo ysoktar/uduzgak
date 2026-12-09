@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import { createProject } from '../domain/project'
 import { createTask } from '../domain/task'
-import { loadWorkspace, saveWorkspace, type KeyValueStore } from '../persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from '../persistence/workspace-storage'
+
+import type { KeyValueStore } from '../persistence/workspace-storage'
+
 import { createWorkspaceStore } from './workspace-store'
 
 class MemoryStore implements KeyValueStore {
@@ -60,7 +63,7 @@ describe('workspace store subscriptions', () => {
   it('notifies subscribers after an accepted action', () => {
     const storage = new MemoryStore()
     const store = createWorkspaceStore(storage)
-    const observedProjectCounts: number[] = []
+    const observedProjectCounts: Array<number> = []
 
     store.subscribe(() => {
       observedProjectCounts.push(store.getState().projects.length)
@@ -107,7 +110,7 @@ class FailingWriteStore implements KeyValueStore {
 
 it('keeps state and subscribers unchanged when persistence fails', () => {
   const store = createWorkspaceStore(new FailingWriteStore())
-  const observedProjectCounts: number[] = []
+  const observedProjectCounts: Array<number> = []
 
   store.subscribe(() => {
     observedProjectCounts.push(store.getState().projects.length)

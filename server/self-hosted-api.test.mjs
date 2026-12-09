@@ -27,10 +27,13 @@ it('TDD 748: requests without the correct token never reveal server information'
     expect((await response.text())).not.toContain('couchdb')
   }
 })
-it('TDD 749: unreachable database does not report an active connection', async () => {
-  const url = await listen({ token: 'safe-token', adapter: { kind: 'couchdb', health: async () => false } })
-  const response = await fetch(`${url}/v1/session`, { headers: auth })
-  expect(response.status).toBe(503)
+it('unavailable database does not report an active connection or leak details', async () => {
+  for (const health of [async () => false, async () => {throw new Error('private connection details')}]) {
+    const url = await listen({ token: 'safe-token', adapter: { kind: 'couchdb', health } })
+    const response = await fetch(`${url}/v1/session`, { headers: auth })
+    expect(response.status).toBe(503)
+    expect(await response.text()).toBe('')
+  }
 })
 it('TDD 750: browser origins are allowlisted and preflight is supported', async () => {
   const url = await listen({ token: 'safe-token', adapter: { kind: 'couchdb', health: async () => true }, allowedOrigins: ['https://app.example'] })

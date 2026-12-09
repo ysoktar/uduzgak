@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { createProject } from '../domain/project'
-import {
-  loadWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 describe('archived project persistence', () => {
   it('preserves valid archive timestamps and rejects invalid ones', () => {

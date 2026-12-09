@@ -1,0 +1,118 @@
+import { useState } from 'react'
+import type { Task } from './domain/task'
+import type { ChecklistItem } from './domain/checklist'
+import type { MoveDirection } from './domain/manual-order'
+import { errorMessage } from './workspace-ui-error'
+
+export interface TaskChecklistCommands {
+  onAddChecklistItem?: (taskId: string, text: string) => void | boolean
+  onRenameChecklistItem?: (taskId: string, itemId: string, text: string) => void | boolean
+  onChangeChecklistItemCompleted?: (taskId: string, itemId: string, completed: boolean) => void | boolean
+  onDeleteChecklistItem?: (taskId: string, itemId: string) => void | boolean
+  onMoveChecklistItem?: (taskId: string, itemId: string, direction: MoveDirection) => void | boolean
+}
+
+export function useTaskChecklistEditing(commands: TaskChecklistCommands, reportError: (message: string | null) => void) {
+  const [newItems, setNewItems] = useState<Record<string, string>>({})
+  const [edits, setEdits] = useState<Record<string, Record<string, string>>>({})
+
+  function newText(taskId: string) { return newItems[taskId] ?? '' }
+  function changeNew(taskId: string, text: string) {
+    setNewItems(current => ({ ...current, [taskId]: text }))
+  }
+  function itemText(taskId: string, item: ChecklistItem) {
+    return edits[taskId]?.[item.id] ?? item.text
+  }
+  function changeItem(taskId: string, itemId: string, text: string) {
+    setEdits(current => ({ ...current, [taskId]: { ...current[taskId], [itemId]: text } }))
+  }
+
+  function run(command: () => void | boolean, accepted?: () => void) {
+    try {
+      if (command() === false) {return}
+      accepted?.()
+      reportError(null)
+    } catch (error) {
+      reportError(errorMessage(error))
+    }
+  }
+
+  function clearItem(taskId: string, itemId: string) {
+    setEdits(current => {
+      const taskEdits = { ...current[taskId] }
+      delete taskEdits[itemId]
+      const next = { ...current }
+      if (Object.keys(taskEdits).length === 0) {delete next[taskId]}
+      else {next[taskId] = taskEdits}
+      return next
+    })
+  }
+
+  return {
+    canAdd: !!commands.onAddChecklistItem,
+    canRename: !!commands.onRenameChecklistItem,
+    canComplete: !!commands.onChangeChecklistItemCompleted,
+    canDelete: !!commands.onDeleteChecklistItem,
+    canMove: !!commands.onMoveChecklistItem,
+    newText, changeNew, itemText, changeItem,
+    add: (taskId: string) => run(() => commands.onAddChecklistItem?.(taskId, newText(taskId)), () => changeNew(taskId, '')),
+    rename: (taskId: string, item: ChecklistItem) => run(() => commands.onRenameChecklistItem?.(taskId, item.id, itemText(taskId, item)), () => clearItem(taskId, item.id)),
+    complete: (taskId: string, itemId: string, completed: boolean) => commands.onChangeChecklistItemCompleted?.(taskId, itemId, completed),
+    move: (taskId: string, itemId: string, direction: MoveDirection) => commands.onMoveChecklistItem?.(taskId, itemId, direction),
+    remove: (taskId: string, itemId: string) => commands.onDeleteChecklistItem?.(taskId, itemId),
+  }
+}
+
+type Editing = ReturnType<typeof useTaskChecklistEditing>
+
+export function TaskChecklistEditor({ task, editing }: { task: Task; editing: Editing }) {
+  if (!editing.canAdd) {return null}
+  const checklist = task.checklist ?? []
+  const completed = checklist.filter(item => item.completed).length
+
+  return (
+    <section>
+      <h4>Checklist for {task.title}</h4>
+      <span aria-label={`Checklist progress for ${task.title}`}>{completed}/{checklist.length}{' '}checklist items complete</span>
+      <form onSubmit={event => {event.preventDefault(); editing.add(task.id)}}>
+        <label htmlFor={`checklist-new-${task.id}`}>Checklist item for {task.title}</label>
+        <input id={`checklist-new-${task.id}`} value={editing.newText(task.id)}
+          onChange={event => editing.changeNew(task.id, event.target.value)} />
+        <button type="submit">Add checklist item to {task.title}</button>
+      </form>
+      {checklist.length === 0 ? <p>No checklist items.</p> : (
+        <ul>
+          {checklist.map(item => (
+            <li key={item.id}>
+              <span>{item.text}</span>
+              {editing.canMove ? (
+                <>
+                  <button type="button" onClick={() => editing.move(task.id, item.id, 'up')}>Move checklist item {item.text} up in {task.title}</button>
+                  <button type="button" onClick={() => editing.move(task.id, item.id, 'down')}>Move checklist item {item.text} down in {task.title}</button>
+                </>
+              ) : null}
+              {editing.canComplete ? (
+                <>
+                  <label htmlFor={`checklist-complete-${task.id}-${item.id}`}>Checklist item {item.text} complete</label>
+                  <input id={`checklist-complete-${task.id}-${item.id}`} type="checkbox" checked={item.completed}
+                    onChange={event => editing.complete(task.id, item.id, event.target.checked)} />
+                </>
+              ) : null}
+              {editing.canRename ? (
+                <form onSubmit={event => {event.preventDefault(); editing.rename(task.id, item)}}>
+                  <label htmlFor={`checklist-edit-${task.id}-${item.id}`}>Checklist text for {item.text} in {task.title}</label>
+                  <input id={`checklist-edit-${task.id}-${item.id}`} value={editing.itemText(task.id, item)}
+                    onChange={event => editing.changeItem(task.id, item.id, event.target.value)} />
+                  <button type="submit">Save checklist item {item.text}</button>
+                </form>
+              ) : null}
+              {editing.canDelete ? (
+                <button type="button" onClick={() => editing.remove(task.id, item.id)}>Delete checklist item {item.text} from {task.title}</button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

@@ -8,10 +8,9 @@ import { describe, expect, it } from 'vitest'
 
 import { BrowserApp } from './BrowserApp'
 import { emptyWorkspace } from './domain/workspace'
-import {
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -45,15 +44,15 @@ describe('uduzgak product identity', () => {
 
   it('uses the uduzgak web/package identity without changing storage keys', () => {
     const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')
-    const packageDocument = JSON.parse(
+    const packageDocument: unknown = JSON.parse(
       readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'),
-    ) as { name: string }
+    )
     const storage = new MemoryStore()
 
     saveWorkspace(storage, emptyWorkspace)
 
     expect(html).toContain('<title>uduzgak</title>')
-    expect(packageDocument.name).toBe('uduzgak')
+    expect(packageDocument).toMatchObject({ name: 'uduzgak' })
     expect(storage.getItem('workspace-app.workspace')).not.toBeNull()
     expect(storage.getItem('yonlek.workspace')).toBeNull()
     expect(storage.getItem('uduzgak.workspace')).toBeNull()

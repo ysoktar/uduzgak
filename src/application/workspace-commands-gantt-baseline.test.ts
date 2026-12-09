@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { createWorkspaceCommands } from './workspace-commands'
 import { createWorkspaceStore } from './workspace-store'
-import { loadWorkspace, type KeyValueStore } from '../persistence/workspace-storage'
+import { loadWorkspace } from '../persistence/workspace-storage'
+
+import type { KeyValueStore } from '../persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly items = new Map<string, string>()

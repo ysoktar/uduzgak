@@ -6,13 +6,10 @@ import { describe, expect, it } from 'vitest'
 
 import { createWorkspaceCommands } from './application/workspace-commands'
 import { createWorkspaceStore } from './application/workspace-store'
-import {
-  createDefaultViewPreferences,
-  getSavedTaskViews,
-  saveTaskView,
-  updateViewPreferences,
-  type ViewPreferences,
-} from './domain/view-preferences'
+import { createDefaultViewPreferences, getSavedTaskViews, saveTaskView, updateViewPreferences } from './domain/view-preferences'
+
+import type { ViewPreferences } from './domain/view-preferences'
+
 import type { KeyValueStore } from './persistence/workspace-storage'
 import { WorkspaceRoot } from './WorkspaceRoot'
 
@@ -85,24 +82,24 @@ describe('WorkspaceRoot saved Task views', () => {
     )
 
     expect(
-      (screen.getByLabelText('View project') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
     ).toBe(cameraProject.id)
-    expect((screen.getByLabelText('Search tasks') as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe(
       'camera',
     )
     expect(
-      (screen.getByLabelText('Filter by status') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by status')).value,
     ).toBe('doing')
     expect(
-      (screen.getByLabelText('Filter by priority') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by priority')).value,
     ).toBe('high')
     expect(
-      (screen.getByLabelText('Filter by due date') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by due date')).value,
     ).toBe('all')
-    expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+    expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
       'title',
     )
-    expect((screen.getByLabelText('Group tasks') as HTMLSelectElement).value).toBe(
+    expect((screen.getByLabelText<HTMLSelectElement>('Group tasks')).value).toBe(
       'status',
     )
     expect(screen.getByText('Calibrate camera')).toBeTruthy()

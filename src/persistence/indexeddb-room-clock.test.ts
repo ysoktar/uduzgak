@@ -4,6 +4,8 @@ import { createIndexedDbRoomClockReservation } from './indexeddb-room-clock'
 const room = 'a'.repeat(64)
 const otherRoom = 'b'.repeat(64)
 
+const noop = () => undefined
+
 function fixture() {
   const records = new Map<string, unknown>()
   let transactionEnd = Promise.resolve()
@@ -24,7 +26,7 @@ function fixture() {
         transaction(_name: string, mode: string) {
           expect(mode).toBe('readwrite')
           const previous = transactionEnd
-          let unlock: () => void = () => undefined
+          let unlock: () => void = noop
           transactionEnd = new Promise<void>(resolve => { unlock = resolve })
           let aborted = false
           const tx = {
@@ -71,12 +73,13 @@ function fixture() {
       return request
     },
   }
-  return { factory: factory as unknown as IDBFactory, records }
+  return { factory, records }
 }
 
 it('TDD 902: first room allocation persists a device identity and next safe clock', async () => {
   const f = fixture()
   const newActor = vi.fn(() => 'device-1')
+  // @ts-expect-error Partial IndexedDB fake implements only the operations used by this adapter.
   const reserve = createIndexedDbRoomClockReservation(f.factory, newActor)
   expect(await reserve(room, 1)).toEqual({ actor: 'device-1', startingClock: 1 })
   expect(f.records.get('room-clock:' + room)).toEqual({ actor: 'device-1', nextClock: 2 })
@@ -85,6 +88,7 @@ it('TDD 902: first room allocation persists a device identity and next safe cloc
 
 it('TDD 903: later allocations reuse actor and reserve consecutive non-overlapping ranges', async () => {
   const f = fixture()
+  // @ts-expect-error Partial IndexedDB fake implements only the operations used by this adapter.
   const reserve = createIndexedDbRoomClockReservation(f.factory, () => 'device-1')
   expect(await reserve(room, 2)).toEqual({ actor: 'device-1', startingClock: 1 })
   expect(await reserve(room, 3)).toEqual({ actor: 'device-1', startingClock: 3 })
@@ -93,6 +97,7 @@ it('TDD 903: later allocations reuse actor and reserve consecutive non-overlappi
 
 it('TDD 904: concurrent requests from one IndexedDB serialize to disjoint clock ranges', async () => {
   const f = fixture()
+  // @ts-expect-error Partial IndexedDB fake implements only the operations used by this adapter.
   const reserve = createIndexedDbRoomClockReservation(f.factory, () => 'device-1')
   const allocated = await Promise.all([reserve(room, 2), reserve(room, 2), reserve(room, 2)])
   expect(allocated.map(item => item.startingClock).sort((a, b) => a - b)).toEqual([1, 3, 5])
@@ -102,6 +107,7 @@ it('TDD 904: concurrent requests from one IndexedDB serialize to disjoint clock 
 it('TDD 905: separate rooms use independent actors and counters', async () => {
   const f = fixture()
   let number = 0
+  // @ts-expect-error Partial IndexedDB fake implements only the operations used by this adapter.
   const reserve = createIndexedDbRoomClockReservation(f.factory, () => 'device-' + ++number)
   expect(await reserve(room, 2)).toEqual({ actor: 'device-1', startingClock: 1 })
   expect(await reserve(otherRoom, 1)).toEqual({ actor: 'device-2', startingClock: 1 })
@@ -110,6 +116,7 @@ it('TDD 905: separate rooms use independent actors and counters', async () => {
 
 it('TDD 906: invalid counts and corrupt saved clocks are rejected without overwriting state', async () => {
   const f = fixture()
+  // @ts-expect-error Partial IndexedDB fake implements only the operations used by this adapter.
   const reserve = createIndexedDbRoomClockReservation(f.factory, () => 'device-1')
   await expect(reserve(room, 0)).rejects.toThrow('Invalid clock reservation')
   await expect(reserve(room, Number.MAX_SAFE_INTEGER)).rejects.toThrow('Invalid clock reservation')

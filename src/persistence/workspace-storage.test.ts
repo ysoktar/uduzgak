@@ -3,11 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { createProject } from '../domain/project'
 import { createTask } from '../domain/task'
 import { emptyWorkspace } from '../domain/workspace'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, parseWorkspace, saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -1216,19 +1214,19 @@ describe('custom field persistence', () => {
   const notes = {
     id: 'field-text',
     name: 'Notes',
-    type: 'text',
+    type: 'text' as const,
     createdAt: '2026-09-04T10:00:00.000Z',
   }
   const estimate = {
     id: 'field-number',
     name: 'Estimate',
-    type: 'number',
+    type: 'number' as const,
     createdAt: '2026-09-04T10:01:00.000Z',
   }
   const reviewed = {
     id: 'field-checkbox',
     name: 'Reviewed',
-    type: 'checkbox',
+    type: 'checkbox' as const,
     createdAt: '2026-09-04T10:02:00.000Z',
   }
   const project = {
@@ -1240,8 +1238,8 @@ describe('custom field persistence', () => {
     id: 'task-1',
     projectId: project.id,
     title: 'Draft experiment plan',
-    status: 'todo',
-    priority: 'normal',
+    status: 'todo' as const,
+    priority: 'normal' as const,
     createdAt: '2026-09-04T10:04:00.000Z',
   }
 
@@ -1261,7 +1259,7 @@ describe('custom field persistence', () => {
       tasks: [valuedTask],
     }
 
-    saveWorkspace(store, workspace as never)
+    saveWorkspace(store, workspace)
 
     expect(loadWorkspace(store)).toEqual(workspace)
   })
@@ -1386,8 +1384,8 @@ describe('task relationship persistence', () => {
     id: 'task-1',
     projectId: project.id,
     title: 'Draft experiment plan',
-    status: 'todo',
-    priority: 'normal',
+    status: 'todo' as const,
+    priority: 'normal' as const,
     createdAt: '2026-09-04T11:21:00.000Z',
   }
   const second = {
@@ -1397,7 +1395,7 @@ describe('task relationship persistence', () => {
   }
   const relationship = {
     id: 'relationship-1',
-    type: 'blocks',
+    type: 'blocks' as const,
     sourceTaskId: first.id,
     targetTaskId: second.id,
     createdAt: '2026-09-04T11:22:00.000Z',
@@ -1411,7 +1409,7 @@ describe('task relationship persistence', () => {
       tasks: [first, second],
     }
 
-    saveWorkspace(store, workspace as never)
+    saveWorkspace(store, workspace)
 
     expect(loadWorkspace(store)).toEqual(workspace)
   })
@@ -1639,4 +1637,25 @@ describe('archived task persistence', () => {
       'Workspace storage is invalid',
     )
   })
+})
+
+it('distinguishes relationship endpoints even when task ids contain separators', () => {
+  const now = '2026-09-03T00:00:00.000Z'
+  const project = createProject({ id: 'p', name: 'Project', now })
+  const workspace = {
+    projects: [project],
+    tasks: ['a:b', 'c', 'a', 'b:c'].map((id) => createTask({ id, projectId: project.id, title: id, now })),
+    relationships: [
+      { id: 'first', type: 'blocks', sourceTaskId: 'a:b', targetTaskId: 'c', createdAt: now },
+      { id: 'second', type: 'blocks', sourceTaskId: 'a', targetTaskId: 'b:c', createdAt: now },
+    ],
+  }
+  expect(parseWorkspace(workspace)).toBe(workspace)
+  expect(() => parseWorkspace({
+    ...workspace, relationships: [...workspace.relationships, { ...workspace.relationships[0], id: 'duplicate' }],
+  })).toThrow('Workspace storage is invalid')
+  expect(() => parseWorkspace({
+    ...workspace, relationships: [...workspace.relationships,
+      { id: 'cycle', type: 'blocks', sourceTaskId: 'b:c', targetTaskId: 'a', createdAt: now }],
+  })).toThrow('Workspace storage is invalid')
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import * as viewPreferenceDomain from './view-preferences'
+import { createDefaultViewPreferences, updateTaskViewFilterSort as domainUpdateTaskViewFilterSort } from './view-preferences'
 import type { ViewPreferences } from './view-preferences'
 
 type FilterSortState = Pick<
@@ -10,26 +10,13 @@ type FilterSortState = Pick<
 type FilterSortByView = Partial<
   Record<'list' | 'board' | 'calendar' | 'table' | 'timeline' | 'gantt', FilterSortState>
 >
-type UpdateTaskViewFilterSort = (
-  current: ViewPreferences,
-  patch: Partial<FilterSortState>,
-) => ViewPreferences
-
-function getUpdateTaskViewFilterSort(): UpdateTaskViewFilterSort | undefined {
-  return (
-    viewPreferenceDomain as typeof viewPreferenceDomain & {
-      updateTaskViewFilterSort?: UpdateTaskViewFilterSort
-    }
-  ).updateTaskViewFilterSort
-}
 
 describe('per-view Task filters and sorts', () => {
   it('keeps legacy List-only shape until a view snapshot collection exists', () => {
-    const updateTaskViewFilterSort = getUpdateTaskViewFilterSort()
-    expect(updateTaskViewFilterSort).toBeTypeOf('function')
+    const updateTaskViewFilterSort = domainUpdateTaskViewFilterSort
 
-    const current = viewPreferenceDomain.createDefaultViewPreferences()
-    const updated = updateTaskViewFilterSort?.(current, {
+    const current = createDefaultViewPreferences()
+    const updated = updateTaskViewFilterSort(current, {
       query: 'camera',
       status: 'doing',
       sort: 'title',
@@ -41,7 +28,7 @@ describe('per-view Task filters and sorts', () => {
       status: 'doing',
       sort: 'title',
     })
-    expect(current).toEqual(viewPreferenceDomain.createDefaultViewPreferences())
+    expect(current).toEqual(createDefaultViewPreferences())
     expect(
       (updated as ViewPreferences & { filterSortByView?: FilterSortByView })
         ?.filterSortByView,
@@ -49,8 +36,7 @@ describe('per-view Task filters and sorts', () => {
   })
 
   it('updates only the active view snapshot once snapshots exist', () => {
-    const updateTaskViewFilterSort = getUpdateTaskViewFilterSort()
-    expect(updateTaskViewFilterSort).toBeTypeOf('function')
+    const updateTaskViewFilterSort = domainUpdateTaskViewFilterSort
 
     const list: FilterSortState = {
       query: 'list',
@@ -67,7 +53,7 @@ describe('per-view Task filters and sorts', () => {
       sort: 'priority',
     }
     const current = {
-      ...viewPreferenceDomain.createDefaultViewPreferences(),
+      ...createDefaultViewPreferences(),
       ...board,
       projectView: 'project-1',
       group: 'status' as const,
@@ -75,15 +61,15 @@ describe('per-view Task filters and sorts', () => {
       filterSortByView: { list, board },
     } as ViewPreferences & { filterSortByView: FilterSortByView }
 
-    const updated = updateTaskViewFilterSort?.(current, {
+    const updated = updateTaskViewFilterSort(current, {
       query: 'review',
       dueDate: 'withoutDueDate',
-    }) as (ViewPreferences & { filterSortByView: FilterSortByView }) | undefined
+    })
 
     expect(updated?.query).toBe('review')
     expect(updated?.dueDate).toBe('withoutDueDate')
-    expect(updated?.filterSortByView.list).toEqual(list)
-    expect(updated?.filterSortByView.board).toEqual({
+    expect(updated?.filterSortByView?.list).toEqual(list)
+    expect(updated?.filterSortByView?.board).toEqual({
       ...board,
       query: 'review',
       dueDate: 'withoutDueDate',

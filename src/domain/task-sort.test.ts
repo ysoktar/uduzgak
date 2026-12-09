@@ -87,7 +87,7 @@ it('sorts high priority before normal and low without mutating the input', () =>
 it('preserves current task order for manual sorting', () => {
   const tasks = [alpha, zebra]
 
-  const result = sortTasks(tasks, 'manual' as never)
+  const result = sortTasks(tasks, 'manual')
 
   expect(result.map((task) => task.id)).toEqual(['task-2', 'task-1'])
   expect(result).not.toBe(tasks)

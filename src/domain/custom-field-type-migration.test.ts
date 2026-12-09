@@ -1,21 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import * as customFieldDomain from './custom-field'
+import { migrateCustomFieldType } from './custom-field'
 import type {
   CustomFieldDefinition,
   CustomFieldType,
 } from './custom-field'
-
-function migrationHelper() {
-  return (
-    customFieldDomain as typeof customFieldDomain & {
-      migrateCustomFieldType?: (
-        field: CustomFieldDefinition,
-        nextType: CustomFieldType,
-      ) => CustomFieldDefinition
-    }
-  ).migrateCustomFieldType
-}
 
 function field(
   type: CustomFieldType,
@@ -32,8 +21,7 @@ function field(
 
 describe('Custom Field type migration', () => {
   it('preserves identity while replacing type-specific metadata', () => {
-    const migrate = migrationHelper()
-    expect(migrate).toBeTypeOf('function')
+    const migrate = migrateCustomFieldType
 
     const select = field('select', {
       options: [
@@ -49,9 +37,9 @@ describe('Custom Field type migration', () => {
       },
     })
 
-    const toText = migrate!(select, 'text')
-    const toSelect = migrate!(formula, 'select')
-    const toFormula = migrate!(select, 'formula')
+    const toText = migrate(select, 'text')
+    const toSelect = migrate(formula, 'select')
+    const toFormula = migrate(select, 'formula')
 
     expect(toText).toEqual({
       id: 'field-1',
@@ -82,10 +70,9 @@ describe('Custom Field type migration', () => {
   })
 
   it('treats a same-type migration as a no-op for every current type', () => {
-    const migrate = migrationHelper()
-    expect(migrate).toBeTypeOf('function')
+    const migrate = migrateCustomFieldType
 
-    const samples: CustomFieldDefinition[] = [
+    const samples: Array<CustomFieldDefinition> = [
       field('text'),
       field('number'),
       field('checkbox'),
@@ -101,7 +88,7 @@ describe('Custom Field type migration', () => {
     ]
 
     for (const sample of samples) {
-      expect(migrate!(sample, sample.type)).toBe(sample)
+      expect(migrate(sample, sample.type)).toBe(sample)
     }
   })
 })

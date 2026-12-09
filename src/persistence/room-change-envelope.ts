@@ -16,6 +16,7 @@ export async function prepareRoomChange(
   room: string, secret: string, payload: Uint8Array,
 ): Promise<{ id: string; ciphertext: Uint8Array }> {
   validate(room)
+  // oxlint-disable-next-line @nkzw/no-instanceof -- Reject values that are not native Uint8Array instances at the ciphertext boundary.
   if (!(payload instanceof Uint8Array) || payload.byteLength === 0 || payload.byteLength > 48_000)
     {throw new Error('Invalid change payload')}
   const nonce = crypto.getRandomValues(new Uint8Array(16))

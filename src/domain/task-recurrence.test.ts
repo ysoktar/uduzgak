@@ -1,37 +1,19 @@
 import { describe, expect, it } from 'vitest'
 
-import * as taskDomain from './task'
-
-type RecurrenceRule = {
-  unit: 'day' | 'week' | 'month'
-  interval: number
-}
-
-type SetTaskRecurrence = (
-  task: taskDomain.Task,
-  recurrence: RecurrenceRule | null,
-) => taskDomain.Task
-
-type AdvanceTaskCalendarDate = (
-  date: string,
-  recurrence: RecurrenceRule,
-) => string
+import { advanceTaskCalendarDate, createTask, setTaskDueDate, setTaskRecurrence } from './task'
+import type { Task } from './task'
 
 function recurrenceHelpers() {
-  const domain = taskDomain as typeof taskDomain & {
-    setTaskRecurrence?: SetTaskRecurrence
-    advanceTaskCalendarDate?: AdvanceTaskCalendarDate
-  }
 
   return {
-    setRecurrence: domain.setTaskRecurrence,
-    advanceDate: domain.advanceTaskCalendarDate,
+    setRecurrence: setTaskRecurrence,
+    advanceDate: advanceTaskCalendarDate,
   }
 }
 
-function taskWithDueDate(): taskDomain.Task {
+function taskWithDueDate(): Task {
   return {
-    ...taskDomain.createTask({
+    ...createTask({
       id: 'task-1',
       projectId: 'project-1',
       title: 'Recurring report',
@@ -51,10 +33,10 @@ describe('Task recurrence rules', () => {
 
     expect(recurring?.recurrence).toEqual({ unit: 'month', interval: 2 })
     expect(source).not.toHaveProperty('recurrence')
-    expect(setRecurrence?.(recurring!, null)).toEqual(source)
-    expect(taskDomain.setTaskDueDate(recurring!, null)).not.toHaveProperty('recurrence')
+    expect(setRecurrence?.(recurring, null)).toEqual(source)
+    expect(setTaskDueDate(recurring, null)).not.toHaveProperty('recurrence')
 
-    const withoutDueDate = taskDomain.createTask({
+    const withoutDueDate = createTask({
       id: 'task-2',
       projectId: 'project-1',
       title: 'No date',

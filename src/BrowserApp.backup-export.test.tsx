@@ -12,11 +12,10 @@ import {
   loadViewPreferences,
   saveViewPreferences,
 } from './persistence/view-preferences-storage'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
+
 import { BrowserApp } from './BrowserApp'
 
 class MemoryStore implements KeyValueStore {
@@ -53,7 +52,7 @@ describe('BrowserApp backup export', () => {
     })
     saveViewPreferences(storage, createDefaultViewPreferences())
 
-    const downloads: BackupDownloadFile[] = []
+    const downloads: Array<BackupDownloadFile> = []
 
     render(
       <BrowserApp

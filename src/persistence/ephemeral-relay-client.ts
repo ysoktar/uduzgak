@@ -29,6 +29,7 @@ export function createEphemeralRelayChangeClient(
   return {
     async upload(room:string,id:string,ciphertext:Uint8Array):Promise<boolean>{
       validate(room,id)
+      // oxlint-disable-next-line @nkzw/no-instanceof -- Reject values that are not native Uint8Array instances at the ciphertext boundary.
       if(!(ciphertext instanceof Uint8Array)){throw new Error('Invalid encrypted change')}
       sealed(ciphertext)
       const response=await fetchImpl(`${origin}/v1/rooms/${room}/messages/${id}`,{

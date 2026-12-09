@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createProject } from './project'
 import { createTask } from './task'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 const project = createProject({
   id: 'project-1',
@@ -53,7 +55,7 @@ describe('Workspace bulk Custom Field text and number values', () => {
       taskIds: [second.id, first.id, second.id],
       fieldId: notes.id,
       value: '  release ready  ',
-    } as never)
+    })
 
     expect(
       textChanged.tasks.map((task) => task.customFieldValues?.[notes.id]),
@@ -66,7 +68,7 @@ describe('Workspace bulk Custom Field text and number values', () => {
       taskIds: [first.id, second.id],
       fieldId: score.id,
       value: 42,
-    } as never)
+    })
 
     expect(
       numberChanged.tasks.map((task) => task.customFieldValues?.[score.id]),
@@ -77,7 +79,7 @@ describe('Workspace bulk Custom Field text and number values', () => {
       taskIds: [first.id, second.id],
       fieldId: notes.id,
       value: null,
-    } as never)
+    })
 
     expect(
       cleared.tasks.map((task) => task.customFieldValues?.[notes.id]),

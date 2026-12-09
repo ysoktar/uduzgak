@@ -1,3 +1,4 @@
+import { parseRegisterChange } from './convergent-registers'
 import { expect, it, vi } from 'vitest'
 import { createTask } from '../domain/task'
 import { createDurableChangeOutbox } from '../persistence/durable-change-outbox'
@@ -21,9 +22,7 @@ function fixture() {
 
 async function read(outbox: ReturnType<typeof createDurableChangeOutbox>) {
   return Promise.all((await outbox.pending(room)).map(async packet =>
-    JSON.parse(new TextDecoder().decode(await openRoomChange(room, packet.id, secret, packet.ciphertext))) as {
-      actor: string; clock: number; field: string; entity: string; value: string
-    },
+    parseRegisterChange(JSON.parse(new TextDecoder().decode(await openRoomChange(room, packet.id, secret, packet.ciphertext)))),
   ))
 }
 

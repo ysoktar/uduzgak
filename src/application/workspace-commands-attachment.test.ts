@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { createTask } from '../domain/task'
-import {
-  workspaceReducer,
-  type WorkspaceState,
-} from '../domain/workspace'
+import { workspaceReducer } from '../domain/workspace'
+
+import type { WorkspaceState } from '../domain/workspace'
+
 import { createWorkspaceCommands } from './workspace-commands'
 import type { WorkspaceStore } from './workspace-store'
 
@@ -72,7 +72,7 @@ describe('Workspace Task attachment commands', () => {
     expect(commands.addTaskAttachment).toBeTypeOf('function')
     expect(commands.deleteTaskAttachment).toBeTypeOf('function')
 
-    commands.addTaskAttachment!('task-1', {
+    commands.addTaskAttachment('task-1', {
       name: 'report.pdf',
       sizeBytes: 2048,
       mediaType: 'application/pdf',
@@ -88,7 +88,7 @@ describe('Workspace Task attachment commands', () => {
     ])
     expect(dispatches).toBe(1)
 
-    commands.deleteTaskAttachment!('task-1', 'attachment-1')
+    commands.deleteTaskAttachment('task-1', 'attachment-1')
     expect(store.getState().tasks[0]).not.toHaveProperty('attachments')
     expect(dispatches).toBe(2)
   })
@@ -107,7 +107,7 @@ describe('Workspace Task attachment commands', () => {
 
     expect(commands.addTaskAttachment).toBeTypeOf('function')
     expect(() =>
-      commands.addTaskAttachment!('task-1', {
+      commands.addTaskAttachment('task-1', {
         name: 'bad.bin',
         sizeBytes: -1,
       }),

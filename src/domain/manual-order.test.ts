@@ -1,23 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import * as manualOrderDomain from './manual-order'
+import { moveItemWithinGroup as domainMoveItemWithinGroup } from './manual-order'
 
 interface Item {
   id: string
   group: string
-}
-
-function moveItemWithinGroup() {
-  return (
-    manualOrderDomain as typeof manualOrderDomain & {
-      moveItemWithinGroup?: (
-        items: Item[],
-        itemId: string,
-        direction: 'up' | 'down',
-        isPeer: (candidate: Item, target: Item) => boolean,
-      ) => Item[]
-    }
-  ).moveItemWithinGroup
 }
 
 const sameGroup = (candidate: Item, target: Item) =>
@@ -31,7 +18,7 @@ describe('moveItemWithinGroup', () => {
       { id: 'a-2', group: 'a' },
     ]
 
-    const next = moveItemWithinGroup()?.(
+    const next = domainMoveItemWithinGroup(
       items,
       'a-2',
       'up',
@@ -58,7 +45,7 @@ describe('moveItemWithinGroup', () => {
     ]
 
     expect(
-      moveItemWithinGroup()?.(items, 'a-1', 'down', sameGroup)
+      domainMoveItemWithinGroup(items, 'a-1', 'down', sameGroup)
         .map((item) => item.id),
     ).toEqual(['a-2', 'b-1', 'a-1'])
   })
@@ -69,13 +56,13 @@ describe('moveItemWithinGroup', () => {
       { id: 'a-2', group: 'a' },
     ]
 
-    const boundary = moveItemWithinGroup()?.(
+    const boundary = domainMoveItemWithinGroup(
       items,
       'a-1',
       'up',
       sameGroup,
     )
-    const missing = moveItemWithinGroup()?.(
+    const missing = domainMoveItemWithinGroup(
       items,
       'missing',
       'down',

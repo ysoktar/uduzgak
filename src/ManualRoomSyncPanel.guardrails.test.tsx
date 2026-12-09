@@ -43,7 +43,7 @@ it('TDD 974: changing room clears completed preview data', async () => {
 })
 
 it('TDD 975: changing credentials suppresses stale in-flight results', async () => {
-  let resolve!: (value: PreviewedTaskChange[]) => void
+  let resolve!: (value: Array<PreviewedTaskChange>) => void
   render(<ManualRoomSyncPanel onPreview={() => new Promise(done => { resolve = done })} />)
   fill()
   submit()

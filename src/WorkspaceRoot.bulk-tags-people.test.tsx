@@ -36,6 +36,7 @@ describe('WorkspaceRoot bulk Tags and People', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    fireEvent.click(screen.getByLabelText('Select all visible tasks'))
     fireEvent.change(screen.getByLabelText('Bulk tag'), {
       target: { value: tag.id },
     })
@@ -43,7 +44,6 @@ describe('WorkspaceRoot bulk Tags and People', () => {
       target: { value: person.id },
     })
 
-    fireEvent.click(screen.getByLabelText('Select all visible tasks'))
     fireEvent.click(screen.getByRole('button', { name: 'Add bulk tag' }))
     expect(store.getState().tasks.map((task) => task.tagIds)).toEqual([
       [tag.id],

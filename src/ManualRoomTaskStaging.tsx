@@ -5,13 +5,13 @@ import { ManualTaskSharePanel } from './ManualTaskSharePanel'
 import { EncryptedOutboxStatusPanel } from './EncryptedOutboxStatusPanel'
 
 export interface ManualRoomTaskStagingProps {
-  tasks: readonly Task[]
+  tasks: ReadonlyArray<Task>
   onInspect?: (room: string) => Promise<{ pending: number }>
   onStage: (
     settings: { room: string; secret: string },
     task: Task,
-    fields: readonly ShareableTaskField[],
-  ) => Promise<readonly string[]>
+    fields: ReadonlyArray<ShareableTaskField>,
+  ) => Promise<ReadonlyArray<string>>
 }
 
 /** Session-only room credentials. No token, network request, or persistent secret. */

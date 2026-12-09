@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  loadWorkspace,
-  migrateWorkspaceStorageDocument,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, migrateWorkspaceStorageDocument } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 class TrackingStore implements KeyValueStore {
   writes = 0

@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskActions } from './openTaskDetails.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -72,9 +73,9 @@ describe('WorkspaceRoot Board view', () => {
     const projectHeading = screen.getByRole('heading', {
       name: 'Robotics Research',
     })
-    const projectSection = projectHeading.closest('section')
-    expect(projectSection).not.toBeNull()
-    const projectView = within(projectSection as HTMLElement)
+    const projectSection = projectHeading.closest<HTMLElement>('section')
+    if (!projectSection) {throw new Error('Expected section')}
+    const projectView = within(projectSection)
 
     expect(projectView.getByRole('heading', { name: 'To do' })).toBeTruthy()
     expect(projectView.getByRole('heading', { name: 'Doing' })).toBeTruthy()
@@ -92,6 +93,7 @@ describe('WorkspaceRoot Board view', () => {
       'Doing board task Calibrate camera',
       'Done board task Publish results',
     ])
+    openTaskActions('Alpha')
     expect(
       projectView.getByRole('button', { name: 'Duplicate task Alpha' }),
     ).toBeTruthy()

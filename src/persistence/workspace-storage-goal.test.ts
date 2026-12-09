@@ -3,11 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { createGoal, linkGoalTask } from '../domain/goal'
 import { createProject } from '../domain/project'
 import { createTask } from '../domain/task'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -74,21 +72,16 @@ describe('Goal storage validation', () => {
   })
 
   it('rejects malformed Goal records instead of trusting stored JSON', () => {
-    const storage = stored({
-      projects: [],
-      tasks: [],
-      goals: [
-        {
-          id: 'goal-1',
-          name: '   ',
-          targetType: 'manual',
-          targetValue: 1,
-          currentValue: 0,
-        },
-      ],
-    })
-
-    expect(() => loadWorkspace(storage)).toThrow('Workspace storage is invalid')
+    const goal = createGoal({ id: 'goal-1', name: 'Goal', targetType: 'manual', targetValue: 1, currentValue: 0 })
+    for (const malformed of [
+      { ...goal, name: '   ' },
+      { ...goal, linkedTaskIds: task.id },
+      { ...goal, linkedTaskIds: [7] },
+      { ...goal, description: null },
+    ]) {
+      expect(() => loadWorkspace(stored({ projects: [project], tasks: [task], goals: [malformed] })))
+        .toThrow('Workspace storage is invalid')
+    }
   })
 
   it('rejects duplicate persisted Goal ids', () => {

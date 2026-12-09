@@ -8,7 +8,7 @@ import type { PreviewedTaskChange } from './task-change-preview'
 /** Simulate all approved edits before a single persisted Workspace commit. */
 export function commitReviewedTaskChanges(
   store: WorkspaceStore,
-  changes: readonly PreviewedTaskChange[],
+  changes: ReadonlyArray<PreviewedTaskChange>,
   occurredAt: string,
   options: { maxAutomationActionApplications?: number; nextId?: () => string } = {},
 ): number {

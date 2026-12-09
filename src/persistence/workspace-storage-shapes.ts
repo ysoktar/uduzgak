@@ -1,25 +1,17 @@
-import {
-  validateAutomation,
-  type Automation,
-} from '../domain/automation'
-import { validateGoal, type Goal } from '../domain/goal'
-import {
-  validateKnowledgeDocument,
-  type KnowledgeDocument,
-} from '../domain/knowledge-document'
+import { isRecord, hasOnlyKeys } from './raw-document'
+import { validateAutomation } from '../domain/automation'
+
+import { validateGoal } from '../domain/goal'
+
+import { validateKnowledgeDocument } from '../domain/knowledge-document'
+
 import { isTaskRelationshipType } from '../domain/task-relationship'
 import type { WorkspaceState } from '../domain/workspace'
-import {
-  setTaskDueDate,
-  setTaskRecurrence,
-  setTaskStartDate,
-  type Task,
-  type TaskRecurrenceRule,
-} from '../domain/task'
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
+import { assertTaskRecurrenceRule, isCalendarDate } from '../domain/task'
+import type { TaskAttachment, TaskTimeEntry } from '../domain/task'
+import type { TaskTemplateTask } from '../domain/task-template'
+import type { ProjectTemplateList, ProjectTemplateTask } from '../domain/project-template'
+import type { CustomFieldOption } from '../domain/custom-field'
 
 function isValidKnowledgeDocument(value: unknown): boolean {
   if (!isRecord(value)) {
@@ -27,7 +19,7 @@ function isValidKnowledgeDocument(value: unknown): boolean {
   }
 
   try {
-    validateKnowledgeDocument(value as unknown as KnowledgeDocument)
+    validateKnowledgeDocument(value)
     return true
   } catch {
     return false
@@ -40,7 +32,7 @@ function isValidGoal(value: unknown): boolean {
   }
 
   try {
-    validateGoal(value as unknown as Goal)
+    validateGoal(value)
     return true
   } catch {
     return false
@@ -53,7 +45,7 @@ function isValidAutomation(value: unknown): boolean {
   }
 
   try {
-    validateAutomation(value as unknown as Automation)
+    validateAutomation(value)
     return true
   } catch {
     return false
@@ -64,7 +56,7 @@ function isValidTaskTimeEstimate(value: unknown): boolean {
   return typeof value === 'number' && Number.isFinite(value) && Number.isInteger(value) && value > 0
 }
 
-function isValidTaskTimeEntry(value: unknown): boolean {
+function isValidTaskTimeEntry(value: unknown): value is TaskTimeEntry {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
@@ -77,7 +69,7 @@ function isValidTaskTimeEntry(value: unknown): boolean {
   )
 }
 
-function isValidTaskAttachment(value: unknown): boolean {
+function isValidTaskAttachment(value: unknown): value is TaskAttachment {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
@@ -107,14 +99,6 @@ function isIsoInstant(value: unknown): value is string {
   )
 }
 
-
-function hasOnlyKeys(
-  value: Record<string, unknown>,
-  keys: readonly string[],
-): boolean {
-  const allowed = new Set(keys)
-  return Object.keys(value).every((key) => allowed.has(key))
-}
 
 function isNonBlankString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
@@ -286,7 +270,7 @@ function isValidProject(value: unknown): boolean {
 }
 
 
-function isValidTaskTemplateTask(value: unknown): boolean {
+function isValidTaskTemplateTask(value: unknown): value is TaskTemplateTask {
   return (
     isRecord(value) &&
     typeof value.key === 'string' &&
@@ -330,21 +314,18 @@ function isValidTaskTemplate(value: unknown): boolean {
     return false
   }
 
-  const tasks = value.tasks as Array<{
-    key: string
-    parentTaskKey?: string
-  }>
+  const tasks = value.tasks
   const taskKeys = new Set(tasks.map((task) => task.key))
 
   if (
     taskKeys.size !== tasks.length ||
-    !taskKeys.has(value.rootTaskKey as string)
+    !taskKeys.has(value.rootTaskKey)
   ) {
     return false
   }
 
   const tasksByKey = new Map(tasks.map((task) => [task.key, task]))
-  const root = tasksByKey.get(value.rootTaskKey as string)
+  const root = tasksByKey.get(value.rootTaskKey)
 
   if (root?.parentTaskKey !== undefined) {
     return false
@@ -376,7 +357,7 @@ function isValidTaskTemplate(value: unknown): boolean {
   return true
 }
 
-function isValidProjectTemplateList(value: unknown): boolean {
+function isValidProjectTemplateList(value: unknown): value is ProjectTemplateList {
   return (
     isRecord(value) &&
     typeof value.key === 'string' &&
@@ -395,34 +376,9 @@ function isValidProjectTemplateChecklistItem(value: unknown): boolean {
   )
 }
 
-function isValidProjectTemplateTask(value: unknown): boolean {
-  return (
-    isRecord(value) &&
-    typeof value.key === 'string' &&
-    value.key.trim().length > 0 &&
-    typeof value.title === 'string' &&
-    value.title.trim().length > 0 &&
-    (value.status === 'todo' ||
-      value.status === 'doing' ||
-      value.status === 'done') &&
-    (value.priority === 'low' ||
-      value.priority === 'normal' ||
-      value.priority === 'high') &&
-    (value.description === undefined ||
-      typeof value.description === 'string') &&
-    (value.estimateMinutes === undefined || isValidTaskTimeEstimate(value.estimateMinutes)) &&
-    value.timeEntries === undefined &&
-    value.timerStartedAt === undefined &&
-    value.attachments === undefined &&
-    (value.listKey === undefined ||
-      (typeof value.listKey === 'string' && value.listKey.trim().length > 0)) &&
-    (value.parentTaskKey === undefined ||
-      (typeof value.parentTaskKey === 'string' &&
-        value.parentTaskKey.trim().length > 0)) &&
-    (value.checklist === undefined ||
-      (Array.isArray(value.checklist) &&
-        value.checklist.every(isValidProjectTemplateChecklistItem)))
-  )
+function isValidProjectTemplateTask(value: unknown): value is ProjectTemplateTask {
+  return isRecord(value) && isValidTaskTemplateTask(value) &&
+    (value.listKey === undefined || isNonBlankString(value.listKey))
 }
 
 function isValidProjectTemplate(value: unknown): boolean {
@@ -445,12 +401,8 @@ function isValidProjectTemplate(value: unknown): boolean {
     return false
   }
 
-  const lists = value.lists as Array<{ key: string }>
-  const tasks = value.tasks as Array<{
-    key: string
-    listKey?: string
-    parentTaskKey?: string
-  }>
+  const lists = value.lists
+  const tasks = value.tasks
   const listKeys = new Set(lists.map((list) => list.key))
   const taskKeys = new Set(tasks.map((task) => task.key))
 
@@ -590,11 +542,11 @@ function isValidCustomField(value: unknown): boolean {
     return false
   }
 
-  const options = value.options as unknown[]
+  const options: Array<unknown> = value.options
 
   if (
     !options.every(
-      (option) =>
+      (option): option is CustomFieldOption =>
         isRecord(option) &&
         typeof option.id === 'string' &&
         option.id.trim().length > 0 &&
@@ -606,7 +558,7 @@ function isValidCustomField(value: unknown): boolean {
   }
 
   const optionIds = new Set(
-    options.map((option) => (option as { id: string }).id),
+    options.map((option) => option.id),
   )
 
   return optionIds.size === options.length
@@ -713,7 +665,7 @@ function isValidTask(value: unknown): boolean {
 
   if (value.timeEntries !== undefined) {
     const entryIds = new Set(
-      (value.timeEntries as Array<{ id: string }>).map((entry) => entry.id),
+      value.timeEntries.map((entry) => entry.id),
     )
 
     if (entryIds.size !== value.timeEntries.length) {
@@ -723,7 +675,7 @@ function isValidTask(value: unknown): boolean {
 
   if (value.attachments !== undefined) {
     const attachmentIds = new Set(
-      (value.attachments as Array<{ id: string }>).map(
+      value.attachments.map(
         (attachment) => attachment.id,
       ),
     )
@@ -733,40 +685,15 @@ function isValidTask(value: unknown): boolean {
     }
   }
 
-  if (value.startDate !== undefined) {
-    if (typeof value.startDate !== 'string') {
-      return false
-    }
+  const { startDate, dueDate, recurrence } = value
+  if (startDate !== undefined && (typeof startDate !== 'string' || !isCalendarDate(startDate))) {return false}
+  if (dueDate !== undefined && (typeof dueDate !== 'string' || !isCalendarDate(dueDate))) {return false}
+  if (startDate !== undefined && dueDate !== undefined && startDate > dueDate) {return false}
 
+  if (recurrence !== undefined) {
+    if (dueDate === undefined) {return false}
     try {
-      setTaskStartDate(value as unknown as Task, value.startDate)
-    } catch {
-      return false
-    }
-  }
-
-  if (value.dueDate !== undefined) {
-    if (typeof value.dueDate !== 'string') {
-      return false
-    }
-
-    try {
-      setTaskDueDate(value as unknown as Task, value.dueDate)
-    } catch {
-      return false
-    }
-  }
-
-  if (value.recurrence !== undefined) {
-    if (!isRecord(value.recurrence)) {
-      return false
-    }
-
-    try {
-      setTaskRecurrence(
-        value as unknown as Task,
-        value.recurrence as unknown as TaskRecurrenceRule,
-      )
+      assertTaskRecurrenceRule(recurrence)
     } catch {
       return false
     }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import * as taskDomain from './task'
+import { createSubtask as domainCreateSubtask, createTask } from './task'
 
-const parent = taskDomain.createTask({
+const parent = createTask({
   id: 'task-1',
   projectId: 'project-1',
   title: 'Draft experiment plan',
@@ -10,22 +10,9 @@ const parent = taskDomain.createTask({
   listId: 'list-1',
 })
 
-function createSubtask() {
-  return (
-    taskDomain as typeof taskDomain & {
-      createSubtask?: (input: {
-        id: string
-        parent: taskDomain.Task
-        title: string
-        now: string
-      }) => taskDomain.Task
-    }
-  ).createSubtask
-}
-
 describe('createSubtask', () => {
   it('inherits project and list from its parent', () => {
-    const subtask = createSubtask()?.({
+    const subtask = domainCreateSubtask({
       id: 'task-2',
       parent,
       title: '  Calibrate camera  ',
@@ -49,7 +36,7 @@ describe('createSubtask', () => {
     delete unlistedParent.listId
 
     expect(
-      createSubtask()?.({
+      domainCreateSubtask({
         id: 'task-2',
         parent: unlistedParent,
         title: 'Calibrate camera',
@@ -60,7 +47,7 @@ describe('createSubtask', () => {
 
   it('rejects a blank subtask title', () => {
     expect(() =>
-      createSubtask()?.({
+      domainCreateSubtask({
         id: 'task-2',
         parent,
         title: '   ',

@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest'
 import { ManualEncryptedUploadPanel } from './ManualEncryptedUploadPanel'
 
 const room = 'a'.repeat(64)
-const button = () => screen.getByRole('button', { name: 'Upload pending encrypted changes' }) as HTMLButtonElement
+const button = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Upload pending encrypted changes' })
 function fill(serverUrl = 'https://sync.example.org') {
   fireEvent.change(screen.getByLabelText('Upload server URL'), { target: { value: serverUrl } })
   fireEvent.change(screen.getByLabelText('Upload room ID'), { target: { value: room } })

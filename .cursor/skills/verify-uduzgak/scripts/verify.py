@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[4]
 PROJECT = 'Verification project'
 TASK = 'Verification task'
-FEATURES = ('workspace', 'board', 'search', 'backup', 'staging', 'remote-preview')
+FEATURES = ('workspace', 'board', 'gantt', 'search', 'backup', 'staging', 'remote-preview')
 
 
 def free_port():
@@ -153,12 +153,146 @@ def run_feature(feature, browser, url, evidence):
         snapshot(page, evidence, f'{feature}-before')
         create_workspace(page)
         if feature == 'workspace':
+            # Task work starts above the folding point, with data/sync as a secondary anchor.
+            for width in (1440, 390, 320):
+                page.set_viewport_size({'width': width, 'height': 900})
+                page.evaluate('window.scrollTo(0, 0)')
+                assert page.get_by_role('heading', name='uduzgak', exact=True).bounding_box()['y'] < 250
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                page.get_by_role('link', name='Data & sync', exact=True).click()
+                expect(page.get_by_role('heading', name='Data & sync', exact=True)).to_be_in_viewport()
+                page.get_by_role('link', name='Back to tasks', exact=True).click()
+                expect(page.get_by_role('main')).to_be_in_viewport()
+            page.set_viewport_size({'width': 1440, 'height': 1000})
+            page.get_by_role('link', name='Manage project', exact=True).click()
+            expect(page.get_by_role('heading', name='Project management', exact=True)).to_be_in_viewport()
+            task_actions = page.get_by_role('button', name=f'Task actions for {TASK}', exact=True)
+            expect(task_actions).to_have_attribute('aria-expanded', 'false')
+            task_actions.click()
+            expect(page.get_by_role('button', name=f'Duplicate task {TASK}', exact=True)).to_be_visible()
+            page.keyboard.press('Escape')
+            expect(task_actions).to_be_focused()
+            expect(task_actions).to_have_attribute('aria-expanded', 'false')
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
+            expect(page.get_by_role('complementary', name='Task details')).to_be_visible()
+            snapshot(page, evidence, 'workspace-task-details')
+            checklist = page.get_by_label(f'Checklist item for {TASK}', exact=True)
+            tracked = page.get_by_label(f'Add tracked minutes for {TASK}', exact=True)
+            checklist.fill('Review verification')
+            tracked.fill('15')
+            page.get_by_label('Task view', exact=True).select_option('board')
+            for mode, role in [('table', 'table'), ('timeline', 'list')]:
+                page.get_by_label('Task view', exact=True).select_option(mode)
+                view = page.get_by_role(role, name=f'Task {mode} for {PROJECT}', exact=True)
+                expect(view.get_by_role('button', name=f'Open details for {TASK}', exact=True)).to_be_visible()
+                expect(page.get_by_role('button', name=f'Open details for {TASK}', exact=True)).to_have_count(1)
+                expect(page.get_by_role('complementary', name='Task details').get_by_label(f'Status for {TASK}', exact=True)).to_be_visible()
+                page.set_viewport_size({'width': 390, 'height': 900})
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+                snapshot(page, evidence, f'workspace-{mode}-mobile')
+                page.set_viewport_size({'width': 1440, 'height': 1000})
+            page.get_by_label('Task view', exact=True).select_option('list')
+            expect(checklist).to_have_value('Review verification')
+            expect(tracked).to_have_value('15')
+            page.get_by_role('button', name=f'Add checklist item to {TASK}', exact=True).click()
+            page.get_by_role('button', name=f'Add tracked time for {TASK}', exact=True).click()
+            expect(page.get_by_label(f'Checklist progress for {TASK}')).to_have_text('0/1 checklist items complete')
+            expect(page.get_by_text(f'Tracked time for {TASK}: 15 minutes', exact=True)).to_be_visible()
+            page.get_by_label('Custom field name', exact=True).fill('Verification note')
+            page.get_by_label('Custom field type', exact=True).select_option('text')
+            page.get_by_role('button', name='Add custom field', exact=True).click()
+            field = page.get_by_label(f'Custom field Verification note for {TASK}', exact=True)
+            field.fill('A saved note')
+            field.press('Tab')
+            page.reload(wait_until='domcontentloaded')
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
+            expect(field).to_have_value('A saved note')
             page.get_by_label(f'Status for {TASK}', exact=True).select_option('doing')
             page.reload(wait_until='domcontentloaded')
             expect(page.get_by_role('heading', name=PROJECT, exact=True)).to_be_visible()
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('doing')
             data = json.loads(stored_workspace(page))['workspace']
             assert any(task['title'] == TASK and task['status'] == 'doing' for task in data['tasks'])
+            # Fault injection in this disposable context only. Drive the rejected
+            # edit and its explicit retry through the ordinary UI.
+            before = stored_workspace(page)
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
+            title = page.get_by_label(f'Title for {TASK}', exact=True)
+            save = page.get_by_role('button', name=f'Save title for {TASK}', exact=True)
+            page.evaluate("""() => {
+                const original = Storage.prototype.setItem;
+                window.verifyRestoreStorage = () => {Storage.prototype.setItem = original};
+                Storage.prototype.setItem = function(key, value) {
+                    if (key === 'workspace-app.workspace') throw new Error('Synthetic storage unavailable');
+                    return original.call(this, key, value);
+                };
+            }""")
+            try:
+                title.fill('Retained verification draft')
+                save.click()
+                expect(page.get_by_role('alert').filter(has_text='Synthetic storage unavailable')).to_be_visible()
+                expect(title).to_have_value('Retained verification draft')
+                assert stored_workspace(page) == before
+                description = page.get_by_label(f'Description for {PROJECT}', exact=True)
+                description.fill('Retained project description')
+                page.get_by_role('button', name=f'Save project description for {PROJECT}', exact=True).click()
+                expect(description).to_have_value('Retained project description')
+                expect(page.get_by_role('alert').filter(has_text='Synthetic storage unavailable')).to_be_visible()
+                assert stored_workspace(page) == before
+                snapshot(page, evidence, 'workspace-rejected-edit')
+            finally:
+                page.evaluate("() => {window.verifyRestoreStorage(); delete window.verifyRestoreStorage}")
+            save.click()
+            page.get_by_role('button', name=f'Save project description for {PROJECT}', exact=True).click()
+            expect(page.get_by_label('Status for Retained verification draft', exact=True)).to_have_value('doing')
+            page.reload(wait_until='domcontentloaded')
+            expect(page.get_by_label('Status for Retained verification draft', exact=True)).to_have_value('doing')
+            expect(page.get_by_label(f'Description for {PROJECT}', exact=True)).to_have_value('Retained project description')
+            page.get_by_label(f'List name for {PROJECT}', exact=True).fill('Review list')
+            page.get_by_role('button', name=f'Add list to {PROJECT}', exact=True).click()
+            page.get_by_label(f'List for new task in {PROJECT}', exact=True).select_option(label='Review list')
+            page.get_by_label(f'Task title for {PROJECT}', exact=True).fill('Bulk verification task')
+            page.get_by_role('button', name='Delete list Review list', exact=True).click()
+            create_task(page, 'Bulk verification task')
+            data = json.loads(stored_workspace(page))['workspace']
+            assert any(task['title'] == 'Bulk verification task' and not task.get('listId') for task in data['tasks'])
+            page.get_by_label('Select all visible tasks', exact=True).check()
+            page.get_by_label('Filter by status', exact=True).select_option('todo')
+            expect(page.get_by_text('1 task selected', exact=True)).to_be_visible()
+            page.get_by_role('button', name='Hide task filters', exact=True).click()
+            expect(page.get_by_label('Search tasks', exact=True)).to_be_visible()
+            expect(page.get_by_label('Task view', exact=True)).to_be_visible()
+            page.get_by_label('Bulk status', exact=True).select_option('done')
+            page.get_by_role('button', name='Apply bulk status', exact=True).click()
+            expect(page.get_by_text('0 tasks selected', exact=True)).to_be_visible()
+            page.get_by_role('button', name='Show task filters', exact=True).click()
+            page.get_by_label('Filter by status', exact=True).select_option('all')
+            page.get_by_role('button', name='Exit bulk selection mode', exact=True).click()
+            expect(page.get_by_label('Status for Bulk verification task', exact=True)).to_have_value('done')
+            expect(page.get_by_label('Status for Retained verification draft', exact=True)).to_have_value('doing')
+            snapshot(page, evidence, 'workspace-bulk-visible-only')
+            source = 'Retained verification draft'
+            target = 'Bulk verification task'
+            page.get_by_role('button', name=f'Open details for {source}', exact=True).click()
+            page.get_by_label(f'Relationship target from {source}', exact=True).select_option(label=f'Target: {target}')
+            page.get_by_role('button', name=f'Add relationship from {source}', exact=True).click()
+            expect(page.get_by_text(f'Blocks {target}', exact=True)).to_be_visible()
+            attachment = page.get_by_label(f'Add attachment for {source}', exact=True)
+            attachment.set_input_files({'name': 'verification.txt', 'mimeType': 'text/plain', 'buffer': b'verify'})
+            page.reload(wait_until='domcontentloaded')
+            page.get_by_role('button', name=f'Open details for {target}', exact=True).click()
+            expect(page.get_by_text(f'Blocked by {source}', exact=True)).to_be_visible()
+            page.get_by_role('button', name=f'Open details for {source}', exact=True).click()
+            expect(page.get_by_text('verification.txt', exact=True)).to_be_visible()
+            data = json.loads(stored_workspace(page))['workspace']
+            saved_task = next(task for task in data['tasks'] if task['title'] == source)
+            saved_attachment = saved_task['attachments'][0]
+            assert saved_attachment['name'] == 'verification.txt' and saved_attachment['sizeBytes'] == 6
+            assert set(saved_attachment) == {'id', 'name', 'sizeBytes', 'mediaType', 'addedAt'}
+            page.get_by_role('button', name=f'Delete attachment verification.txt from {source}', exact=True).click()
+            expect(page.get_by_text('verification.txt', exact=True)).to_have_count(0)
+            snapshot(page, evidence, 'workspace-relationship-reload')
+
         elif feature == 'board':
             page.get_by_label('Task view', exact=True).select_option('board')
             page.get_by_role('button', name=f'Move {TASK} to Doing', exact=True).click()
@@ -171,9 +305,11 @@ def run_feature(feature, browser, url, evidence):
             )
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('doing')
             expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_be_visible()
+            expect(page.get_by_role('list', name='Doing tasks', exact=True).get_by_label(f'Doing board task {TASK}', exact=True)).to_be_visible()
             snapshot(page, evidence, 'board-dragged')
             page.get_by_label(f'Due date for {TASK}', exact=True).fill('2026-12-06')
             expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_have_count(0)
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             page.get_by_label(f'Recurrence for {TASK}', exact=True).select_option('day')
             page.get_by_role('button', name=f'Move {TASK} to Done', exact=True).click()
             expect(page.get_by_role('button', name='Undo Board status change', exact=True)).to_have_count(0)
@@ -182,6 +318,33 @@ def run_feature(feature, browser, url, evidence):
             assert sorted(task['status'] for task in occurrences) == ['done', 'todo']
             page.reload(wait_until='domcontentloaded')
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_count(2)
+        elif feature == 'gantt':
+            page.get_by_label('Task view', exact=True).select_option('gantt')
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
+            page.get_by_label(f'Gantt start for {TASK}', exact=True).fill('2026-12-06')
+            page.get_by_label(f'Gantt due for {TASK}', exact=True).fill('2026-12-08')
+            page.get_by_role('button', name=f'Apply Gantt schedule for {TASK}', exact=True).press('Enter')
+            expect(page.get_by_label(f'Start date for {TASK}', exact=True)).to_have_value('2026-12-06')
+            expect(page.get_by_label(f'Due date for {TASK}', exact=True)).to_have_value('2026-12-08')
+            page.get_by_role('button', name='Show Gantt working-day analysis', exact=True).click()
+            workweek = page.get_by_role('button', name='Use Sunday-Thursday Gantt workweek', exact=True)
+            workweek.click()
+            expect(workweek).to_have_attribute('aria-pressed', 'true')
+            page.get_by_label('Gantt non-working date', exact=True).fill('2026-12-07')
+            page.get_by_role('button', name='Add Gantt non-working date', exact=True).click()
+            expect(page.get_by_role('list', name='Gantt non-working dates')).to_contain_text('2026-12-07')
+            snapshot(page, evidence, 'gantt-calendar')
+            page.get_by_label('Task view', exact=True).select_option('list')
+            expect(page.get_by_role('list', name=f'Task Gantt for {PROJECT}', exact=True)).to_have_count(0)
+            page.get_by_label('Task view', exact=True).select_option('gantt')
+            expect(workweek).to_have_attribute('aria-pressed', 'true')
+            page.reload(wait_until='domcontentloaded')
+            page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
+            expect(page.get_by_label(f'Start date for {TASK}', exact=True)).to_have_value('2026-12-06')
+            expect(page.get_by_label(f'Due date for {TASK}', exact=True)).to_have_value('2026-12-08')
+            page.get_by_role('button', name='Show Gantt working-day analysis', exact=True).click()
+            expect(workweek).to_have_attribute('aria-pressed', 'true')
+            expect(page.get_by_role('list', name='Gantt non-working dates')).to_contain_text('2026-12-07')
         elif feature == 'search':
             create_task(page, 'Unrelated task')
             query = page.get_by_label('Search tasks', exact=True)

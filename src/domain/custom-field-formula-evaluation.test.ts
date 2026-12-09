@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import * as customFieldDomain from './custom-field'
+import { evaluateCustomFieldFormula } from './custom-field'
 import type { Task } from './task'
 
 type FormulaField = {
@@ -20,20 +20,6 @@ type NumberField = {
   name: string
   type: 'number'
   createdAt: string
-}
-
-type Field = FormulaField | NumberField
-
-function evaluator() {
-  return (
-    customFieldDomain as typeof customFieldDomain & {
-      evaluateCustomFieldFormula?: (
-        fieldId: string,
-        task: Task,
-        fields: Field[],
-      ) => number | null
-    }
-  ).evaluateCustomFieldFormula
 }
 
 function task(values: Record<string, number> = {}): Task {
@@ -64,8 +50,7 @@ const numberRight: NumberField = {
 
 describe('Formula custom field evaluation', () => {
   it('evaluates the four numeric binary operators', () => {
-    const evaluate = evaluator()
-    expect(evaluate).toBeTypeOf('function')
+    const evaluate = evaluateCustomFieldFormula
 
     const expected = new Map([
       ['+', 10],
@@ -88,7 +73,7 @@ describe('Formula custom field evaluation', () => {
       }
 
       expect(
-        evaluate!(formula.id, task({
+        evaluate(formula.id, task({
           [numberLeft.id]: 7,
           [numberRight.id]: 3,
         }), [numberLeft, numberRight, formula]),
@@ -97,8 +82,7 @@ describe('Formula custom field evaluation', () => {
   })
 
   it('evaluates chained Formula fields recursively', () => {
-    const evaluate = evaluator()
-    expect(evaluate).toBeTypeOf('function')
+    const evaluate = evaluateCustomFieldFormula
 
     const subtotal: FormulaField = {
       id: 'field-subtotal',
@@ -124,7 +108,7 @@ describe('Formula custom field evaluation', () => {
     }
 
     expect(
-      evaluate!(total.id, task({
+      evaluate(total.id, task({
         [numberLeft.id]: 4,
         [numberRight.id]: 2,
       }), [numberLeft, numberRight, subtotal, total]),
@@ -132,8 +116,7 @@ describe('Formula custom field evaluation', () => {
   })
 
   it('returns null for unavailable operands and unsafe arithmetic', () => {
-    const evaluate = evaluator()
-    expect(evaluate).toBeTypeOf('function')
+    const evaluate = evaluateCustomFieldFormula
 
     const unconfigured: FormulaField = {
       id: 'formula-unconfigured',
@@ -175,27 +158,27 @@ describe('Formula custom field evaluation', () => {
       },
     }
 
-    expect(evaluate!(unconfigured.id, task(), [unconfigured])).toBeNull()
+    expect(evaluate(unconfigured.id, task(), [unconfigured])).toBeNull()
     expect(
-      evaluate!(divide.id, task({
+      evaluate(divide.id, task({
         [numberLeft.id]: 4,
         [numberRight.id]: 0,
       }), [numberLeft, numberRight, divide]),
     ).toBeNull()
     expect(
-      evaluate!(overflow.id, task({
+      evaluate(overflow.id, task({
         [numberLeft.id]: Number.MAX_VALUE,
         [numberRight.id]: 2,
       }), [numberLeft, numberRight, overflow]),
     ).toBeNull()
     expect(
-      evaluate!(missingField.id, task({ [numberRight.id]: 2 }), [
+      evaluate(missingField.id, task({ [numberRight.id]: 2 }), [
         numberRight,
         missingField,
       ]),
     ).toBeNull()
     expect(
-      evaluate!(divide.id, task({ [numberLeft.id]: 4 }), [
+      evaluate(divide.id, task({ [numberLeft.id]: 4 }), [
         numberLeft,
         numberRight,
         divide,
@@ -204,8 +187,7 @@ describe('Formula custom field evaluation', () => {
   })
 
   it('returns null when malformed persisted Formula data contains a cycle', () => {
-    const evaluate = evaluator()
-    expect(evaluate).toBeTypeOf('function')
+    const evaluate = evaluateCustomFieldFormula
 
     const first: FormulaField = {
       id: 'formula-first',
@@ -231,7 +213,7 @@ describe('Formula custom field evaluation', () => {
     }
 
     expect(
-      evaluate!(first.id, task({ [numberRight.id]: 1 }), [
+      evaluate(first.id, task({ [numberRight.id]: 1 }), [
         numberRight,
         first,
         second,

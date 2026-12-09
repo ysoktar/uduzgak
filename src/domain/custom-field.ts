@@ -18,7 +18,7 @@ export interface CustomFieldDefinition {
   name: string
   type: CustomFieldType
   createdAt: string
-  options?: CustomFieldOption[]
+  options?: Array<CustomFieldOption>
   formula?: CustomFieldFormula
 }
 
@@ -127,7 +127,7 @@ function normalizeFormulaOperator(
 export function configureCustomFieldFormula(
   field: CustomFieldDefinition,
   formula: CustomFieldFormula,
-): CustomFieldDefinition {
+): CustomFieldDefinition & { formula: CustomFieldFormula } {
   requireFormulaField(field)
 
   return {
@@ -152,7 +152,7 @@ export function clearCustomFieldFormula(
 
 function requireSelectField(
   field: CustomFieldDefinition,
-): asserts field is CustomFieldDefinition & { options: CustomFieldOption[] } {
+): asserts field is CustomFieldDefinition & { options: Array<CustomFieldOption> } {
   if (field.type !== 'select') {
     throw new Error('Custom field must be Select')
   }
@@ -273,7 +273,7 @@ export function normalizeDateCustomFieldValue(value: unknown): string {
 
 
 export function validateCustomFieldFormulaDependencies(
-  fields: CustomFieldDefinition[],
+  fields: Array<CustomFieldDefinition>,
 ): void {
   const fieldsById = new Map(fields.map((field) => [field.id, field]))
   const visitState = new Map<string, 'visiting' | 'visited'>()
@@ -294,7 +294,7 @@ export function validateCustomFieldFormulaDependencies(
     }
 
     const normalized = configureCustomFieldFormula(field, field.formula)
-      .formula!
+      .formula
 
     visitState.set(field.id, 'visiting')
 
@@ -336,7 +336,7 @@ export interface FormulaEvaluableTask {
 export function evaluateCustomFieldFormula(
   fieldId: string,
   task: FormulaEvaluableTask,
-  fields: CustomFieldDefinition[],
+  fields: ReadonlyArray<CustomFieldDefinition>,
 ): number | null {
   const fieldsById = new Map(fields.map((field) => [field.id, field]))
   const target = fieldsById.get(fieldId)

@@ -1,63 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import * as customFieldDomain from './custom-field'
-
-function createCustomField() {
-  return (
-    customFieldDomain as typeof customFieldDomain & {
-      createCustomField?: (input: {
-        id: string
-        name: string
-        type: 'text' | 'number' | 'checkbox'
-        now: string
-      }) => {
-        id: string
-        name: string
-        type: 'text' | 'number' | 'checkbox'
-        createdAt: string
-      }
-    }
-  ).createCustomField
-}
-
-function renameCustomField() {
-  return (
-    customFieldDomain as typeof customFieldDomain & {
-      renameCustomField?: (
-        field: {
-          id: string
-          name: string
-          type: 'text' | 'number' | 'checkbox'
-          createdAt: string
-        },
-        name: string,
-      ) => {
-        id: string
-        name: string
-        type: 'text' | 'number' | 'checkbox'
-        createdAt: string
-      }
-    }
-  ).renameCustomField
-}
-
-function normalizeCustomFieldValue() {
-  return (
-    customFieldDomain as typeof customFieldDomain & {
-      normalizeCustomFieldValue?: (
-        type: 'text' | 'number' | 'checkbox',
-        value: unknown,
-      ) => string | number | boolean
-    }
-  ).normalizeCustomFieldValue
-}
+import { createCustomField as domainCreateCustomField, normalizeCustomFieldValue as domainNormalizeCustomFieldValue, renameCustomField as domainRenameCustomField } from './custom-field'
 
 describe('custom field domain', () => {
   it.each(['text', 'number', 'checkbox'] as const)(
     'creates a trimmed %s custom field definition',
     (type) => {
       expect(
-        createCustomField()?.({
+        domainCreateCustomField({
           id: `field-${type}`,
           name: '  Experiment value  ',
           type,
@@ -74,7 +24,7 @@ describe('custom field domain', () => {
 
   it('rejects a blank custom field name', () => {
     expect(() =>
-      createCustomField()?.({
+      domainCreateCustomField({
         id: 'field-1',
         name: '   ',
         type: 'text',
@@ -91,7 +41,7 @@ describe('custom field domain', () => {
       createdAt: '2026-09-04T09:10:00.000Z',
     }
 
-    const next = renameCustomField()?.(field, '  Findings  ')
+    const next = domainRenameCustomField(field, '  Findings  ')
 
     expect(next?.name).toBe('Findings')
     expect(next?.type).toBe('text')
@@ -99,14 +49,14 @@ describe('custom field domain', () => {
   })
 
   it('validates values against the field type', () => {
-    expect(normalizeCustomFieldValue()?.('text', '  hello  ')).toBe(
+    expect(domainNormalizeCustomFieldValue('text', '  hello  ')).toBe(
       'hello',
     )
-    expect(normalizeCustomFieldValue()?.('number', 3.5)).toBe(3.5)
-    expect(normalizeCustomFieldValue()?.('checkbox', true)).toBe(true)
+    expect(domainNormalizeCustomFieldValue('number', 3.5)).toBe(3.5)
+    expect(domainNormalizeCustomFieldValue('checkbox', true)).toBe(true)
 
     expect(() =>
-      normalizeCustomFieldValue()?.('number', '3.5'),
+      domainNormalizeCustomFieldValue('number', '3.5'),
     ).toThrow('Custom field value does not match field type')
   })
 })

@@ -8,11 +8,9 @@ import { BrowserApp } from './BrowserApp'
 import { createProject } from './domain/project'
 import { createTag } from './domain/tag'
 import { createTaskList } from './domain/task-list'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -140,7 +138,7 @@ describe('Browser Automation editor', () => {
     expect(screen.getByRole('heading', { name: 'Reload me' })).toBeTruthy()
     expect(screen.getByText('Archive Task')).toBeTruthy()
     expect(
-      (screen.getByLabelText('Enabled for Reload me') as HTMLInputElement).checked,
+      (screen.getByLabelText<HTMLInputElement>('Enabled for Reload me')).checked,
     ).toBe(true)
   })
 })

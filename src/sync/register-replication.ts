@@ -2,7 +2,10 @@ import type { createDurableChangeOutbox, ChangeOutboxBackend } from '../persiste
 import type { createEncryptedInbox } from '../persistence/encrypted-inbox'
 import { prepareRoomChange } from '../persistence/room-change-envelope'
 import { syncEncryptedRoom } from '../persistence/sync-encrypted-room'
-import { mergeRegisterChanges, type RegisterChange } from './convergent-registers'
+import { mergeRegisterChanges } from './convergent-registers'
+
+import type { RegisterChange } from './convergent-registers'
+
 import { refreshRoomRegisterCache } from './authenticated-room-register-cache'
 
 type Outbox = ReturnType<typeof createDurableChangeOutbox>

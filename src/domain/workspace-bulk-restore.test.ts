@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createProject } from './project'
 import { archiveTask, createSubtask, createTask } from './task'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 describe('Workspace bulk Task restore', () => {
   it('restores selected roots and their subtrees once without mutating the input Workspace', () => {
@@ -46,7 +48,7 @@ describe('Workspace bulk Task restore', () => {
     const restored = workspaceReducer(state, {
       type: 'task/restoredBulk',
       taskIds: [peer.id, parent.id, parent.id],
-    } as never)
+    })
 
     expect(restored.tasks.map((task) => [task.id, task.archivedAt])).toEqual([
       [parent.id, undefined],

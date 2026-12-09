@@ -59,7 +59,7 @@ describe('WorkspaceRoot bulk Task selection', () => {
     await user.click(screen.getByLabelText('Select all visible tasks'))
 
     expect(
-      (screen.getByLabelText('Select task Alpha visible') as HTMLInputElement)
+      (screen.getByLabelText<HTMLInputElement>('Select task Alpha visible'))
         .checked,
     ).toBe(true)
     expect(screen.getByText('1 task selected')).toBeTruthy()
@@ -67,7 +67,7 @@ describe('WorkspaceRoot bulk Task selection', () => {
     await user.click(screen.getByLabelText('Select all visible tasks'))
 
     expect(
-      (screen.getByLabelText('Select task Alpha visible') as HTMLInputElement)
+      (screen.getByLabelText<HTMLInputElement>('Select task Alpha visible'))
         .checked,
     ).toBe(false)
     expect(screen.getByText('0 tasks selected')).toBeTruthy()

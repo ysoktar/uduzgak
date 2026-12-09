@@ -1,8 +1,7 @@
-import {
-  summarizeGoalProgress,
-  type GoalProgressSummary,
-} from './goal-progress'
-import type { Task } from './task'
+import { summarizeGoalProgress } from './goal-progress'
+
+import type { GoalProgressSummary } from './goal-progress'
+
 import type { WorkspaceState } from './workspace'
 
 export interface TaskStatusReport {
@@ -45,158 +44,64 @@ export interface WorkspaceReportingSnapshot {
   taskStatus: TaskStatusReport
   taskPriority: TaskPriorityReport
   openTaskDueDates: OpenTaskDueDateReport
-  projects: ProjectCompletionReportRow[]
-  goals: GoalProgressReportRow[]
+  projects: Array<ProjectCompletionReportRow>
+  goals: Array<GoalProgressReportRow>
 }
 
-function reportableTasks(workspace: WorkspaceState): Task[] {
-  const archivedProjectIds = new Set(
-    workspace.projects
-      .filter((project) => project.archivedAt !== undefined)
-      .map((project) => project.id),
-  )
-
-  return workspace.tasks.filter(
-    (task) =>
-      task.archivedAt === undefined &&
-      !archivedProjectIds.has(task.projectId),
-  )
+function completionPercent(done: number, total: number): number {
+  return total === 0 ? 0 : (done / total) * 100
 }
 
-export function deriveTaskStatusReport(
-  workspace: WorkspaceState,
-): TaskStatusReport {
-  const report = reportableTasks(workspace).reduce<TaskStatusReport>(
-    (current, task) => ({
-      ...current,
-      [task.status]: current[task.status] + 1,
-      total: current.total + 1,
-    }),
-    {
-      todo: 0,
-      doing: 0,
-      done: 0,
-      total: 0,
-      completionPercent: 0,
-    },
-  )
-
-  return {
-    ...report,
-    completionPercent:
-      report.total === 0 ? 0 : (report.done / report.total) * 100,
-  }
-}
-
-export function deriveTaskPriorityReport(
-  workspace: WorkspaceState,
-): TaskPriorityReport {
-  return reportableTasks(workspace).reduce<TaskPriorityReport>(
-    (current, task) => ({
-      ...current,
-      [task.priority]: current[task.priority] + 1,
-      total: current.total + 1,
-    }),
-    {
-      low: 0,
-      normal: 0,
-      high: 0,
-      total: 0,
-    },
-  )
-}
-
-export function deriveOpenTaskDueDateReport(
-  workspace: WorkspaceState,
-  reportDate: string,
-): OpenTaskDueDateReport {
-  return reportableTasks(workspace)
-    .filter((task) => task.status !== 'done')
-    .reduce<OpenTaskDueDateReport>(
-      (current, task) => {
-        if (task.dueDate === undefined) {
-          return {
-            ...current,
-            unscheduled: current.unscheduled + 1,
-            totalOpen: current.totalOpen + 1,
-          }
-        }
-
-        if (task.dueDate < reportDate) {
-          return {
-            ...current,
-            overdue: current.overdue + 1,
-            totalOpen: current.totalOpen + 1,
-          }
-        }
-
-        if (task.dueDate === reportDate) {
-          return {
-            ...current,
-            dueToday: current.dueToday + 1,
-            totalOpen: current.totalOpen + 1,
-          }
-        }
-
-        return {
-          ...current,
-          upcoming: current.upcoming + 1,
-          totalOpen: current.totalOpen + 1,
-        }
-      },
-      {
-        overdue: 0,
-        dueToday: 0,
-        upcoming: 0,
-        unscheduled: 0,
-        totalOpen: 0,
-      },
-    )
-}
-
-export function deriveProjectCompletionReport(
-  workspace: WorkspaceState,
-): ProjectCompletionReportRow[] {
-  const tasks = reportableTasks(workspace)
-
-  return workspace.projects
-    .filter((project) => project.archivedAt === undefined)
-    .map((project) => {
-      const projectTasks = tasks.filter((task) => task.projectId === project.id)
-      const doneTasks = projectTasks.filter((task) => task.status === 'done').length
-
-      return {
-        projectId: project.id,
-        projectName: project.name,
-        totalTasks: projectTasks.length,
-        doneTasks,
-        completionPercent:
-          projectTasks.length === 0
-            ? 0
-            : (doneTasks / projectTasks.length) * 100,
-      }
-    })
-}
-
-export function deriveGoalProgressReport(
-  workspace: WorkspaceState,
-): GoalProgressReportRow[] {
-  return (workspace.goals ?? []).map((goal) => ({
-    goalId: goal.id,
-    goalName: goal.name,
-    ...summarizeGoalProgress(goal, workspace.tasks),
-  }))
-}
-
+/** Derive all dashboard counts in a single task pass and preserve project order. */
 export function deriveWorkspaceReportingSnapshot(
   workspace: WorkspaceState,
   reportDate: string,
 ): WorkspaceReportingSnapshot {
+  const taskStatus: TaskStatusReport = { todo: 0, doing: 0, done: 0, total: 0, completionPercent: 0 }
+  const taskPriority: TaskPriorityReport = { low: 0, normal: 0, high: 0, total: 0 }
+  const openTaskDueDates: OpenTaskDueDateReport = { overdue: 0, dueToday: 0, upcoming: 0, unscheduled: 0, totalOpen: 0 }
+  const archivedProjectIds = new Set<string>()
+  const projects = new Map<string, ProjectCompletionReportRow>()
+  for (const project of workspace.projects) {
+    if (project.archivedAt !== undefined) {
+      archivedProjectIds.add(project.id)
+    } else {
+      projects.set(project.id, {
+        projectId: project.id, projectName: project.name, totalTasks: 0, doneTasks: 0, completionPercent: 0,
+      })
+    }
+  }
+
+  for (const task of workspace.tasks) {
+    if (task.archivedAt !== undefined || archivedProjectIds.has(task.projectId)) {continue}
+    taskStatus[task.status]++
+    taskStatus.total++
+    taskPriority[task.priority]++
+    taskPriority.total++
+    const project = projects.get(task.projectId)
+    if (project) {
+      project.totalTasks++
+      if (task.status === 'done') {project.doneTasks++}
+    }
+
+    if (task.status === 'done') {continue}
+    openTaskDueDates.totalOpen++
+    if (task.dueDate === undefined) {openTaskDueDates.unscheduled++}
+    else if (task.dueDate < reportDate) {openTaskDueDates.overdue++}
+    else if (task.dueDate === reportDate) {openTaskDueDates.dueToday++}
+    else {openTaskDueDates.upcoming++}
+  }
+
+  taskStatus.completionPercent = completionPercent(taskStatus.done, taskStatus.total)
+  for (const project of projects.values()) {
+    project.completionPercent = completionPercent(project.doneTasks, project.totalTasks)
+  }
+
   return {
-    taskStatus: deriveTaskStatusReport(workspace),
-    taskPriority: deriveTaskPriorityReport(workspace),
-    openTaskDueDates: deriveOpenTaskDueDateReport(workspace, reportDate),
-    projects: deriveProjectCompletionReport(workspace),
-    goals: deriveGoalProgressReport(workspace),
+    taskStatus, taskPriority, openTaskDueDates,
+    projects: [...projects.values()],
+    goals: (workspace.goals ?? []).map(goal => ({
+      goalId: goal.id, goalName: goal.name, ...summarizeGoalProgress(goal, workspace.tasks),
+    })),
   }
 }

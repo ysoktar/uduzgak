@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskActions, openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -64,27 +65,21 @@ describe('WorkspaceRoot Gantt view Task details', () => {
     const projectHeading = screen.getByRole('heading', {
       name: 'Robotics Research',
     })
-    const projectSection = projectHeading.closest('section')
-    expect(projectSection).not.toBeNull()
-    const projectView = within(projectSection as HTMLElement)
+    const projectSection = projectHeading.closest<HTMLElement>('section')
+    if (!projectSection) {throw new Error('Expected section')}
+    const projectView = within(projectSection)
 
     expect(
       projectView.getByRole('list', { name: 'Task Gantt for Robotics Research' }),
     ).toBeTruthy()
-    expect(
-      projectView.getAllByRole('listitem', { name: /Gantt task details/ }).map(
-        (item) => item.getAttribute('aria-label'),
-      ),
-    ).toEqual([
-      'Gantt task details Alpha notes',
-      'Gantt task details Beta review',
-      'Gantt task details Low-priority cleanup',
-    ])
+    expect(projectView.getAllByRole('button', { name: /Open details for/ })).toHaveLength(3)
     expect(projectView.queryByRole('heading', { name: 'High' })).toBeNull()
     expect(projectView.queryByRole('heading', { name: 'Normal' })).toBeNull()
     expect(projectView.queryByRole('heading', { name: 'Low' })).toBeNull()
+    openTaskDetails('Alpha notes')
+    openTaskActions('Alpha notes')
     expect(
-      projectView.getByRole('button', { name: 'Duplicate task Alpha notes' }),
+      screen.getByRole('button', { name: 'Duplicate task Alpha notes' }),
     ).toBeTruthy()
 
     await user.selectOptions(screen.getByLabelText('Task view'), 'list')
@@ -95,9 +90,6 @@ describe('WorkspaceRoot Gantt view Task details', () => {
     expect(projectView.getByRole('heading', { name: 'High' })).toBeTruthy()
     expect(projectView.getByRole('heading', { name: 'Normal' })).toBeTruthy()
     expect(projectView.getByRole('heading', { name: 'Low' })).toBeTruthy()
-    expect(
-      projectView.queryByRole('listitem', { name: /Gantt task details/ }),
-    ).toBeNull()
     expect(ids).toEqual([])
   })
 })

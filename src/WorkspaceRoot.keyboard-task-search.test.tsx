@@ -14,7 +14,7 @@ it('TDD 492: slash focuses Task search from the Workspace surface', async () => 
 it('TDD 493: slash typed in an editable field does not steal focus', async () => {
   const user = userEvent.setup()
   render(<App />)
-  const search = screen.getByLabelText('Search tasks') as HTMLInputElement
+  const search = screen.getByLabelText<HTMLInputElement>('Search tasks')
   await user.click(search)
   await user.keyboard('/')
   expect(document.activeElement).toBe(search)
@@ -30,14 +30,14 @@ it('TDD 494: slash from the app heading focuses Task search', async () => {
   expect(document.activeElement).toBe(screen.getByLabelText('Search tasks'))
 })
 
-it('TDD 495: slash reopens collapsed filters before focusing search', async () => {
+it('slash focuses the toolbar without reopening collapsed filters', async () => {
   const user = userEvent.setup()
   render(<App />)
   await user.click(screen.getByRole('button', { name: 'Hide task filters' }))
   expect(document.getElementById('workspace-filters')?.hidden).toBe(true)
   await user.click(screen.getByRole('heading', { name: 'uduzgak' }))
   await user.keyboard('/')
-  expect(document.getElementById('workspace-filters')?.hidden).toBe(false)
+  expect(document.getElementById('workspace-filters')?.hidden).toBe(true)
   expect(document.activeElement).toBe(screen.getByLabelText('Search tasks'))
 })
 

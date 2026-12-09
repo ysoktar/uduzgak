@@ -11,11 +11,14 @@ it('exposes a top-level application banner and a separate main content landmark'
  expect(header.contains(screen.getByRole('main'))).toBe(false)
 })
 
-it('provides a named task-filter region with the existing search input',()=>{
+it('keeps search and view selection in a toolbar separate from filters',()=>{
  render(<App />)
  const region=screen.getByRole('region',{name:'Task filters and sorting'})
  expect(region.id).toBe('workspace-filters')
- expect(region.contains(screen.getByLabelText('Search tasks'))).toBe(true)
+ const toolbar=screen.getByRole('region',{name:'Task toolbar'})
+ expect(toolbar.contains(screen.getByLabelText('Search tasks'))).toBe(true)
+ expect(toolbar.contains(screen.getByLabelText('Task view'))).toBe(true)
+ expect(region.contains(toolbar)).toBe(false)
 })
 
 it('labels the Projects and Tasks region separately from Task filters',()=>{

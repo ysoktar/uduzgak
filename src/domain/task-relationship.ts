@@ -12,7 +12,7 @@ export function isTaskRelationshipType(
 ): value is TaskRelationshipType {
   return (
     typeof value === 'string' &&
-    (TASK_RELATIONSHIP_TYPES as readonly string[]).includes(value)
+    (TASK_RELATIONSHIP_TYPES as ReadonlyArray<string>).includes(value)
   )
 }
 

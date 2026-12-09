@@ -11,7 +11,7 @@ import type { ShareableTaskField } from './sync/stage-task-fields'
 const room = 'a'.repeat(64)
 const secret = 'b'.repeat(64)
 const task = createTask({ id: 'task-1', projectId: 'project-1', title: 'Private', now: '2026-11-02T00:00:00.000Z' })
-function fixture(onStage: (settings: {room: string; secret: string}, task: Task, fields: readonly ShareableTaskField[]) => Promise<readonly string[]>) {
+function fixture(onStage: (settings: {room: string; secret: string}, task: Task, fields: ReadonlyArray<ShareableTaskField>) => Promise<ReadonlyArray<string>>) {
   const data = new Map<string,string>()
   const storage = {
     getItem: (key: string) => data.get(key) ?? null,
@@ -58,7 +58,7 @@ it('TDD 910: invalid room input disables the staging action in BrowserApp', () =
   fixture(onStage)
   configure()
   fireEvent.change(screen.getByLabelText('Local staging room ID'), { target: { value: 'bad' } })
-  const button = screen.getByRole('button', { name: 'Stage encrypted changes' }) as HTMLButtonElement
+  const button = screen.getByRole<HTMLButtonElement>('button', { name: 'Stage encrypted changes' })
   expect(button.disabled).toBe(true)
   expect(onStage).not.toHaveBeenCalled()
 })

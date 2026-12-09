@@ -11,8 +11,8 @@ it('TDD 852: manual sync does not run on mount', () => {
 })
 it('TDD 853: keys and bearer tokens use masked inputs', () => {
   render(<ManualRoomSyncPanel onPreview={vi.fn(async () => [])} />)
-  expect((screen.getByLabelText('Room encryption key') as HTMLInputElement).type).toBe('password')
-  expect((screen.getByLabelText('Room access token') as HTMLInputElement).type).toBe('password')
+  expect((screen.getByLabelText<HTMLInputElement>('Room encryption key')).type).toBe('password')
+  expect((screen.getByLabelText<HTMLInputElement>('Room access token')).type).toBe('password')
 })
 it('TDD 854: manual preview forwards credentials only after explicit action', () => {
   const onPreview=vi.fn(async()=>[])
@@ -35,7 +35,7 @@ it('TDD 855: credentials are not printed in the read-only panel', () => {
 it('TDD 856: incomplete configuration prevents accidental network requests', () => {
   const onPreview=vi.fn(async()=>[])
   render(<ManualRoomSyncPanel onPreview={onPreview} />)
-  expect((screen.getByRole('button',{name:'Preview encrypted changes'}) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole<HTMLButtonElement>('button',{name:'Preview encrypted changes'})).disabled).toBe(true)
   fireEvent.click(screen.getByRole('button',{name:'Preview encrypted changes'}))
   expect(onPreview).not.toHaveBeenCalled()
 })

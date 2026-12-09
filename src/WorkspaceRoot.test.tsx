@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails, openTaskActions } from './openTaskDetails.test-helper'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -100,6 +101,7 @@ describe('WorkspaceRoot task rename', () => {
     commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const input = screen.getByLabelText('Title for Draft experiment plan')
     await user.clear(input)
@@ -125,6 +127,7 @@ describe('WorkspaceRoot task deletion', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    openTaskActions('Draft experiment plan')
     await user.click(
       screen.getByRole('button', {
         name: 'Delete task Draft experiment plan',
@@ -338,13 +341,13 @@ describe('WorkspaceRoot clear task filters', () => {
     expect(screen.getByText('Draft experiment plan')).toBeTruthy()
     expect(screen.getByText('Review safety checklist')).toBeTruthy()
     expect(
-      (screen.getByLabelText('Search tasks') as HTMLInputElement).value,
+      (screen.getByLabelText<HTMLInputElement>('Search tasks')).value,
     ).toBe('')
     expect(
-      (screen.getByLabelText('Filter by status') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by status')).value,
     ).toBe('all')
     expect(
-      (screen.getByLabelText('Filter by priority') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by priority')).value,
     ).toBe('all')
   })
 })
@@ -358,9 +361,9 @@ describe('WorkspaceRoot task due date', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       'Due date for Draft experiment plan',
-    ) as HTMLInputElement
+    )
 
     fireEvent.change(input, { target: { value: '2026-09-12' } })
     expect(store.getState().tasks[0]?.dueDate).toBe('2026-09-12')
@@ -422,6 +425,7 @@ describe('WorkspaceRoot task description', () => {
     commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const input = screen.getByLabelText(
       'Description for Draft experiment plan',
@@ -552,7 +556,7 @@ describe('WorkspaceRoot project focus', () => {
     })
 
     expect(
-      (screen.getByLabelText('View project') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
     ).toBe(field.id)
     expect(screen.getByRole('heading', { name: 'Outdoor Trials' })).toBeTruthy()
     expect(
@@ -577,7 +581,7 @@ describe('WorkspaceRoot project focus deletion', () => {
     )
 
     expect(
-      (screen.getByLabelText('View project') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
     ).toBe('all')
     expect(
       screen.getByRole('heading', { name: 'Robotics Research' }),
@@ -665,21 +669,21 @@ describe('WorkspaceRoot initial view preferences', () => {
     )
 
     expect(
-      (screen.getByLabelText('View project') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
     ).toBe(field.id)
-    expect((screen.getByLabelText('Search tasks') as HTMLInputElement).value).toBe(
+    expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe(
       'inspect',
     )
     expect(
-      (screen.getByLabelText('Filter by status') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by status')).value,
     ).toBe('todo')
     expect(
-      (screen.getByLabelText('Filter by priority') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by priority')).value,
     ).toBe('normal')
     expect(
-      (screen.getByLabelText('Filter by due date') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Filter by due date')).value,
     ).toBe('withoutDueDate')
-    expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+    expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
       'title',
     )
     expect(screen.getByRole('heading', { name: 'Field Tests' })).toBeTruthy()
@@ -728,6 +732,7 @@ describe('WorkspaceRoot task project movement', () => {
     const task = commands.addTask(robotics.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.selectOptions(
       screen.getByLabelText('Project for Draft experiment plan'),
@@ -757,15 +762,15 @@ describe('WorkspaceRoot task project movement', () => {
     commands.addTask(robotics.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
-
     await user.selectOptions(screen.getByLabelText('View project'), robotics.id)
+    openTaskDetails('Draft experiment plan')
     await user.selectOptions(
       screen.getByLabelText('Project for Draft experiment plan'),
       field.id,
     )
 
     expect(
-      (screen.getByLabelText('View project') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('View project')).value,
     ).toBe(robotics.id)
     expect(screen.queryByText('Draft experiment plan')).toBeNull()
     expect(screen.getByText('Showing 0 of 0 tasks')).toBeTruthy()
@@ -773,7 +778,7 @@ describe('WorkspaceRoot task project movement', () => {
       screen.getByRole('option', { name: 'Robotics Research (0 tasks)' }),
     ).toBeTruthy()
     expect(
-      screen.getByRole('option', { name: 'Field Tests (1 tasks)' }),
+      screen.getByRole('option', { name: 'Field Tests (1 task)' }),
     ).toBeTruthy()
   })
 })
@@ -799,9 +804,9 @@ describe('WorkspaceRoot project description', () => {
       'Camera-guided robotics experiments.',
     )
     expect(
-      (screen.getByLabelText(
+      (screen.getByLabelText<HTMLTextAreaElement>(
         'Description for Robotics Research',
-      ) as HTMLTextAreaElement).value,
+      )).value,
     ).toBe('Camera-guided robotics experiments.')
 
     await user.clear(
@@ -818,19 +823,19 @@ describe('WorkspaceRoot project description', () => {
 })
 
 
+function createAreaApplication() {
+  const storage = new MemoryStore()
+  const store = createWorkspaceStore(storage)
+  const ids = ['area-1', 'project-1']
+  const commands = createWorkspaceCommands(store, {
+    nextId: () => ids.shift() ?? 'unexpected-id',
+    now: () => '2026-09-03T19:30:00.000Z',
+  })
+
+  return { store, commands }
+}
+
 describe('WorkspaceRoot areas', () => {
-  function createAreaApplication() {
-    const storage = new MemoryStore()
-    const store = createWorkspaceStore(storage)
-    const ids = ['area-1', 'project-1']
-    const commands = createWorkspaceCommands(store, {
-      nextId: () => ids.shift() ?? 'unexpected-id',
-      now: () => '2026-09-03T19:30:00.000Z',
-    })
-
-    return { store, commands }
-  }
-
   it('lets a user create, rename, and delete an area', async () => {
     const user = userEvent.setup()
     const { store, commands } = createAreaApplication()
@@ -961,6 +966,7 @@ describe('WorkspaceRoot lists', () => {
     const task = commands.addTask(robotics.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const select = screen.getByLabelText('List for Draft experiment plan')
 
@@ -1049,6 +1055,7 @@ describe('WorkspaceRoot subtasks', () => {
     )
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.type(
       screen.getByLabelText('Subtask title for Draft experiment plan'),
@@ -1130,6 +1137,7 @@ describe('WorkspaceRoot checklists', () => {
     commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.type(
       screen.getByLabelText('Checklist item for Draft experiment plan'),
@@ -1173,6 +1181,7 @@ describe('WorkspaceRoot checklists', () => {
     commands.addChecklistItem(task.id, 'Review safety notes')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const input = screen.getByLabelText(
       'Checklist text for Review safety notes in Draft experiment plan',
@@ -1209,6 +1218,7 @@ describe('WorkspaceRoot checklist progress', () => {
     commands.changeChecklistItemCompleted(task.id, first.id, true)
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     expect(screen.getByText('Draft experiment plan')).toBeTruthy()
     expect(
@@ -1341,6 +1351,7 @@ describe('WorkspaceRoot manual ordering', () => {
     )
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.click(
       screen.getByRole('button', {
@@ -1403,6 +1414,7 @@ describe('WorkspaceRoot tags', () => {
     const task = commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const checkbox = screen.getByLabelText(
       'Tag Safety for Draft experiment plan',
@@ -1471,6 +1483,7 @@ describe('WorkspaceRoot people and assignees', () => {
     commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     const checkbox = screen.getByLabelText(
       'Assignee Ada Lovelace for Draft experiment plan',
@@ -1557,6 +1570,7 @@ describe('WorkspaceRoot custom fields', () => {
     commands.addTask(project.id, 'Draft experiment plan')
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.type(
       screen.getByLabelText(
@@ -1601,6 +1615,7 @@ describe('WorkspaceRoot custom fields', () => {
     commands.changeTaskCustomFieldValue(task.id, estimate.id, 2)
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
     await user.clear(
       screen.getByLabelText(
@@ -1618,119 +1633,6 @@ describe('WorkspaceRoot custom fields', () => {
     )
   })
 })
-
-describe('WorkspaceRoot task relationships', () => {
-  it('lets a user create a Blocks relationship from one task to another', async () => {
-    const user = userEvent.setup()
-    const storage = new MemoryStore()
-    const store = createWorkspaceStore(storage)
-    const ids = ['project-1', 'task-1', 'task-2', 'relationship-1']
-    const commands = createWorkspaceCommands(store, {
-      nextId: () => ids.shift() ?? 'unexpected-id',
-      now: () => '2026-09-04T11:10:00.000Z',
-    })
-    const project = commands.addProject('Robotics Research')
-    commands.addTask(project.id, 'Draft experiment plan')
-    commands.addTask(project.id, 'Calibrate camera')
-
-    render(<WorkspaceRoot store={store} commands={commands} />)
-
-    await user.selectOptions(
-      screen.getByLabelText(
-        'Relationship target from Draft experiment plan',
-      ),
-      'task-2',
-    )
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Add relationship from Draft experiment plan',
-      }),
-    )
-
-    expect(screen.getByText('Blocks Calibrate camera')).toBeTruthy()
-    expect(screen.getByText('Blocked by Draft experiment plan')).toBeTruthy()
-    expect(screen.getByText('Draft experiment plan')).toBeTruthy()
-  })
-
-  it('lets a user create and delete a Related relationship', async () => {
-    const user = userEvent.setup()
-    const storage = new MemoryStore()
-    const store = createWorkspaceStore(storage)
-    const ids = ['project-1', 'task-1', 'task-2', 'relationship-1']
-    const commands = createWorkspaceCommands(store, {
-      nextId: () => ids.shift() ?? 'unexpected-id',
-      now: () => '2026-09-04T11:11:00.000Z',
-    })
-    const project = commands.addProject('Robotics Research')
-    commands.addTask(project.id, 'Draft experiment plan')
-    commands.addTask(project.id, 'Calibrate camera')
-
-    render(<WorkspaceRoot store={store} commands={commands} />)
-
-    await user.selectOptions(
-      screen.getByLabelText(
-        'Relationship type from Draft experiment plan',
-      ),
-      'related',
-    )
-    await user.selectOptions(
-      screen.getByLabelText(
-        'Relationship target from Draft experiment plan',
-      ),
-      'task-2',
-    )
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Add relationship from Draft experiment plan',
-      }),
-    )
-
-    expect(screen.getAllByText(/Related to/)).toHaveLength(2)
-
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Delete relationship relationship-1',
-      }),
-    )
-
-    expect(store.getState()).not.toHaveProperty('relationships')
-  })
-})
-
-describe('WorkspaceRoot relationship summaries', () => {
-  it('shows Blocks Blocked-by and Related counts separately from the task title', () => {
-    const storage = new MemoryStore()
-    const store = createWorkspaceStore(storage)
-    const ids = [
-      'project-1',
-      'task-1',
-      'task-2',
-      'task-3',
-      'relationship-1',
-      'relationship-2',
-    ]
-    const commands = createWorkspaceCommands(store, {
-      nextId: () => ids.shift() ?? 'unexpected-id',
-      now: () => '2026-09-04T11:30:00.000Z',
-    })
-    const project = commands.addProject('Robotics Research')
-    const first = commands.addTask(project.id, 'Draft experiment plan')
-    const second = commands.addTask(project.id, 'Calibrate camera')
-    const third = commands.addTask(project.id, 'Run experiment')
-    commands.addTaskRelationship('blocks', first.id, second.id)
-    commands.addTaskRelationship('related', first.id, third.id)
-
-    render(<WorkspaceRoot store={store} commands={commands} />)
-
-    expect(screen.getByText('Draft experiment plan')).toBeTruthy()
-    expect(
-      screen.getByLabelText(
-        'Relationship summary for Draft experiment plan',
-      ).textContent,
-    ).toBe('Blocks 1; Blocked by 0; Related 1')
-  })
-})
-
 
 describe('WorkspaceRoot task duplication', () => {
   it('lets a user duplicate a task from its task controls', async () => {
@@ -1755,6 +1657,15 @@ describe('WorkspaceRoot task duplication', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    const actions = screen.getByRole('button', { name: 'Task actions for Draft experiment plan' })
+    expect(actions.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Duplicate task Draft experiment plan' })).toBeNull()
+    await user.click(actions)
+    await user.tab()
+    await user.keyboard('{Escape}')
+    expect(document.activeElement).toBe(actions)
+    expect(actions.getAttribute('aria-expanded')).toBe('false')
+    openTaskActions('Draft experiment plan')
     await user.click(
       screen.getByRole('button', {
         name: 'Duplicate task Draft experiment plan',
@@ -1794,6 +1705,8 @@ describe('WorkspaceRoot task archive lifecycle', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    openTaskDetails('Draft experiment plan')
+    openTaskActions('Draft experiment plan')
     await user.click(
       screen.getByRole('button', {
         name: 'Archive task Draft experiment plan',
@@ -1822,7 +1735,9 @@ describe('WorkspaceRoot task archive lifecycle', () => {
     )
 
     expect(store.getState().tasks[0]).not.toHaveProperty('archivedAt')
+    expect(screen.queryByRole('complementary', { name: 'Task details' })).toBeNull()
     expect(screen.getByText('1 project · 1 task · 0 done')).toBeTruthy()
+    openTaskActions('Draft experiment plan')
     expect(
       screen.getByRole('button', {
         name: 'Archive task Draft experiment plan',

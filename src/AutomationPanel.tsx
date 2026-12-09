@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+
+import type { FormEvent } from 'react'
 
 import type { WorkspaceCommands } from './application/workspace-commands'
 import type {
@@ -9,7 +11,7 @@ import type {
 } from './domain/automation'
 import type { WorkspaceState } from './domain/workspace'
 
-const triggerKinds: AutomationTrigger['kind'][] = [
+const triggerKinds: Array<AutomationTrigger['kind']> = [
   'task.created',
   'task.statusChanged',
   'task.priorityChanged',
@@ -30,14 +32,14 @@ const triggerLabels: Record<AutomationTrigger['kind'], string> = {
 type ConditionKind = AutomationCondition['kind']
 type ActionKind = AutomationAction['kind']
 
-const conditionKinds: ConditionKind[] = [
+const conditionKinds: Array<ConditionKind> = [
   'project',
   'status',
   'priority',
   'dueDate.present',
   'tag',
 ]
-const actionKinds: ActionKind[] = [
+const actionKinds: Array<ActionKind> = [
   'status.set',
   'priority.set',
   'project.move',
@@ -49,33 +51,44 @@ function triggerFromKind(kind: AutomationTrigger['kind']): AutomationTrigger {
   return { kind }
 }
 
-function defaultConditionValue(kind: ConditionKind, state: WorkspaceState): string {
-  switch (kind) {
-    case 'project':
-      return state.projects[0]?.id ?? ''
-    case 'status':
-      return 'todo'
-    case 'priority':
-      return 'normal'
-    case 'dueDate.present':
-      return 'true'
-    case 'tag':
-      return state.tags?.[0]?.id ?? ''
-  }
+type ValueOption = { value: string; label: string }
+
+const statusOptions: Array<ValueOption> = [
+  { value: 'todo', label: 'To do' },
+  { value: 'doing', label: 'Doing' },
+  { value: 'done', label: 'Done' },
+]
+const priorityOptions: Array<ValueOption> = [
+  { value: 'low', label: 'Low' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'high', label: 'High' },
+]
+
+function namedOptions(entries: ReadonlyArray<{id: string; name: string}>, emptyLabel: string): Array<ValueOption> {
+  return entries.length > 0
+    ? entries.map(entry => ({ value: entry.id, label: entry.name }))
+    : [{ value: '', label: emptyLabel }]
 }
 
-function defaultActionValue(kind: ActionKind, state: WorkspaceState): string {
+function valueOptions(kind: ConditionKind | ActionKind, state: WorkspaceState): Array<ValueOption> {
   switch (kind) {
-    case 'status.set':
-      return 'todo'
-    case 'priority.set':
-      return 'normal'
+    case 'project':
     case 'project.move':
-      return state.projects[0]?.id ?? ''
+      return namedOptions(state.projects, 'No Projects')
+    case 'status':
+    case 'status.set':
+      return statusOptions
+    case 'priority':
+    case 'priority.set':
+      return priorityOptions
+    case 'dueDate.present':
+      return [{value: 'true', label: 'Present'}, {value: 'false', label: 'Absent'}]
+    case 'tag':
+      return namedOptions(state.tags ?? [], 'No Tags')
     case 'list.move':
-      return state.lists?.[0]?.id ?? ''
+      return namedOptions(state.lists ?? [], 'No Lists')
     case 'task.archive':
-      return ''
+      return []
   }
 }
 
@@ -164,137 +177,19 @@ function actionLabel(action: AutomationAction, state: WorkspaceState): string {
   }
 }
 
-function ConditionValueSelect({
-  automationName,
-  kind,
-  value,
-  state,
-  onChange,
-}: {
-  automationName: string
-  kind: ConditionKind
+function ValueSelect({ id, label, options, value, onChange }: {
+  id: string
+  label: string
+  options: Array<ValueOption>
   value: string
-  state: WorkspaceState
-  onChange(value: string): void
+  onChange: (value: string) => void
 }) {
+  if (options.length === 0) {return null}
   return (
     <>
-      <label htmlFor={`automation-condition-value-${automationName}`}>
-        Condition value for {automationName}
-      </label>
-      <select
-        id={`automation-condition-value-${automationName}`}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {kind === 'project' ? (
-          state.projects.length > 0 ? (
-            state.projects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))
-          ) : (
-            <option value="">No Projects</option>
-          )
-        ) : null}
-        {kind === 'status' ? (
-          <>
-            <option value="todo">To do</option>
-            <option value="doing">Doing</option>
-            <option value="done">Done</option>
-          </>
-        ) : null}
-        {kind === 'priority' ? (
-          <>
-            <option value="low">Low</option>
-            <option value="normal">Normal</option>
-            <option value="high">High</option>
-          </>
-        ) : null}
-        {kind === 'dueDate.present' ? (
-          <>
-            <option value="true">Present</option>
-            <option value="false">Absent</option>
-          </>
-        ) : null}
-        {kind === 'tag' ? (
-          (state.tags?.length ?? 0) > 0 ? (
-            state.tags?.map((tag) => (
-              <option key={tag.id} value={tag.id}>
-                {tag.name}
-              </option>
-            ))
-          ) : (
-            <option value="">No Tags</option>
-          )
-        ) : null}
-      </select>
-    </>
-  )
-}
-
-function ActionValueSelect({
-  automationName,
-  kind,
-  value,
-  state,
-  onChange,
-}: {
-  automationName: string
-  kind: ActionKind
-  value: string
-  state: WorkspaceState
-  onChange(value: string): void
-}) {
-  if (kind === 'task.archive') {return null}
-
-  return (
-    <>
-      <label htmlFor={`automation-action-value-${automationName}`}>
-        Action value for {automationName}
-      </label>
-      <select
-        id={`automation-action-value-${automationName}`}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {kind === 'status.set' ? (
-          <>
-            <option value="todo">To do</option>
-            <option value="doing">Doing</option>
-            <option value="done">Done</option>
-          </>
-        ) : null}
-        {kind === 'priority.set' ? (
-          <>
-            <option value="low">Low</option>
-            <option value="normal">Normal</option>
-            <option value="high">High</option>
-          </>
-        ) : null}
-        {kind === 'project.move' ? (
-          state.projects.length > 0 ? (
-            state.projects.map((project) => (
-              <option key={project.id} value={project.id}>
-                {project.name}
-              </option>
-            ))
-          ) : (
-            <option value="">No Projects</option>
-          )
-        ) : null}
-        {kind === 'list.move' ? (
-          (state.lists?.length ?? 0) > 0 ? (
-            state.lists?.map((list) => (
-              <option key={list.id} value={list.id}>
-                {list.name}
-              </option>
-            ))
-          ) : (
-            <option value="">No Lists</option>
-          )
-        ) : null}
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={event => onChange(event.target.value)}>
+        {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
     </>
   )
@@ -312,12 +207,12 @@ function AutomationEditor({
 }: {
   automation: Automation
   state: WorkspaceState
-  onRename(name: string): void
-  onEnabledChange(enabled: boolean): void
-  onTriggerChange(trigger: AutomationTrigger): void
-  onConditionsChange(conditions: AutomationCondition[]): void
-  onActionsChange(actions: AutomationAction[]): void
-  onDelete(): void
+  onRename: (name: string) => void
+  onEnabledChange: (enabled: boolean) => void
+  onTriggerChange: (trigger: AutomationTrigger) => void
+  onConditionsChange: (conditions: Array<AutomationCondition>) => void
+  onActionsChange: (actions: Array<AutomationAction>) => void
+  onDelete: () => void
 }) {
   const [nameDraft, setNameDraft] = useState(automation.name)
   const [conditionKind, setConditionKind] = useState<ConditionKind>('status')
@@ -330,8 +225,12 @@ function AutomationEditor({
     if (nameDraft.trim()) {onRename(nameDraft)}
   }
 
-  const pendingCondition = buildCondition(conditionKind, conditionValue)
-  const pendingAction = buildAction(actionKind, actionValue)
+  const conditionOptions = valueOptions(conditionKind, state)
+  const actionOptions = valueOptions(actionKind, state)
+  const pendingCondition = conditionOptions.some(option => option.value === conditionValue)
+    ? buildCondition(conditionKind, conditionValue) : null
+  const pendingAction = actionKind === 'task.archive' || actionOptions.some(option => option.value === actionValue)
+    ? buildAction(actionKind, actionValue) : null
 
   return (
     <article>
@@ -363,11 +262,10 @@ function AutomationEditor({
       <select
         id={`automation-trigger-${automation.id}`}
         value={automation.trigger.kind}
-        onChange={(event) =>
-          onTriggerChange(
-            triggerFromKind(event.target.value as AutomationTrigger['kind']),
-          )
-        }
+        onChange={event => {
+          const kind = triggerKinds.find(candidate => candidate === event.target.value)
+          if (kind) {onTriggerChange(triggerFromKind(kind))}
+        }}
       >
         {triggerKinds.map((kind) => (
           <option key={kind} value={kind}>
@@ -402,9 +300,10 @@ function AutomationEditor({
         id={`automation-condition-kind-${automation.id}`}
         value={conditionKind}
         onChange={(event) => {
-          const nextKind = event.target.value as ConditionKind
+          const nextKind = conditionKinds.find(candidate => candidate === event.target.value)
+          if (!nextKind) {return}
           setConditionKind(nextKind)
-          setConditionValue(defaultConditionValue(nextKind, state))
+          setConditionValue(nextKind === 'priority' ? 'normal' : valueOptions(nextKind, state)[0]?.value ?? '')
         }}
       >
         {conditionKinds.map((kind) => (
@@ -413,11 +312,11 @@ function AutomationEditor({
           </option>
         ))}
       </select>
-      <ConditionValueSelect
-        automationName={automation.name}
-        kind={conditionKind}
+      <ValueSelect
+        id={`automation-condition-value-${automation.id}`}
+        label={`Condition value for ${automation.name}`}
+        options={conditionOptions}
         value={conditionValue}
-        state={state}
         onChange={setConditionValue}
       />
       <button
@@ -458,9 +357,10 @@ function AutomationEditor({
         id={`automation-action-kind-${automation.id}`}
         value={actionKind}
         onChange={(event) => {
-          const nextKind = event.target.value as ActionKind
+          const nextKind = actionKinds.find(candidate => candidate === event.target.value)
+          if (!nextKind) {return}
           setActionKind(nextKind)
-          setActionValue(defaultActionValue(nextKind, state))
+          setActionValue(nextKind === 'priority.set' ? 'normal' : valueOptions(nextKind, state)[0]?.value ?? '')
         }}
       >
         {actionKinds.map((kind) => (
@@ -469,11 +369,11 @@ function AutomationEditor({
           </option>
         ))}
       </select>
-      <ActionValueSelect
-        automationName={automation.name}
-        kind={actionKind}
+      <ValueSelect
+        id={`automation-action-value-${automation.id}`}
+        label={`Action value for ${automation.name}`}
+        options={actionOptions}
         value={actionValue}
-        state={state}
         onChange={setActionValue}
       />
       <button
@@ -495,7 +395,7 @@ function AutomationEditor({
 
 export interface AutomationPanelProps {
   state: WorkspaceState
-  onAddAutomation: WorkspaceCommands['addAutomation']
+  onAddAutomation: (...args: Parameters<WorkspaceCommands['addAutomation']>) => boolean | ReturnType<WorkspaceCommands['addAutomation']>
   onRenameAutomation: WorkspaceCommands['renameAutomation']
   onSetAutomationEnabled: WorkspaceCommands['setAutomationEnabled']
   onChangeAutomationTrigger: WorkspaceCommands['changeAutomationTrigger']
@@ -523,12 +423,12 @@ export function AutomationPanel({
     event.preventDefault()
     if (!name.trim()) {return}
 
-    onAddAutomation(name, {
+    if (onAddAutomation(name, {
       enabled,
       trigger: triggerFromKind(triggerKind),
       conditions: [],
       actions: [],
-    })
+    }) === false) {return}
     setName('')
   }
 
@@ -546,9 +446,10 @@ export function AutomationPanel({
         <select
           id="new-automation-trigger"
           value={triggerKind}
-          onChange={(event) =>
-            setTriggerKind(event.target.value as AutomationTrigger['kind'])
-          }
+          onChange={event => {
+            const kind = triggerKinds.find(candidate => candidate === event.target.value)
+            if (kind) {setTriggerKind(kind)}
+          }}
         >
           {triggerKinds.map((kind) => (
             <option key={kind} value={kind}>

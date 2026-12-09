@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -15,11 +16,10 @@ import {
   createWorkspaceBackupDocument,
   serializeWorkspaceBackup,
 } from './persistence/workspace-backup'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
+
 import { BrowserApp } from './BrowserApp'
 
 class MemoryStore implements KeyValueStore {
@@ -105,8 +105,9 @@ describe('BrowserApp backup import', () => {
       screen.queryByRole('heading', { name: 'Current project' }),
     ).toBeNull()
     expect(
-      (screen.getByLabelText('Search tasks') as HTMLInputElement).value,
+      (screen.getByLabelText<HTMLInputElement>('Search tasks')).value,
     ).toBe('imported')
+    openTaskDetails('Imported demo')
     expect(
       screen.getByLabelText('Title for Imported demo'),
     ).not.toBeNull()

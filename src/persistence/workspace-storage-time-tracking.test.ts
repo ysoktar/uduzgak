@@ -15,7 +15,7 @@ class MemoryStorage {
   }
 }
 
-function base(): WorkspaceState {
+function base() {
   return {
     projects: [
       {
@@ -75,7 +75,7 @@ function base(): WorkspaceState {
         ],
       },
     ],
-  }
+  } satisfies WorkspaceState
 }
 
 describe('Time-tracking workspace storage', () => {
@@ -88,15 +88,15 @@ describe('Time-tracking workspace storage', () => {
 
   it('keeps legacy version-1 Tasks without time tracking valid', () => {
     const storage = new MemoryStorage()
-    const state = base()
-    delete state.tasks[0]!.timeEntries
-    delete state.tasks[0]!.timerStartedAt
+    const state: WorkspaceState = base()
+    delete state.tasks[0].timeEntries
+    delete state.tasks[0].timerStartedAt
     saveWorkspace(storage, state)
     expect(loadWorkspace(storage)).toEqual(state)
   })
 
   it('rejects malformed live tracking data and tracking data inside templates', () => {
-    const invalidDocuments: unknown[] = []
+    const invalidDocuments: Array<unknown> = []
 
     for (const invalidEntry of [
       {
@@ -120,13 +120,13 @@ describe('Time-tracking workspace storage', () => {
         recordedAt: 'not-an-instant',
       },
     ]) {
-      const document = { version: 1, workspace: base() } as any
-      document.workspace.tasks[0].timeEntries = [invalidEntry]
+      const document = { version: 1, workspace: base() }
+      Object.assign(document.workspace.tasks[0], { timeEntries: [invalidEntry] })
       invalidDocuments.push(document)
     }
 
-    const duplicateIds = { version: 1, workspace: base() } as any
-    duplicateIds.workspace.tasks[0].timeEntries = [
+    const duplicateIds = { version: 1, workspace: base() }
+    Object.assign(duplicateIds.workspace.tasks[0], { timeEntries: [
       {
         id: 'duplicate',
         durationMs: 60_000,
@@ -137,26 +137,25 @@ describe('Time-tracking workspace storage', () => {
         durationMs: 120_000,
         recordedAt: '2026-09-15T10:02:00.000Z',
       },
-    ]
+    ] })
     invalidDocuments.push(duplicateIds)
 
-    const invalidTimer = { version: 1, workspace: base() } as any
-    invalidTimer.workspace.tasks[0].timerStartedAt = 'not-an-instant'
+    const invalidTimer = { version: 1, workspace: base() }
+    Object.assign(invalidTimer.workspace.tasks[0], { timerStartedAt: 'not-an-instant' })
     invalidDocuments.push(invalidTimer)
 
-    const taskTemplateTracking = { version: 1, workspace: base() } as any
-    taskTemplateTracking.workspace.taskTemplates[0].tasks[0].timeEntries = [
+    const taskTemplateTracking = { version: 1, workspace: base() }
+    Object.assign(taskTemplateTracking.workspace.taskTemplates[0].tasks[0], { timeEntries: [
       {
         id: 'entry-template',
         durationMs: 60_000,
         recordedAt: '2026-09-15T10:00:00.000Z',
       },
-    ]
+    ] })
     invalidDocuments.push(taskTemplateTracking)
 
-    const projectTemplateTracking = { version: 1, workspace: base() } as any
-    projectTemplateTracking.workspace.projectTemplates[0].tasks[0].timerStartedAt =
-      '2026-09-15T10:00:00.000Z'
+    const projectTemplateTracking = { version: 1, workspace: base() }
+    Object.assign(projectTemplateTracking.workspace.projectTemplates[0].tasks[0], { timerStartedAt: '2026-09-15T10:00:00.000Z' })
     invalidDocuments.push(projectTemplateTracking)
 
     for (const document of invalidDocuments) {

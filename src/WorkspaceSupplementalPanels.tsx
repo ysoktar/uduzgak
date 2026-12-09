@@ -10,77 +10,46 @@ export interface WorkspaceSupplementalPanelsProps {
   state: WorkspaceState
   dashboard: DashboardViewModel
   commands: WorkspaceCommands
+  runAction: <T>(action: () => T) => boolean
 }
 
 /** Supplementary local workspace editors share the guarded command boundary. */
 export function WorkspaceSupplementalPanels({
-  state, dashboard, commands,
+  state, dashboard, commands, runAction,
 }: WorkspaceSupplementalPanelsProps) {
   return (
     <>
       <DashboardPanel dashboard={dashboard} />
       <KnowledgePanel
         state={state}
-        onAddKnowledgeDocument={(title, input) =>
-          commands.addKnowledgeDocument(title, input)
-        }
-        onRenameKnowledgeDocument={(documentId, title) =>
-          commands.renameKnowledgeDocument(documentId, title)
-        }
-        onChangeKnowledgeDocumentContent={(documentId, content) =>
-          commands.changeKnowledgeDocumentContent(documentId, content)
-        }
-        onChangeKnowledgeDocumentKind={(documentId, kind) =>
-          commands.changeKnowledgeDocumentKind(documentId, kind)
-        }
-        onChangeKnowledgeDocumentProject={(documentId, projectId) =>
-          commands.changeKnowledgeDocumentProject(documentId, projectId)
-        }
-        onChangeKnowledgeDocumentSourceOfTruth={(documentId, sourceOfTruth) =>
-          commands.changeKnowledgeDocumentSourceOfTruth(documentId, sourceOfTruth)
-        }
-        onDeleteKnowledgeDocument={(documentId) =>
-          commands.deleteKnowledgeDocument(documentId)
-        }
+        onAddKnowledgeDocument={(title, input) => runAction(() => commands.addKnowledgeDocument(title, input))}
+        onRenameKnowledgeDocument={(documentId, title) => runAction(() => commands.renameKnowledgeDocument(documentId, title))}
+        onChangeKnowledgeDocumentContent={(documentId, content) => runAction(() => commands.changeKnowledgeDocumentContent(documentId, content))}
+        onChangeKnowledgeDocumentKind={(documentId, kind) => runAction(() => commands.changeKnowledgeDocumentKind(documentId, kind))}
+        onChangeKnowledgeDocumentProject={(documentId, projectId) => runAction(() => commands.changeKnowledgeDocumentProject(documentId, projectId))}
+        onChangeKnowledgeDocumentSourceOfTruth={(documentId, sourceOfTruth) => runAction(() => commands.changeKnowledgeDocumentSourceOfTruth(documentId, sourceOfTruth))}
+        onDeleteKnowledgeDocument={(documentId) => runAction(() => commands.deleteKnowledgeDocument(documentId))}
       />
       <GoalPanel
         state={state}
-        onAddGoal={(name, input) => commands.addGoal(name, input)}
-        onRenameGoal={(goalId, name) => commands.renameGoal(goalId, name)}
-        onChangeGoalDescription={(goalId, description) =>
-          commands.changeGoalDescription(goalId, description)
-        }
-        onChangeGoalTargetType={(goalId, targetType) =>
-          commands.changeGoalTargetType(goalId, targetType)
-        }
-        onChangeGoalValues={(goalId, targetValue, currentValue) =>
-          commands.changeGoalValues(goalId, targetValue, currentValue)
-        }
-        onLinkGoalTask={(goalId, taskId) => commands.linkGoalTask(goalId, taskId)}
-        onUnlinkGoalTask={(goalId, taskId) =>
-          commands.unlinkGoalTask(goalId, taskId)
-        }
-        onDeleteGoal={(goalId) => commands.deleteGoal(goalId)}
+        onAddGoal={(name, input) => runAction(() => commands.addGoal(name, input))}
+        onRenameGoal={(goalId, name) => runAction(() => commands.renameGoal(goalId, name))}
+        onChangeGoalDescription={(goalId, description) => runAction(() => commands.changeGoalDescription(goalId, description))}
+        onChangeGoalTargetType={(goalId, targetType) => runAction(() => commands.changeGoalTargetType(goalId, targetType))}
+        onChangeGoalValues={(goalId, targetValue, currentValue) => runAction(() => commands.changeGoalValues(goalId, targetValue, currentValue))}
+        onLinkGoalTask={(goalId, taskId) => runAction(() => commands.linkGoalTask(goalId, taskId))}
+        onUnlinkGoalTask={(goalId, taskId) => runAction(() => commands.unlinkGoalTask(goalId, taskId))}
+        onDeleteGoal={(goalId) => runAction(() => commands.deleteGoal(goalId))}
       />
       <AutomationPanel
         state={state}
-        onAddAutomation={(name, input) => commands.addAutomation(name, input)}
-        onRenameAutomation={(automationId, name) =>
-          commands.renameAutomation(automationId, name)
-        }
-        onSetAutomationEnabled={(automationId, enabled) =>
-          commands.setAutomationEnabled(automationId, enabled)
-        }
-        onChangeAutomationTrigger={(automationId, trigger) =>
-          commands.changeAutomationTrigger(automationId, trigger)
-        }
-        onChangeAutomationConditions={(automationId, conditions) =>
-          commands.changeAutomationConditions(automationId, conditions)
-        }
-        onChangeAutomationActions={(automationId, actions) =>
-          commands.changeAutomationActions(automationId, actions)
-        }
-        onDeleteAutomation={(automationId) => commands.deleteAutomation(automationId)}
+        onAddAutomation={(name, input) => runAction(() => commands.addAutomation(name, input))}
+        onRenameAutomation={(automationId, name) => runAction(() => commands.renameAutomation(automationId, name))}
+        onSetAutomationEnabled={(automationId, enabled) => runAction(() => commands.setAutomationEnabled(automationId, enabled))}
+        onChangeAutomationTrigger={(automationId, trigger) => runAction(() => commands.changeAutomationTrigger(automationId, trigger))}
+        onChangeAutomationConditions={(automationId, conditions) => runAction(() => commands.changeAutomationConditions(automationId, conditions))}
+        onChangeAutomationActions={(automationId, actions) => runAction(() => commands.changeAutomationActions(automationId, actions))}
+        onDeleteAutomation={(automationId) => runAction(() => commands.deleteAutomation(automationId))}
       />
     </>
   )

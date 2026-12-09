@@ -24,6 +24,8 @@ export interface TaskAttachment {
   addedAt: string
 }
 
+export type TaskAttachmentInput = Pick<TaskAttachment, 'name' | 'sizeBytes' | 'mediaType'>
+
 export interface Task {
   id: string
   projectId: string
@@ -38,16 +40,53 @@ export interface Task {
   ganttBaseline?: { startDate: string; dueDate: string; capturedAt: string }
   recurrence?: TaskRecurrenceRule
   estimateMinutes?: number
-  timeEntries?: TaskTimeEntry[]
+  timeEntries?: Array<TaskTimeEntry>
   timerStartedAt?: string
-  attachments?: TaskAttachment[]
+  attachments?: Array<TaskAttachment>
   description?: string
   listId?: string
   parentTaskId?: string
-  checklist?: ChecklistItem[]
-  tagIds?: string[]
-  assigneeIds?: string[]
+  checklist?: Array<ChecklistItem>
+  tagIds?: Array<string>
+  assigneeIds?: Array<string>
   customFieldValues?: Record<string, CustomFieldValue>
+}
+
+export function setTaskFieldValue(task: Task, fieldId: string, value: CustomFieldValue | null): Task {
+  const values = { ...task.customFieldValues }
+  if (value === null) {
+    delete values[fieldId]
+  } else {
+    return { ...task, customFieldValues: { ...values, [fieldId]: value } }
+  }
+
+  const next = { ...task }
+  if (Object.keys(values).length === 0) {
+    delete next.customFieldValues
+  } else {
+    next.customFieldValues = values
+  }
+  return next
+}
+
+export function setTaskMembership(
+  task: Task,
+  key: 'assigneeIds' | 'tagIds',
+  id: string,
+  assigned: boolean,
+): Task {
+  const current = task[key] ?? []
+  if (assigned && current.includes(id)) {return task}
+  if (!assigned && task[key] === undefined) {return task}
+
+  const ids = assigned ? [...current, id] : current.filter(candidate => candidate !== id)
+  const next = { ...task }
+  if (ids.length === 0) {
+    delete next[key]
+  } else {
+    next[key] = ids
+  }
+  return next
 }
 
 export function setTaskMilestone(task: Task, isMilestone: boolean): Task {
@@ -180,7 +219,7 @@ export function renameTask(task: Task, title: string): Task {
 }
 
 
-function isCalendarDate(value: string): boolean {
+export function isCalendarDate(value: string): boolean {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
 
   if (!match) {
@@ -254,18 +293,15 @@ export function setTaskDueDate(
 }
 
 
-function assertTaskRecurrenceRule(
-  recurrence: TaskRecurrenceRule,
-): void {
-  if (
-    recurrence.unit !== 'day' &&
-    recurrence.unit !== 'week' &&
-    recurrence.unit !== 'month'
-  ) {
+export function assertTaskRecurrenceRule(recurrence: TaskRecurrenceRule): void
+export function assertTaskRecurrenceRule(recurrence: unknown): asserts recurrence is TaskRecurrenceRule
+export function assertTaskRecurrenceRule(recurrence: unknown): asserts recurrence is TaskRecurrenceRule {
+  if (typeof recurrence !== 'object' || recurrence === null || !('unit' in recurrence) ||
+    (recurrence.unit !== 'day' && recurrence.unit !== 'week' && recurrence.unit !== 'month')) {
     throw new Error('Task recurrence unit is invalid')
   }
-
-  if (!Number.isInteger(recurrence.interval) || recurrence.interval <= 0) {
+  if (!('interval' in recurrence) || typeof recurrence.interval !== 'number' ||
+    !Number.isInteger(recurrence.interval) || recurrence.interval <= 0) {
     throw new Error('Task recurrence interval must be a positive integer')
   }
 }
@@ -567,13 +603,7 @@ function normalizeTaskAttachmentId(attachmentId: string): string {
 
 export function addTaskAttachment(
   task: Task,
-  input: {
-    id: string
-    name: string
-    sizeBytes: number
-    mediaType?: string
-    now: string
-  },
+  input: TaskAttachmentInput & { id: string; now: string },
 ): Task {
   const id = normalizeTaskAttachmentId(input.id)
   const name = input.name.trim()

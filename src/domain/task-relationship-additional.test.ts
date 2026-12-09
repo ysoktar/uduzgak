@@ -32,7 +32,8 @@ describe('additional task relationship construction', () => {
     expect(() =>
       createTaskRelationship({
         id: 'relationship-3',
-        type: 'unsupported' as never,
+        // @ts-expect-error Verify rejection of unsupported runtime input.
+        type: 'unsupported',
         sourceTaskId: 'task-1',
         targetTaskId: 'task-2',
         now: '2026-10-04T15:02:00.000Z',

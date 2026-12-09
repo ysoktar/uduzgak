@@ -1,6 +1,6 @@
 # Self-hosted NoSQL connection option
 
-Uduzgak remains local-first. The new Storage panel has two modes:
+Uduzgak remains local-first. The Storage panel has two modes:
 
 * **This device only**: the existing browser workspace, with no server dependency.
 * **My server**: a connection test for a user-managed Uduzgak API on a local machine, home server, VPS, or rented host.
@@ -31,12 +31,12 @@ Add authenticated per-workspace access, encryption and secret rotation, an appen
 
 The temporary encrypted relay remains separate and non-durable. See `EPHEMERAL_RELAY.md` and `LOCAL_FIRST_P2P.md`.
 
-## Durable encrypted change prototype (TDD 752-761)
+## Durable encrypted change API
 
 With the server running, authenticated clients can submit opaque, client-encrypted
 change envelopes to `PUT /v1/rooms/:roomId/changes/:changeId` and retrieve
-them using `GET /v1/rooms/:roomId/changes`. Both requests use the same
-server-issued Bearer credential as `/v1/session`. The server stores only
+them using `GET /v1/rooms/:roomId/changes`. Both requests use room-scoped Bearer credentials; the server token is reserved
+for `/v1/session`. The server stores only
 opaque ciphertext in a CouchDB database named by
 `COUCHDB_CHANGES_DATABASE` (default `uduzgak-changes`). Create that database
 and restrict its service-account permissions before starting the API.
@@ -46,15 +46,14 @@ Uploads have a 64 KiB maximum; identical IDs and ciphertext are idempotent,
 while an ID reused with different contents is rejected. The CouchDB adapter
 must be configured on the server and database credentials are never returned.
 
-This is **not yet a complete sync engine**. A single server bearer token
-currently grants access to all rooms on that server. Per-workspace roles,
-revocation, conflict merging, rate limits, database retention policies,
-and snapshot compaction must be implemented before public deployment.
+This is **not a complete sync engine**. Per-workspace roles, revocation,
+conflict merging, rate limits, database retention policies and snapshot
+compaction remain necessary before public deployment.
 The browser remains local-first; this does not activate automatic uploads.
 
-## Room-scoped API permissions (TDD 762-771)
+## Room-scoped API permissions
 
-The self-hosted launcher now requires `UDUZGAK_ROOM_CAPABILITIES_JSON`, a JSON object keyed by 64-character hex room IDs. Each room defines separate `readers` and `writers` arrays of bearer tokens. A writer can read and upload; a reader can read but cannot upload. A token reused across different rooms is rejected during configuration. The server-wide token is still for the `/v1/session` handshake and cannot access change routes when room capabilities are configured.
+The self-hosted launcher requires `UDUZGAK_ROOM_CAPABILITIES_JSON`, a JSON object keyed by 64-character hex room IDs. Each room defines separate `readers` and `writers` arrays of bearer tokens. A writer can read and upload; a reader can read but cannot upload. A token reused across different rooms is rejected during configuration. The server-wide token is still for the `/v1/session` handshake and cannot access change routes when room capabilities are configured.
 
 Example structure, with placeholder values only:
 
@@ -75,4 +74,4 @@ Run `npm run server:generate-room` on a trusted device to create a cryptographic
 
 ## Local encryption key provisioning
 
-The `npm run server:generate-room` command now also produces `encryptionSecret`, an independent random 256-bit AES key for the client-side encrypted change envelope. Keep this secret exclusively with invited clients. It must never be copied into `UDUZGAK_ROOM_CAPABILITIES_JSON` or sent to the relay/CouchDB server. The server configuration contains only the room locator and reader/writer access tokens. Share the encryption secret through a secure channel; losing it prevents decrypting stored encrypted changes.
+The `npm run server:generate-room` command produces `encryptionSecret`, an independent random 256-bit AES key for the client-side encrypted change envelope. Keep this secret exclusively with invited clients. It must never be copied into `UDUZGAK_ROOM_CAPABILITIES_JSON` or sent to the relay/CouchDB server. The server configuration contains only the room locator and reader/writer access tokens. Share the encryption secret through a secure channel; losing it prevents decrypting stored encrypted changes.

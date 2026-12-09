@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
@@ -41,10 +42,11 @@ describe('WorkspaceRoot Date custom field Task values', () => {
     )
 
     render(<WorkspaceRoot store={store} commands={commands} />)
+    openTaskDetails('Draft experiment plan')
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       'Custom field Review date for Draft experiment plan',
-    ) as HTMLInputElement
+    )
 
     expect(input.type).toBe('date')
     expect(input.value).toBe('2026-09-21')

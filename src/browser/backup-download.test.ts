@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  downloadBackupText,
-  type BackupDownloadEnvironment,
-} from './backup-download'
+import { downloadBackupText } from './backup-download'
+
+import type { BackupDownloadEnvironment } from './backup-download'
 
 describe('Backup browser download boundary', () => {
   it('creates one JSON object URL, clicks it, and always revokes it', () => {
-    const events: string[] = []
+    const events: Array<string> = []
     const environment: BackupDownloadEnvironment = {
       createObjectUrl(contents, mediaType) {
         events.push(`create:${mediaType}:${contents}`)
@@ -37,7 +36,7 @@ describe('Backup browser download boundary', () => {
   })
 
   it('revokes the object URL even when triggering the download fails', () => {
-    const events: string[] = []
+    const events: Array<string> = []
     const environment: BackupDownloadEnvironment = {
       createObjectUrl() {
         return 'blob:backup'

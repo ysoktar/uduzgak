@@ -5,7 +5,7 @@ import { ManualEncryptedUploadPanel } from './ManualEncryptedUploadPanel'
 
 const room = 'a'.repeat(64)
 const settings = { serverUrl: 'https://sync.example.org', room, token: 'private-token' }
-const button = () => screen.getByRole('button', { name: 'Upload pending encrypted changes' }) as HTMLButtonElement
+const button = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Upload pending encrypted changes' })
 
 function configure() {
   fireEvent.change(screen.getByLabelText('Upload server URL'), { target: { value: settings.serverUrl } })
@@ -61,5 +61,5 @@ it('TDD 936: failed upload reveals no token or backend details and never claims 
   await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Could not upload encrypted changes'))
   expect(screen.getByRole('alert').textContent).not.toContain(settings.token)
   expect(screen.queryByText(/encrypted changes uploaded/)).toBeNull()
-  expect((screen.getByLabelText('Upload room access token') as HTMLInputElement).type).toBe('password')
+  expect((screen.getByLabelText<HTMLInputElement>('Upload room access token')).type).toBe('password')
 })

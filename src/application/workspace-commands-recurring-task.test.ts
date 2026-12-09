@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  workspaceReducer,
-  type WorkspaceState,
-} from '../domain/workspace'
+import { workspaceReducer } from '../domain/workspace'
+
+import type { WorkspaceState } from '../domain/workspace'
+
 import type { TaskRecurrenceRule } from '../domain/task'
-import {
-  createWorkspaceCommands,
-  type WorkspaceCommands,
-} from './workspace-commands'
+import { createWorkspaceCommands } from './workspace-commands'
+
+import type { WorkspaceCommands } from './workspace-commands'
+
 import type { WorkspaceStore } from './workspace-store'
 
 class ReducerStore implements WorkspaceStore {
@@ -70,7 +70,7 @@ describe('Recurring Task workspace commands', () => {
   it('configures recurrence through one dispatch and clears it normally', () => {
     const store = new ReducerStore({
       projects: recurringState().projects,
-      tasks: [{ ...recurringState().tasks[0]!, recurrence: undefined }],
+      tasks: [{ ...recurringState().tasks[0], recurrence: undefined }],
     })
     const commands = createWorkspaceCommands(store, {
       nextId: () => 'unused-id',
@@ -138,8 +138,8 @@ describe('Recurring Task workspace commands', () => {
       projects: recurringState().projects,
       tasks: [
         {
-          ...recurringState().tasks[0]!,
-          recurrence: { unit: 'day', interval: 0 } as TaskRecurrenceRule,
+          ...recurringState().tasks[0],
+          recurrence: { unit: 'day', interval: 0 },
         },
       ],
     })

@@ -1,20 +1,17 @@
+import { isRecord } from './raw-document'
 import { normalizeDateCustomFieldValue } from '../domain/custom-field'
 import { normalizeTaskGanttNonWorkingDates } from '../domain/task-gantt'
 import type { CustomFieldTaskFilter } from '../domain/task-filter'
-import {
-  createDefaultViewPreferences,
-  isTaskViewMode,
-  type TaskViewFilterSortState,
-  type ViewPreferences,
-} from '../domain/view-preferences'
+import { createDefaultViewPreferences, isTaskViewMode } from '../domain/view-preferences'
+
+import type { TaskViewFilterSortState, ViewPreferences } from '../domain/view-preferences'
+
 import type { TaskFilterSet } from '../domain/task-filter-set'
 import type { SavedTaskView } from '../domain/saved-task-view'
 import type { KeyValueStore } from './workspace-storage'
-import {
-  migrateVersionedDocument,
-  type VersionedDocumentMigrationResult,
-  type VersionedDocumentMigrations,
-} from './versioned-document'
+import { migrateVersionedDocument } from './versioned-document'
+
+import type { VersionedDocumentMigrationResult, VersionedDocumentMigrations } from './versioned-document'
 
 const STORAGE_KEY = 'workspace-app.view-preferences'
 const STORAGE_VERSION = 1
@@ -23,10 +20,6 @@ const VIEW_PREFERENCES_STORAGE_MIGRATIONS: VersionedDocumentMigrations = {}
 interface StoredViewPreferencesV1 {
   version: 1
   preferences: ViewPreferences
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
 }
 
 export function migrateViewPreferencesStorageDocument(

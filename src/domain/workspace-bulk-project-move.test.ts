@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { createProject } from './project'
 import { createSubtask, createTask } from './task'
 import { createTaskList } from './task-list'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 describe('Workspace bulk Task Project movement', () => {
   it('moves selected roots with their subtrees and clears Lists when the Project changes', () => {
@@ -53,7 +55,7 @@ describe('Workspace bulk Task Project movement', () => {
       type: 'task/projectChangedBulk',
       taskIds: [peer.id, parent.id, peer.id],
       projectId: targetProject.id,
-    } as never)
+    })
 
     expect(moved.tasks.map((task) => [task.id, task.projectId, task.listId])).toEqual([
       [parent.id, targetProject.id, undefined],
@@ -71,7 +73,7 @@ describe('Workspace bulk Task Project movement', () => {
         type: 'task/projectChangedBulk',
         taskIds: [child.id],
         projectId: targetProject.id,
-      } as never),
+      }),
     ).toThrow('Cannot move a subtask away from its parent project')
   })
 })

@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -7,11 +8,9 @@ import { describe, expect, it } from 'vitest'
 import { BrowserApp } from './BrowserApp'
 import { createProject } from './domain/project'
 import { createTask } from './domain/task'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -62,10 +61,11 @@ describe('BrowserApp recurring Tasks', () => {
     }
 
     const rendered = render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Monthly report')
 
-    const recurrence = screen.getByLabelText(
+    const recurrence = screen.getByLabelText<HTMLSelectElement>(
       'Recurrence for Monthly report',
-    ) as HTMLSelectElement
+    )
     expect(recurrence.value).toBe('')
     await user.selectOptions(recurrence, 'month')
     expect(loadWorkspace(storage).tasks[0]?.recurrence).toEqual({
@@ -73,9 +73,9 @@ describe('BrowserApp recurring Tasks', () => {
       interval: 1,
     })
 
-    const interval = screen.getByLabelText(
+    const interval = screen.getByLabelText<HTMLInputElement>(
       'Recurrence interval for Monthly report',
-    ) as HTMLInputElement
+    )
     expect(interval.value).toBe('1')
 
     await user.selectOptions(
@@ -101,12 +101,15 @@ describe('BrowserApp recurring Tasks', () => {
     expect(nextIdCalls).toBe(1)
     expect(nowCalls).toBe(1)
 
-    const statuses = screen.getAllByLabelText('Status for Monthly report') as HTMLSelectElement[]
+    const statuses = screen.getAllByLabelText<HTMLSelectElement>('Status for Monthly report')
     expect(statuses.map((control) => control.value).sort()).toEqual(['done', 'todo'])
 
     rendered.unmount()
     render(<BrowserApp storage={storage} runtime={runtime} />)
-    expect(screen.getAllByLabelText('Recurrence for Monthly report')).toHaveLength(2)
+    for (const button of screen.getAllByRole('button', { name: 'Open details for Monthly report' })) {
+      await user.click(button)
+      expect(screen.getByLabelText('Recurrence for Monthly report')).toHaveProperty('value', 'month')
+    }
     expect(loadWorkspace(storage).tasks).toHaveLength(2)
   })
 
@@ -135,6 +138,7 @@ describe('BrowserApp recurring Tasks', () => {
         }}
       />,
     )
+    openTaskDetails('No due date')
 
     await user.selectOptions(screen.getByLabelText('Recurrence for No due date'), 'day')
     expect(screen.getByRole('alert').textContent).toContain(

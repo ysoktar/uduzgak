@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { WorkspaceState } from '../domain/workspace'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -169,14 +167,14 @@ describe('Formula custom field workspace storage', () => {
 
   it('rejects missing, incompatible, self, and cyclic Formula dependencies', () => {
     const base = validWorkspace()
-    const left = base.customFields![0]!
-    const right = base.customFields![1]!
+    const left = base.customFields![0]
+    const right = base.customFields![1]
     const invalidFieldSets = [
       [
         left,
         right,
         {
-          ...base.customFields![2]!,
+          ...base.customFields![2],
           formula: {
             leftFieldId: 'missing',
             operator: '+' as const,
@@ -194,7 +192,7 @@ describe('Formula custom field workspace storage', () => {
           createdAt: '2026-09-13T11:00:00.000Z',
         },
         {
-          ...base.customFields![2]!,
+          ...base.customFields![2],
           formula: {
             leftFieldId: 'field-text',
             operator: '+' as const,
@@ -206,7 +204,7 @@ describe('Formula custom field workspace storage', () => {
         left,
         right,
         {
-          ...base.customFields![2]!,
+          ...base.customFields![2],
           formula: {
             leftFieldId: 'field-subtotal',
             operator: '+' as const,
@@ -218,7 +216,7 @@ describe('Formula custom field workspace storage', () => {
         left,
         right,
         {
-          ...base.customFields![2]!,
+          ...base.customFields![2],
           formula: {
             leftFieldId: 'field-total',
             operator: '+' as const,
@@ -226,7 +224,7 @@ describe('Formula custom field workspace storage', () => {
           },
         },
         {
-          ...base.customFields![3]!,
+          ...base.customFields![3],
           formula: {
             leftFieldId: 'field-subtotal',
             operator: '*' as const,
@@ -250,9 +248,9 @@ describe('Formula custom field workspace storage', () => {
   it('rejects persisted Task values for Formula definitions', () => {
     const workspace = validWorkspace()
     workspace.tasks[0] = {
-      ...workspace.tasks[0]!,
+      ...workspace.tasks[0],
       customFieldValues: {
-        ...workspace.tasks[0]!.customFieldValues,
+        ...workspace.tasks[0].customFieldValues,
         'field-subtotal': 5,
       },
     }

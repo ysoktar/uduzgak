@@ -1,7 +1,7 @@
 import type { Task } from './task'
 import type { TaskRelationship } from './task-relationship'
 import {
-  createTaskGanttCriticalOrder,
+  orderTaskGanttCriticalGraph,
   createTaskGanttWorkingGraph,
   normalizeTaskGanttNonWorkingDates,
   normalizeTaskGanttWorkingWeekdays,
@@ -14,13 +14,13 @@ export interface TaskGanttResourceRow {
   earliestFinish: number
   durationDays: number
   resourceWaitDays: number
-  assigneeIds: string[]
+  assigneeIds: Array<string>
 }
 
 export interface TaskGanttResourcePlan {
-  rows: TaskGanttResourceRow[]
+  rows: Array<TaskGanttResourceRow>
   durationDays: number
-  waitingTaskIds: string[]
+  waitingTaskIds: Array<string>
 }
 
 /**
@@ -30,31 +30,36 @@ export interface TaskGanttResourcePlan {
  * This is not a persisted schedule or an optimal resource-leveling algorithm.
  */
 export function createTaskGanttResourcePlan(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
-  nonWorkingDates: readonly string[] = [],
-  workingWeekdays: readonly number[] = [1, 2, 3, 4, 5],
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
+  nonWorkingDates: ReadonlyArray<string> = [],
+  workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
 ): TaskGanttResourcePlan {
   normalizeTaskGanttNonWorkingDates(nonWorkingDates)
   normalizeTaskGanttWorkingWeekdays(workingWeekdays)
   const graph = createTaskGanttWorkingGraph(tasks, relationships, nonWorkingDates, workingWeekdays)
-  const order = createTaskGanttCriticalOrder(tasks, relationships)
+  const order = orderTaskGanttCriticalGraph(graph)
   const byId = new Map(tasks.map(task => [task.id, task] as const))
   const durations = new Map(graph.nodes.map(node => [node.taskId, node.durationDays]))
   const endByTask = new Map<string, number>()
   const availableByPerson = new Map<string, number>()
-  const rows: TaskGanttResourceRow[] = []
+  const rows: Array<TaskGanttResourceRow> = []
   for (const taskId of order) {
-    const task = byId.get(taskId)!
+    const task = byId.get(taskId)
+    const durationDays = durations.get(taskId)
+    if (!task || durationDays === undefined) {throw new Error('Missing scheduled Gantt Task')}
     const predecessors = graph.edges.filter(edge => edge.targetTaskId === taskId)
     const precedingFinish = predecessors.reduce(
-      (latest, edge) => Math.max(latest, endByTask.get(edge.sourceTaskId)!), 0,
+      (latest, edge) => {
+        const finish = endByTask.get(edge.sourceTaskId)
+        if (finish === undefined) {throw new Error('Gantt predecessor was not scheduled')}
+        return Math.max(latest, finish)
+      }, 0,
     )
     const assigneeIds = [...new Set(task.assigneeIds ?? [])]
     const nextFree = assigneeIds.reduce(
       (latest, id) => Math.max(latest, availableByPerson.get(id) ?? 0), precedingFinish,
     )
-    const durationDays = durations.get(taskId)!
     const earliestFinish = nextFree + durationDays
     rows.push({ taskId, earliestStart: nextFree, earliestFinish, durationDays, resourceWaitDays: nextFree - precedingFinish, assigneeIds })
     endByTask.set(taskId, earliestFinish)
@@ -62,7 +67,7 @@ export function createTaskGanttResourcePlan(
   }
   return {
     rows,
-    waitingTaskIds: rows.filter(row => row.resourceWaitDays > 0).map(row => row.taskId),
+    waitingTaskIds: rows.flatMap(row => row.resourceWaitDays > 0 ? [row.taskId] : []),
     durationDays: rows.reduce((latest, row) => Math.max(latest, row.earliestFinish), 0),
   }
 }
@@ -74,14 +79,20 @@ export interface TaskGanttResourceDateRow {
   isMilestone: boolean
 }
 
+export interface TaskGanttResourceDateProjection {
+  rows: Array<TaskGanttResourceDateRow>
+  completionDate: string | null
+  calendarWindow: { startDate: string; finishDate: string; calendarDays: number } | null
+}
+
 /** Non-persistent forecast: convert logical resource slots to working-date labels. */
 export function createTaskGanttResourceDateProjection(
-  tasks: readonly Task[],
-  relationships: readonly TaskRelationship[],
+  tasks: ReadonlyArray<Task>,
+  relationships: ReadonlyArray<TaskRelationship>,
   anchor: string,
-  nonWorkingDates: readonly string[] = [],
-  workingWeekdays: readonly number[] = [1, 2, 3, 4, 5],
-): { rows: TaskGanttResourceDateRow[]; completionDate: string | null; calendarWindow: { startDate: string; finishDate: string; calendarDays: number } | null } {
+  nonWorkingDates: ReadonlyArray<string> = [],
+  workingWeekdays: ReadonlyArray<number> = [1, 2, 3, 4, 5],
+): TaskGanttResourceDateProjection {
   const firstWorkingDate = shiftTaskGanttWorkingDate(anchor, 0, nonWorkingDates, workingWeekdays)
   // Preserve Task working-day effort; excluded calendar dates shift the forecast rather than erase effort.
   const plan = createTaskGanttResourcePlan(tasks, relationships, [], workingWeekdays)
@@ -91,12 +102,9 @@ export function createTaskGanttResourceDateProjection(
     const finishDate = row.durationDays === 0
       ? startDate
       : shiftTaskGanttWorkingDate(firstWorkingDate, row.earliestFinish - 1, nonWorkingDates, workingWeekdays)
-    return {
-      taskId: row.taskId,
-      startDate,
-      finishDate,
-      isMilestone: byId.get(row.taskId)!.isMilestone === true,
-    }
+    const task = byId.get(row.taskId)
+    if (!task) {throw new Error('Missing scheduled Gantt Task')}
+    return { taskId: row.taskId, startDate, finishDate, isMilestone: task.isMilestone === true }
   })
   const completionDate = rows.length === 0 ? null : rows.reduce(
     (latest, row) => row.finishDate > latest ? row.finishDate : latest,

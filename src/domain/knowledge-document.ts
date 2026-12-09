@@ -8,7 +8,7 @@ export interface CreateKnowledgeDocumentIdentityInput {
   title: string
 }
 
-export function createKnowledgeDocumentIdentity(
+function createKnowledgeDocumentIdentity(
   input: CreateKnowledgeDocumentIdentityInput,
 ): KnowledgeDocumentIdentity {
   const id = input.id.trim()
@@ -96,10 +96,24 @@ export function createKnowledgeDocument(
   return document
 }
 
-export function validateKnowledgeDocument(
-  document: KnowledgeDocument,
-): void {
-  createKnowledgeDocument(document)
+export function validateKnowledgeDocument(document: KnowledgeDocument): void
+export function validateKnowledgeDocument(document: unknown): asserts document is KnowledgeDocument
+export function validateKnowledgeDocument(document: unknown): asserts document is KnowledgeDocument {
+  if (typeof document !== 'object' || document === null ||
+    !('id' in document) || typeof document.id !== 'string' ||
+    !('title' in document) || typeof document.title !== 'string' ||
+    !('kind' in document) || !('content' in document)) {
+    throw new Error('Knowledge document record is invalid')
+  }
+  createKnowledgeDocumentIdentity({ id: document.id, title: document.title })
+  normalizeKnowledgeDocumentKind(document.kind)
+  normalizeKnowledgeDocumentContent(document.content)
+  if ('projectId' in document && document.projectId !== undefined) {
+    normalizeKnowledgeDocumentProjectId(document.projectId)
+  }
+  if ('sourceOfTruth' in document && document.sourceOfTruth !== undefined && document.sourceOfTruth !== true) {
+    throw new Error('Knowledge document source-of-truth marker must be true or omitted')
+  }
 }
 
 export function renameKnowledgeDocument(

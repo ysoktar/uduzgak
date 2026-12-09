@@ -6,21 +6,22 @@ import { describe, expect, it } from 'vitest'
 
 import { emptyWorkspace } from './domain/workspace'
 import { loadViewPreferences } from './persistence/view-preferences-storage'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
+
 import { BrowserApp } from './BrowserApp'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
+  preferenceWrites = 0
 
   getItem(key: string) {
     return this.values.get(key) ?? null
   }
 
   setItem(key: string, value: string) {
+    if (key === 'workspace-app.view-preferences') {this.preferenceWrites++}
     this.values.set(key, value)
   }
 }
@@ -32,19 +33,19 @@ function expectActiveFilters(
   dueDate: string,
   sort: string,
 ) {
-  expect((screen.getByLabelText('Search tasks') as HTMLInputElement).value).toBe(
+  expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe(
     query,
   )
   expect(
-    (screen.getByLabelText('Filter by status') as HTMLSelectElement).value,
+    (screen.getByLabelText<HTMLSelectElement>('Filter by status')).value,
   ).toBe(status)
   expect(
-    (screen.getByLabelText('Filter by priority') as HTMLSelectElement).value,
+    (screen.getByLabelText<HTMLSelectElement>('Filter by priority')).value,
   ).toBe(priority)
   expect(
-    (screen.getByLabelText('Filter by due date') as HTMLSelectElement).value,
+    (screen.getByLabelText<HTMLSelectElement>('Filter by due date')).value,
   ).toBe(dueDate)
-  expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+  expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
     sort,
   )
 }
@@ -63,6 +64,7 @@ describe('BrowserApp per-view Task filters and sorts', () => {
           now: () => '2026-09-12T06:30:00.000Z',
         }}
       />,
+      { reactStrictMode: true },
     )
 
     await user.type(screen.getByLabelText('Search tasks'), 'list')
@@ -74,7 +76,9 @@ describe('BrowserApp per-view Task filters and sorts', () => {
     )
     await user.selectOptions(screen.getByLabelText('Sort tasks'), 'title')
 
+    const writesBeforeSwitch = storage.preferenceWrites
     await user.selectOptions(screen.getByLabelText('Task view'), 'board')
+    expect(storage.preferenceWrites - writesBeforeSwitch).toBe(1)
     expectActiveFilters('list', 'doing', 'high', 'withDueDate', 'title')
 
     await user.clear(screen.getByLabelText('Search tasks'))
@@ -112,6 +116,7 @@ describe('BrowserApp per-view Task filters and sorts', () => {
           now: () => '2026-09-12T06:31:00.000Z',
         }}
       />,
+      { reactStrictMode: true },
     )
 
     expectActiveFilters('list', 'doing', 'high', 'withDueDate', 'title')

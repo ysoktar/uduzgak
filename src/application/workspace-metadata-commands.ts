@@ -1,5 +1,8 @@
 import { createChecklistItem } from '../domain/checklist'
-import { createCustomField, type CustomFieldOption } from '../domain/custom-field'
+import { createCustomField } from '../domain/custom-field'
+
+import type { CustomFieldOption } from '../domain/custom-field'
+
 import { createArea } from '../domain/area'
 import { createPerson } from '../domain/person'
 import { createTaskList } from '../domain/task-list'
