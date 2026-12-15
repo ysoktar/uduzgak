@@ -64,7 +64,7 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
       aria-label={viewMode === 'board' ? `${boardStatusLabel(task.status)} board task ${task.title}` : undefined}
     >
       <TaskOpenButton taskId={task.id} title={task.title} detailsOpen={detailsOpen} onOpenDetails={onOpenDetails} />
-      <label>
+      <label className="task-selection">
         <input
           type="checkbox"
           aria-label={`Select task ${task.title}`}

@@ -12,6 +12,14 @@
   in [docs/adr/](docs/adr/) and operational instructions near their owner.
   Git and PR history hold implementation checkpoints.
 
+## Workspace navigation
+
+`WorkspaceSectionNavigation` reads the local fragment and marks the selected
+screen. Keep the section IDs and the sibling visibility rules in `styles.css`
+in sync. All editors stay mounted so switching screens preserves drafts.
+Task subanchors such as project management must continue to select Tasks.
+Exercise direct reload and browser history in Chromium when changing navigation.
+
 ## Engineering boundaries
 
 - Domain functions are pure and own validation. Inject IDs and timestamps at the

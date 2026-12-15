@@ -69,6 +69,10 @@ is enabled.
 
 ## Accessibility and interaction
 
+Tasks, Dashboard, Knowledge, Goals, Automations and Data & sync have separate
+screens. Local URL fragments support direct links and browser history. Switching
+screens preserves in-memory editor drafts. Reloading restores saved data only.
+
 Semantic navigation, skip link, keyboard search, focus indicators, section
 disclosures, an Area-grouped project sidebar with a compact narrow-screen
 picker, on-demand reorder destinations, reduced-motion styles and narrow-screen

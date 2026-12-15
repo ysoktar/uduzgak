@@ -352,6 +352,16 @@ textarea {
   cursor: pointer;
 }
 
+.task-work-item > .task-selection {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.task-selection input[type='checkbox'],
 .task-row-heading input[type='checkbox'] {
   flex: none;
   width: 16px;
@@ -777,6 +787,23 @@ textarea {
   .manual-room-sync-panel { margin: 12px 10px; padding: 14px; }
 }
 
+.workspace-section-nav a[aria-current='page'] {
+  color: white;
+  background: var(--workspace-accent);
+  border-color: var(--workspace-accent);
+}
+
+/* Preserve drafts and restore direct links even when React mounts after
+   the browser has resolved the initial fragment. */
+.workspace-section-nav:not([data-section="workspace-content"]) ~ #workspace-content,
+.workspace-section-nav:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync,
+.workspace-section-nav:not([data-section="workspace-dashboard"]) ~ .workspace-secondary > #workspace-dashboard,
+.workspace-section-nav:not([data-section="workspace-knowledge"]) ~ .workspace-secondary > #workspace-knowledge,
+.workspace-section-nav:not([data-section="workspace-goals"]) ~ .workspace-secondary > #workspace-goals,
+.workspace-section-nav:not([data-section="workspace-automations"]) ~ .workspace-secondary > #workspace-automations {
+  display: none;
+}
+
 /* Secondary tools share the workspace's width, without preceding task work. */
 .workspace-secondary {
   width: min(1120px, calc(100% - 32px));
@@ -981,8 +1008,8 @@ button.task-detail-trigger[aria-expanded='true'] {
 @media (min-width: 1150px) {
   .task-detail-panel {
     position: sticky;
-    top: 12px;
-    max-height: calc(100vh - 24px);
+    top: 92px;
+    max-height: calc(100dvh - 104px);
     overflow-y: auto;
   }
 }
@@ -1045,7 +1072,7 @@ button.task-detail-trigger[aria-expanded='true'] {
   margin-block-start: 24px;
   padding-block-start: 16px;
   border-block-start: 1px solid var(--workspace-border);
-  scroll-margin-top: 24px;
+  scroll-margin-top: 92px;
   min-width: 0;
 }
 .project-management > h3 {

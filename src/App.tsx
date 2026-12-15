@@ -174,6 +174,7 @@ export function App({
       const editable = target instanceof HTMLElement &&
         (target.matches('input, textarea, select') || target.isContentEditable)
       if (event.defaultPrevented || event.repeat || event.isComposing || (!slash && !controlSearch) || event.altKey || (slash && editable)) {return}
+      if (appMain && getComputedStyle(appMain).display === 'none') {return}
       event.preventDefault()
       taskSearchRef.current?.focus()
       taskSearchRef.current?.select()
@@ -702,13 +703,13 @@ export function App({
           onChangeTaskRecurrence={onChangeTaskRecurrence}
           reportError={setError} onClose={closeTaskDetails}>
           {taskViewMode !== 'list' && taskViewMode !== 'board' ? (
-            <section className="task-detail-quick-edit" aria-label="Task properties">
+            <section key={selectedTask.id} className="task-detail-quick-edit" aria-label="Task properties">
               {taskViewMode === 'gantt' ? (
-                <GanttScheduleEditor key={selectedTask.id}
+                <GanttScheduleEditor
                   task={selectedTask} gantt={gantt} onChangeTaskMilestone={onChangeTaskMilestone}
                   onCaptureTaskGanttBaseline={onCaptureTaskGanttBaseline} />
               ) : null}
-              <TaskWorkItemControls key={selectedTask.id} {...taskWorkItemProps(selectedTask)} />
+              <TaskWorkItemControls {...taskWorkItemProps(selectedTask)} />
             </section>
           ) : null}
         </TaskDetailPanel>

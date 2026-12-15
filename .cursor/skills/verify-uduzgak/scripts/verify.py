@@ -147,13 +147,17 @@ def run_feature(feature, browser, url, evidence):
     context.on('request', lambda request: requests.append({'method': request.method, 'url': request.url}))
     page = context.new_page()
     page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('console', lambda message: errors.append(message.text)
+            if message.type == 'error' and 'same key' in message.text else None)
     try:
         page.goto(url, wait_until='domcontentloaded')
         expect(page.get_by_role('heading', name='uduzgak', exact=True)).to_be_visible()
         snapshot(page, evidence, f'{feature}-before')
         create_workspace(page)
         if feature == 'workspace':
-            # Task work starts above the folding point, with data/sync as a secondary anchor.
+            nav = page.get_by_role('navigation', name='Workspace sections')
+            expect(page.locator('#workspace-dashboard')).to_be_hidden()
+            expect(page.locator('#workspace-data-sync')).to_be_hidden()
             for width in (1440, 390, 320):
                 page.set_viewport_size({'width': width, 'height': 900})
                 page.evaluate('window.scrollTo(0, 0)')
@@ -161,6 +165,8 @@ def run_feature(feature, browser, url, evidence):
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.get_by_role('link', name='Data & sync', exact=True).click()
                 expect(page.get_by_role('heading', name='Data & sync', exact=True)).to_be_in_viewport()
+                expect(page.locator('#workspace-content')).to_be_hidden()
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
                 page.get_by_role('link', name='Back to tasks', exact=True).click()
                 expect(page.get_by_role('main')).to_be_in_viewport()
             page.set_viewport_size({'width': 1440, 'height': 1000})
@@ -175,11 +181,28 @@ def run_feature(feature, browser, url, evidence):
             expect(task_actions).to_have_attribute('aria-expanded', 'false')
             page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             expect(page.get_by_role('complementary', name='Task details')).to_be_visible()
+            heading = page.get_by_role('heading', name=f'Task details: {TASK}', exact=True)
+            expect(heading).to_be_focused()
+            assert heading.bounding_box()['y'] >= nav.bounding_box()['y'] + nav.bounding_box()['height']
             snapshot(page, evidence, 'workspace-task-details')
             checklist = page.get_by_label(f'Checklist item for {TASK}', exact=True)
             tracked = page.get_by_label(f'Add tracked minutes for {TASK}', exact=True)
             checklist.fill('Review verification')
             tracked.fill('15')
+            for name in ('Dashboard', 'Knowledge', 'Goals', 'Automations'):
+                link = nav.get_by_role('link', name=name, exact=True)
+                link.click()
+                expect(link).to_have_attribute('aria-current', 'page')
+                expect(page.get_by_role('region', name=name, exact=True)).to_be_focused()
+                expect(page.locator('div.workspace-secondary > section:visible')).to_have_count(1)
+                expect(page.locator('#workspace-content')).to_be_hidden()
+            page.go_back()
+            expect(page.get_by_role('region', name='Goals', exact=True)).to_be_visible()
+            page.go_forward()
+            expect(page.get_by_role('region', name='Automations', exact=True)).to_be_visible()
+            nav.get_by_role('link', name='Tasks', exact=True).click()
+            expect(checklist).to_have_value('Review verification')
+            expect(tracked).to_have_value('15')
             page.get_by_label('Task view', exact=True).select_option('board')
             for mode, role in [('table', 'table'), ('timeline', 'list')]:
                 page.get_by_label('Task view', exact=True).select_option(mode)
@@ -357,6 +380,7 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_label('Status for Unrelated task', exact=True)).to_be_visible()
             assert stored_workspace(page) == before
         elif feature == 'backup':
+            page.get_by_role('link', name='Data & sync', exact=True).click()
             with page.expect_download() as download:
                 page.get_by_role('button', name='Export backup', exact=True).click()
             target = evidence / 'workspace-backup.json'
@@ -367,10 +391,13 @@ def run_feature(feature, browser, url, evidence):
                 restored = recipient.new_page()
                 restored.goto(url)
                 expect(restored.get_by_text('No projects yet.', exact=True)).to_be_visible()
+                restored.get_by_role('link', name='Data & sync', exact=True).click()
                 restored.get_by_label('Import backup', exact=True).set_input_files(target)
+                restored.get_by_role('link', name='Back to tasks', exact=True).click()
                 expect(restored.get_by_label(f'Status for {TASK}', exact=True)).to_be_visible()
                 snapshot(restored, evidence, 'backup-restored')
         elif feature == 'staging':
+            page.get_by_role('link', name='Data & sync', exact=True).click()
             prior = stored_workspace(page)
             page.get_by_label('Local staging room ID', exact=True).fill('a' * 64)
             page.get_by_label('Local staging encryption key', exact=True).fill('b' * 64)
@@ -382,6 +409,7 @@ def run_feature(feature, browser, url, evidence):
             assert stored_workspace(page) == prior
             assert all(request['url'].startswith(url) and request['method'] == 'GET' for request in requests), requests
         elif feature == 'remote-preview':
+            page.get_by_role('link', name='Data & sync', exact=True).click()
             verify_remote_preview(page, url, evidence)
         assert not errors, errors
         snapshot(page, evidence, f'{feature}-after')
