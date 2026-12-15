@@ -824,6 +824,7 @@ textarea {
 .workspace-secondary-heading h2 { margin: 0; }
 .workspace-secondary-heading a { color: var(--workspace-accent); }
 .workspace-secondary > section { margin: 16px 0; }
+#workspace-dashboard p { overflow-wrap: anywhere; }
 .workspace-secondary fieldset { min-width: 0; }
 .workspace-secondary input[type='checkbox'],
 .workspace-secondary input[type='radio'] { width: auto; margin-inline-end: 8px; accent-color: var(--workspace-accent); }

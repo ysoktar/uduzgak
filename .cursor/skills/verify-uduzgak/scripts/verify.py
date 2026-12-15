@@ -316,6 +316,15 @@ def run_feature(feature, browser, url, evidence):
             expect(page.get_by_text('verification.txt', exact=True)).to_have_count(0)
             snapshot(page, evidence, 'workspace-relationship-reload')
 
+            long_name = 'YörüngeHesaplamalarıİçinÖlçümSonuçları_2026_Revizyon_23'
+            page.get_by_label('Project name', exact=True).fill(long_name)
+            page.get_by_role('button', name='Add project', exact=True).click()
+            page.get_by_role('link', name='Dashboard', exact=True).click()
+            expect(page.locator('#workspace-dashboard').get_by_text(long_name)).to_be_visible()
+            for width in (390, 320):
+                page.set_viewport_size({'width': width, 'height': 900})
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), width
+
         elif feature == 'board':
             page.get_by_label('Task view', exact=True).select_option('board')
             page.get_by_role('button', name=f'Move {TASK} to Doing', exact=True).click()
