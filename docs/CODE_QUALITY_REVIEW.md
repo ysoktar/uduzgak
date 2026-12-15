@@ -43,11 +43,14 @@ register dictionaries. Malformed-input tests use explicit TypeScript
 expectations instead of unsafe fixture casts. TypeScript build and behavioral
 verification remain separate checks.
 
-## Remaining work
+## Workspace and regression coverage
 
-- Separate remaining Task metadata editing from root UI orchestration
-  without moving an entire root interface to another file.
-- Consolidate overlapping tests while preserving unique behavioral and security
-  regressions. Use executable browser journeys for runtime verification.
-- Redesign the workspace around everyday tasks and a deliberate information
-  hierarchy, with live visual, keyboard and narrow-screen validation.
+Task details bring together the text, checklist, time, relationship and custom
+field editors. Section navigation keeps drafts mounted. The project tree,
+active task view and task details share the same selection.
+
+For the consolidation results and keyboard and viewport checks, see
+[#108](https://github.com/ysoktar/uduzgak/issues/108) and
+[#105](https://github.com/ysoktar/uduzgak/issues/105). Use the
+[browser journeys](../.cursor/skills/verify-uduzgak/features/README.md)
+to check current behavior. A passing journey covers its fixture and browser.
