@@ -5,7 +5,7 @@ import { summarizeTaskRelationships } from './task-relationship-summary'
 
 describe('task relationship summary', () => {
   it('counts directional and symmetric relationship roles without mutation', () => {
-    const relationships: TaskRelationship[] = [
+    const relationships: Array<TaskRelationship> = [
       {
         id: 'r-blocks-out',
         type: 'blocks',

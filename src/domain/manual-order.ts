@@ -1,11 +1,11 @@
 export type MoveDirection = 'up' | 'down'
 
 export function moveItemWithinGroup<T extends { id: string }>(
-  items: T[],
+  items: Array<T>,
   itemId: string,
   direction: MoveDirection,
   isPeer: (candidate: T, target: T) => boolean,
-): T[] {
+): Array<T> {
   const next = [...items]
   const targetIndex = items.findIndex((item) => item.id === itemId)
 
@@ -36,11 +36,11 @@ export function moveItemWithinGroup<T extends { id: string }>(
 
 /** Reorder only the matching peer slots, leaving other groups untouched. */
 export function moveItemBeforePeer<T extends { id: string }>(
-  items: T[],
+  items: Array<T>,
   sourceId: string,
   targetId: string,
   isPeer: (candidate: T, target: T) => boolean,
-): T[] {
+): Array<T> {
   const source = items.find((item) => item.id === sourceId)
   const target = items.find((item) => item.id === targetId)
   if (!source || !target || sourceId === targetId || !isPeer(source, target)) {return [...items]}
@@ -57,11 +57,11 @@ export function moveItemBeforePeer<T extends { id: string }>(
 }
 /** Move a peer immediately after the drop target without reordering unrelated groups. */
 export function moveItemAfterPeer<T extends { id: string }>(
-  items: T[],
+  items: Array<T>,
   sourceId: string,
   targetId: string,
   isPeer: (candidate: T, target: T) => boolean,
-): T[] {
+): Array<T> {
   const source = items.find((item) => item.id === sourceId)
   const target = items.find((item) => item.id === targetId)
   if (!source || !target || sourceId === targetId || !isPeer(source, target)) {return [...items]}

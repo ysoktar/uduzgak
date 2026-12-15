@@ -31,7 +31,7 @@ function change(field: PreviewedTaskChange['field'], before: string, after: stri
 
 it('TDD 957: two reviewed field edits are persisted with one notification and one write', () => {
   const f = fixture()
-  const events: string[] = []
+  const events: Array<string> = []
   f.store.subscribe(() => events.push(f.store.getState().tasks[0]?.title ?? ''))
   const baseline = f.count()
   const result = commitReviewedTaskChanges(f.store, [

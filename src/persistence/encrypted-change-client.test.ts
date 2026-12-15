@@ -5,15 +5,15 @@ const id = 'b'.repeat(32)
 const data = Uint8Array.from([1, ...Array(28).fill(0)])
 const base = 'https://sync.example.org'
 it('TDD 772: encrypted uploads use room-scoped authenticated binary PUT without redirects', async () => {
-  const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ created: true }), { status: 201 }))
+  const fetchImpl = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ created: true }), { status: 201 }))
   const client = createEncryptedChangeClient(base, 'room-token', fetchImpl)
   expect(await client.upload(room, id, data)).toBe(true)
-  const [url, options] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+  const [url, options] = fetchImpl.mock.calls[0]
   expect(url).toBe(`${base}/v1/rooms/${room}/changes/${id}`)
-  expect(options.method).toBe('PUT')
-  expect(options.redirect).toBe('error')
-  expect((options.headers as Record<string,string>).Authorization).toBe('Bearer room-token')
-  expect((options.headers as Record<string,string>)['Content-Type']).toBe('application/octet-stream')
+  expect(options?.method).toBe('PUT')
+  expect(options?.redirect).toBe('error')
+  expect(new Headers(options?.headers).get('Authorization')).toBe('Bearer room-token')
+  expect(new Headers(options?.headers).get('Content-Type')).toBe('application/octet-stream')
 })
 it('TDD 773: rejecting malformed or plaintext change packets occurs before fetching', async () => {
   const fetchImpl = vi.fn()
@@ -28,7 +28,7 @@ it('TDD 774: a conflicting remote change ID is not silently overwritten', async 
 })
 it('TDD 775: room-scoped downloads decode binary ciphertext without exposing another room', async () => {
   const ciphertext = 'AQ' + 'A'.repeat(38)
-  const fetchImpl = vi.fn(async () => new Response(JSON.stringify({ changes: [{ id, ciphertext }] }), { status: 200 }))
+  const fetchImpl = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ changes: [{ id, ciphertext }] }), { status: 200 }))
   const client = createEncryptedChangeClient(base, 'room-token', fetchImpl)
   const result = await client.download(room)
   expect(result[0].id).toBe(id)

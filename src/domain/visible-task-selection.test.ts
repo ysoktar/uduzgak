@@ -3,10 +3,9 @@ import { createTask } from './task'
 import { selectVisibleTasks } from './visible-task-selection'
 
 function task(id: string, title: string, status: 'todo' | 'doing' | 'done' = 'todo', dueDate?: string) {
-  return {
-    ...createTask({ id, projectId: 'p', title, now: '2026-10-19T08:00:00.000Z' }),
-    status, ...(dueDate ? { dueDate } : {}),
-  }
+  const result = { ...createTask({ id, projectId: 'p', title, now: '2026-10-19T08:00:00.000Z' }), status }
+  if (dueDate) {result.dueDate = dueDate}
+  return result
 }
 const tasks = [
   task('a', 'Alpha', 'todo', '2026-10-20'),

@@ -9,10 +9,10 @@ import { createProject } from './domain/project'
 import { createTask } from './domain/task'
 import { createWorkspaceCommands } from './application/workspace-commands'
 import { createWorkspaceStore } from './application/workspace-store'
-import {
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
+
 import { WorkspaceRoot } from './WorkspaceRoot'
 
 class MemoryStore implements KeyValueStore {

@@ -1,29 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
-import * as viewPreferenceDomain from './view-preferences'
-import type { ViewPreferences } from './view-preferences'
-
-type SwitchTaskViewMode = (
-  current: ViewPreferences,
-  nextMode: 'list' | 'board' | 'calendar' | 'table' | 'timeline' | 'gantt',
-) => ViewPreferences
-
-function getSwitchTaskViewMode(): SwitchTaskViewMode | undefined {
-  return (
-    viewPreferenceDomain as typeof viewPreferenceDomain & {
-      switchTaskViewMode?: SwitchTaskViewMode
-    }
-  ).switchTaskViewMode
-}
+import { createDefaultViewPreferences, switchTaskViewMode as domainSwitchTaskViewMode, updateTaskViewFilterSort, updateViewPreferences } from './view-preferences'
 
 describe('Task view filter/sort switching', () => {
   it('snapshots the outgoing view, inherits unseen targets, and restores known views', () => {
-    const switchTaskViewMode = getSwitchTaskViewMode()
-    expect(switchTaskViewMode).toBeTypeOf('function')
+    const switchTaskViewMode = domainSwitchTaskViewMode
 
-    const list = viewPreferenceDomain.updateTaskViewFilterSort(
-      viewPreferenceDomain.updateViewPreferences(
-        viewPreferenceDomain.createDefaultViewPreferences(),
+    const list = updateTaskViewFilterSort(
+      updateViewPreferences(
+        createDefaultViewPreferences(),
         {
           projectView: 'project-1',
           group: 'status',
@@ -38,15 +23,15 @@ describe('Task view filter/sort switching', () => {
       },
     )
 
-    const boardInherited = switchTaskViewMode?.(list, 'board')
+    const boardInherited = switchTaskViewMode(list, 'board')
     expect(boardInherited?.viewMode).toBe('board')
     expect(boardInherited?.query).toBe('camera')
     expect(boardInherited?.sort).toBe('title')
     expect(boardInherited?.projectView).toBe('project-1')
     expect(boardInherited?.group).toBe('status')
 
-    const board = viewPreferenceDomain.updateTaskViewFilterSort(
-      boardInherited as ViewPreferences,
+    const board = updateTaskViewFilterSort(
+      boardInherited,
       {
         query: 'review',
         status: 'doing',
@@ -55,7 +40,7 @@ describe('Task view filter/sort switching', () => {
         sort: 'priority',
       },
     )
-    const restoredList = switchTaskViewMode?.(board, 'list')
+    const restoredList = switchTaskViewMode(board, 'list')
 
     expect(restoredList).toMatchObject({
       viewMode: 'list',
@@ -68,8 +53,8 @@ describe('Task view filter/sort switching', () => {
       group: 'status',
     })
 
-    const restoredBoard = switchTaskViewMode?.(
-      restoredList as ViewPreferences,
+    const restoredBoard = switchTaskViewMode(
+      restoredList,
       'board',
     )
     expect(restoredBoard).toMatchObject({

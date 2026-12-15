@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { createTask, type Task } from './task'
+import { createTask } from './task'
+
+import type { Task } from './task'
+
 import { createTaskGanttItems } from './task-gantt'
 
 function makeTask(id: string, title: string): Task {
@@ -14,7 +17,7 @@ function makeTask(id: string, title: string): Task {
 
 describe('Task Gantt items', () => {
   it('keeps every Task in input order and schedules only Tasks with both dates', () => {
-    const tasks: Task[] = [
+    const tasks: Array<Task> = [
       {
         ...makeTask('task-1', 'Scheduled'),
         startDate: '2026-09-14',

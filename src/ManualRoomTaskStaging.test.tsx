@@ -7,7 +7,7 @@ import { ManualRoomTaskStaging } from './ManualRoomTaskStaging'
 const room = 'a'.repeat(64)
 const secret = 'b'.repeat(64)
 const task = createTask({ id: 'task-1', projectId: 'project-1', title: 'Example', now: '2026-11-02T00:00:00.000Z' })
-const stageButton = () => screen.getByRole('button', { name: 'Stage encrypted changes' }) as HTMLButtonElement
+const stageButton = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Stage encrypted changes' })
 
 function configure() {
   fireEvent.change(screen.getByLabelText('Local staging room ID'), { target: { value: room } })

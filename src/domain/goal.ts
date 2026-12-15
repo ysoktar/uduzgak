@@ -8,7 +8,7 @@ export interface CreateGoalIdentityInput {
   name: string
 }
 
-export function createGoalIdentity(
+function createGoalIdentity(
   input: CreateGoalIdentityInput,
 ): GoalIdentity {
   const id = input.id.trim()
@@ -69,7 +69,7 @@ function normalizeGoalTargetType(value: unknown): GoalTargetType {
   return value
 }
 
-export function createGoalTarget(
+function createGoalTarget(
   input: CreateGoalTargetInput,
 ): GoalTargetDefinition {
   const identity = createGoalIdentity(input)
@@ -85,7 +85,7 @@ export function createGoalTarget(
 export interface Goal extends GoalTargetDefinition {
   targetValue: number
   currentValue: number
-  linkedTaskIds?: string[]
+  linkedTaskIds?: Array<string>
 }
 
 export interface CreateGoalInput extends CreateGoalTargetInput {
@@ -125,15 +125,27 @@ export function setGoalValues(
   }
 }
 
-export function validateGoal(goal: Goal): void {
-  createGoal(goal)
-
-  if (goal.linkedTaskIds === undefined) {
-    return
+export function validateGoal(goal: Goal): void
+export function validateGoal(goal: unknown): asserts goal is Goal
+export function validateGoal(goal: unknown): asserts goal is Goal {
+  if (typeof goal !== 'object' || goal === null ||
+    !('id' in goal) || typeof goal.id !== 'string' ||
+    !('name' in goal) || typeof goal.name !== 'string' ||
+    ('description' in goal && goal.description !== undefined && typeof goal.description !== 'string') ||
+    !('targetType' in goal) || !('targetValue' in goal) || !('currentValue' in goal)) {
+    throw new Error('Goal record is invalid')
   }
+  createGoalIdentity({ id: goal.id, name: goal.name })
+  normalizeGoalTargetType(goal.targetType)
+  normalizeGoalValue(goal.targetValue, 'target')
+  normalizeGoalValue(goal.currentValue, 'current')
+
+  if (!('linkedTaskIds' in goal) || goal.linkedTaskIds === undefined) {return}
+  if (!Array.isArray(goal.linkedTaskIds)) {throw new Error('Goal linked Task ids must be an array')}
 
   const seen = new Set<string>()
   for (const taskId of goal.linkedTaskIds) {
+    if (typeof taskId !== 'string') {throw new Error('Goal linked Task id is required')}
     const normalizedTaskId = taskId.trim()
     if (!normalizedTaskId) {
       throw new Error('Goal linked Task id is required')

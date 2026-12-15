@@ -4,7 +4,7 @@ import type { Task } from './task'
 import type { TaskList } from './task-list'
 import { groupTasks } from './task-group'
 
-const tasks: Task[] = [
+const tasks: Array<Task> = [
   {
     id: 'task-low',
     projectId: 'project-1',
@@ -42,7 +42,7 @@ const tasks: Task[] = [
   },
 ]
 
-const lists: TaskList[] = [
+const lists: Array<TaskList> = [
   {
     id: 'list-experiments',
     projectId: 'project-1',

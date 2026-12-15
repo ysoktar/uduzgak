@@ -13,12 +13,11 @@ export interface LocalReplicaTransport {
 }
 
 function isChange(value: unknown): value is LocalReplicaChange {
-  if (typeof value !== 'object' || value === null) {return false}
-  const record = value as Record<string, unknown>
-  return record.version === 1
-    && typeof record.workspaceId === 'string' && record.workspaceId.length > 0
-    && typeof record.changeId === 'string' && record.changeId.length > 0
-    && typeof record.payload === 'string'
+  return typeof value === 'object' && value !== null
+    && 'version' in value && value.version === 1
+    && 'workspaceId' in value && typeof value.workspaceId === 'string' && value.workspaceId.length > 0
+    && 'changeId' in value && typeof value.changeId === 'string' && value.changeId.length > 0
+    && 'payload' in value && typeof value.payload === 'string'
 }
 
 /** Local tab transport only; not authenticated cross-device networking. */

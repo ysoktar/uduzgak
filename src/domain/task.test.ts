@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  archiveTask,
-  createTask,
-  duplicateTask,
-  renameTask,
-  restoreTask,
-  type Task,
-} from './task'
+import { archiveTask, createTask, duplicateTask, renameTask, restoreTask } from './task'
+
+import type { Task } from './task'
 
 describe('createTask', () => {
   it('creates a task in the supplied project with normalized title and defaults', () => {

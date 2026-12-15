@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest'
-import { mergeRegisterChanges, materializeRegisters, type RegisterChange } from './convergent-registers'
+import { mergeRegisterChanges, materializeRegisters } from './convergent-registers'
+
+import type { RegisterChange } from './convergent-registers'
 
 const a: RegisterChange = { id: 'a:1', actor: 'a', clock: 1, entity: 'task-1', field: 'title', value: 'Alpha' }
 const b: RegisterChange = { id: 'b:1', actor: 'b', clock: 1, entity: 'task-1', field: 'status', value: 'doing' }

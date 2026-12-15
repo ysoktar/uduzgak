@@ -1,27 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import * as viewPreferenceDomain from './view-preferences'
+import { applyTaskView, deleteTaskView, getSavedTaskViews, saveTaskView, updateViewPreferences } from './view-preferences'
 import type { ViewPreferences } from './view-preferences'
-
-type SavedViewDomain = typeof viewPreferenceDomain & {
-  saveTaskView: (current: ViewPreferences, name: string) => ViewPreferences
-  applyTaskView: (current: ViewPreferences, name: string) => ViewPreferences
-  deleteTaskView: (current: ViewPreferences, name: string) => ViewPreferences
-  getSavedTaskViews: (current: ViewPreferences) => Array<{
-    name: string
-    projectView: string
-    query: string
-    status: string
-    priority: string
-    dueDate: string
-    sort: string
-    group: string
-  }>
-}
 
 describe('saved Task views in view preferences', () => {
   it('saves or updates a complete list-view snapshot, applies it, and deletes it immutably', () => {
-    const domain = viewPreferenceDomain as SavedViewDomain
     const current: ViewPreferences = {
       projectView: 'project-source',
       query: 'camera',
@@ -41,9 +24,9 @@ describe('saved Task views in view preferences', () => {
       ],
     }
 
-    const saved = domain.saveTaskView(current, '  Camera review  ')
+    const saved = saveTaskView(current, '  Camera review  ')
 
-    expect(domain.getSavedTaskViews(saved)).toEqual([
+    expect(getSavedTaskViews(saved)).toEqual([
       {
         name: 'Camera review',
         projectView: 'project-source',
@@ -74,7 +57,7 @@ describe('saved Task views in view preferences', () => {
       ],
     })
 
-    const changed = viewPreferenceDomain.updateViewPreferences(saved, {
+    const changed = updateViewPreferences(saved, {
       projectView: 'project-target',
       query: '',
       status: 'all',
@@ -83,7 +66,7 @@ describe('saved Task views in view preferences', () => {
       sort: 'priority',
       group: 'list',
     })
-    const applied = domain.applyTaskView(changed, 'Camera review')
+    const applied = applyTaskView(changed, 'Camera review')
 
     expect(applied).toEqual({
       ...changed,
@@ -97,8 +80,8 @@ describe('saved Task views in view preferences', () => {
     })
     expect(applied.savedFilterSets).toEqual(current.savedFilterSets)
 
-    const updated = domain.saveTaskView(
-      viewPreferenceDomain.updateViewPreferences(applied, {
+    const updated = saveTaskView(
+      updateViewPreferences(applied, {
         projectView: 'all',
         query: 'sensor',
         status: 'done',
@@ -109,7 +92,7 @@ describe('saved Task views in view preferences', () => {
       }),
       'Camera review',
     )
-    expect(domain.getSavedTaskViews(updated)).toEqual([
+    expect(getSavedTaskViews(updated)).toEqual([
       {
         name: 'Camera review',
         projectView: 'all',
@@ -122,9 +105,9 @@ describe('saved Task views in view preferences', () => {
       },
     ])
 
-    const deleted = domain.deleteTaskView(updated, 'Camera review')
-    expect(domain.getSavedTaskViews(deleted)).toEqual([])
-    expect(domain.getSavedTaskViews(updated)).toHaveLength(1)
+    const deleted = deleteTaskView(updated, 'Camera review')
+    expect(getSavedTaskViews(deleted)).toEqual([])
+    expect(getSavedTaskViews(updated)).toHaveLength(1)
     expect(deleted.savedFilterSets).toEqual(current.savedFilterSets)
   })
 })

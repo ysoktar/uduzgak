@@ -5,7 +5,7 @@ import { EncryptedOutboxStatusPanel } from './EncryptedOutboxStatusPanel'
 
 const room = 'a'.repeat(64)
 const other = 'b'.repeat(64)
-const inspect = () => screen.getByRole('button', { name: 'Check local encrypted queue' }) as HTMLButtonElement
+const inspect = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Check local encrypted queue' })
 
 it('TDD 917: inspecting the queue is opt-in and unavailable for invalid room IDs', () => {
   const onInspect = vi.fn(async () => ({ pending: 0 }))

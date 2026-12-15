@@ -63,7 +63,7 @@ describe('project archive workspace lifecycle', () => {
       type: 'project/archived',
       projectId: project.id,
       archivedAt: '2026-09-04T19:40:00.000Z',
-    } as never)
+    })
 
     expect(archived.projects[0]).toEqual({
       ...project,
@@ -76,7 +76,7 @@ describe('project archive workspace lifecycle', () => {
     const restored = workspaceReducer(archived, {
       type: 'project/restored',
       projectId: project.id,
-    } as never)
+    })
 
     expect(restored.projects[0]).toEqual(project)
     expect(restored.tasks).toEqual(state.tasks)

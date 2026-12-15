@@ -19,7 +19,12 @@ const changes = createCouchDbChangeAdapter({
   username,
   password,
 })
-const adapter = { kind: 'couchdb', health: health.health, put: changes.put, list: changes.list }
+const adapter = {
+  kind: 'couchdb',
+  health: () => health.health(),
+  put: (room, id, sealed) => changes.put(room, id, sealed),
+  list: room => changes.list(room),
+}
 const rawGrants = process.env.UDUZGAK_ROOM_CAPABILITIES_JSON
 if (!rawGrants) {throw new Error('UDUZGAK_ROOM_CAPABILITIES_JSON must define per-room credentials')}
 const roomAuthorizer = createRoomCapabilityAuthorizer(JSON.parse(rawGrants))

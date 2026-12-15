@@ -1,14 +1,13 @@
+import { isRecord, hasOnlyKeys } from './raw-document'
 import type { ViewPreferences } from '../domain/view-preferences'
 import type { WorkspaceState } from '../domain/workspace'
 import {
   loadViewPreferences,
   saveViewPreferences,
 } from './view-preferences-storage'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, parseWorkspace, saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 export const WORKSPACE_BACKUP_VERSION = 1 as const
 
@@ -19,29 +18,15 @@ export interface WorkspaceBackupV1 {
   viewPreferences: ViewPreferences
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
 
-function hasOnlyKeys(
-  value: Record<string, unknown>,
-  keys: readonly string[],
-): boolean {
-  const allowed = new Set(keys)
-  return Object.keys(value).every((key) => allowed.has(key))
-}
 
-function isCanonicalInstant(value: unknown): value is string {
-  if (typeof value !== 'string') {
-    return false
-  }
-
+function isCanonicalInstant(value: string): boolean {
   const instant = new Date(value)
   return !Number.isNaN(instant.getTime()) && instant.toISOString() === value
 }
 
 function assertCanonicalInstant(value: string): void {
-  if (!isCanonicalInstant(value)) {
+  if (typeof value !== 'string' || !isCanonicalInstant(value)) {
     throw new Error('Backup export timestamp must be a canonical ISO instant')
   }
 }
@@ -63,14 +48,7 @@ function createReadOnlyStore(raw: string): KeyValueStore {
 
 function validateWorkspace(value: unknown): WorkspaceState {
   try {
-    return loadWorkspace(
-      createReadOnlyStore(
-        JSON.stringify({
-          version: 1,
-          workspace: value,
-        }),
-      ),
-    )
+    return parseWorkspace(value)
   } catch {
     invalidBackup()
   }
@@ -136,6 +114,7 @@ export function parseWorkspaceBackup(contents: string): WorkspaceBackupV1 {
       'viewPreferences',
     ]) ||
     document.version !== WORKSPACE_BACKUP_VERSION ||
+    typeof document.exportedAt !== 'string' ||
     !isCanonicalInstant(document.exportedAt)
   ) {
     invalidBackup()

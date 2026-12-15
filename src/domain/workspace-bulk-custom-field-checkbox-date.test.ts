@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createProject } from './project'
 import { createTask } from './task'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 const project = createProject({
   id: 'project-1',
@@ -47,7 +49,7 @@ describe('Workspace bulk Custom Field checkbox and date values', () => {
       taskIds: [first.id, second.id],
       fieldId: verified.id,
       value: true,
-    } as never)
+    })
 
     expect(
       checked.tasks.map((task) => task.customFieldValues?.[verified.id]),
@@ -58,7 +60,7 @@ describe('Workspace bulk Custom Field checkbox and date values', () => {
       taskIds: [second.id, first.id, second.id],
       fieldId: reviewDate.id,
       value: ' 2026-10-28 ',
-    } as never)
+    })
 
     expect(
       dated.tasks.map((task) => task.customFieldValues?.[reviewDate.id]),
@@ -69,7 +71,7 @@ describe('Workspace bulk Custom Field checkbox and date values', () => {
       taskIds: [first.id, second.id],
       fieldId: verified.id,
       value: null,
-    } as never)
+    })
 
     expect(
       cleared.tasks.map((task) => task.customFieldValues?.[verified.id]),

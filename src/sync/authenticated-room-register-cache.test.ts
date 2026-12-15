@@ -6,6 +6,8 @@ import { refreshRoomRegisterCache } from './authenticated-room-register-cache'
 import type { RegisterChange } from './convergent-registers'
 
 const change: RegisterChange = { id: 'actor:1', actor: 'actor', clock: 1, entity: 'task', field: 'title', value: 'Offline' }
+const transfer = async () => undefined
+
 function fixture() {
   const { roomId, secret } = createRelayInvitation()
   const data = new Map<string, unknown>()
@@ -18,7 +20,6 @@ function fixture() {
   const inbox = createEncryptedInbox(backend)
   const packet = (value: unknown = change, room = roomId, key = secret) =>
     prepareRoomChange(room, key, new TextEncoder().encode(JSON.stringify(value)))
-  const transfer = async () => undefined
   const refresh = (key = secret, room = roomId) => refreshRoomRegisterCache(inbox, backend, room, key, transfer)
   const cacheKey = (id: string) => `register-packet:${roomId}:${id}`
   const legacyKey = `register-change:${roomId}:${change.id}`

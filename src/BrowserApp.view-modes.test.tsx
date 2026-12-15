@@ -7,9 +7,14 @@ import { describe, expect, it } from 'vitest'
 import { BrowserApp } from './BrowserApp'
 import { createProject } from './domain/project'
 import { createTask } from './domain/task'
-import { getTaskViewMode, type TaskViewMode } from './domain/view-preferences'
+import { getTaskViewMode } from './domain/view-preferences'
+
+import type { TaskViewMode } from './domain/view-preferences'
+
 import { loadViewPreferences } from './persistence/view-preferences-storage'
-import { loadWorkspace, saveWorkspace, type KeyValueStore } from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -29,7 +34,7 @@ describe('BrowserApp view persistence', () => {
 
     render(<BrowserApp storage={storage} runtime={{ nextId: () => 'unused-id', now: () => '2026-10-16T10:02:00.000Z' }} />)
 
-    const modes: TaskViewMode[] = ['board', 'calendar', 'table', 'timeline', 'gantt']
+    const modes: Array<TaskViewMode> = ['board', 'calendar', 'table', 'timeline', 'gantt']
     for (const mode of modes) {
       await user.selectOptions(screen.getByLabelText('Task view'), mode)
       expect(getTaskViewMode(loadViewPreferences(storage))).toBe(mode)

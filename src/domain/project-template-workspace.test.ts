@@ -7,7 +7,9 @@ import {
 } from './project'
 import { createTaskList } from './task-list'
 import { createTask } from './task'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 describe('workspace project templates', () => {
   it('stores, instantiates, and deletes a reusable template without changing its source project', () => {
@@ -46,7 +48,7 @@ describe('workspace project templates', () => {
     const withTemplate = workspaceReducer(initial, {
       type: 'projectTemplate/added',
       template,
-    } as never)
+    })
 
     expect(withTemplate).toEqual({
       ...initial,
@@ -63,7 +65,7 @@ describe('workspace project templates', () => {
     const instantiated = workspaceReducer(withTemplate, {
       type: 'projectTemplate/instantiated',
       ...instance,
-    } as never)
+    })
 
     expect(instantiated.projects).toEqual([
       sourceProject,
@@ -76,7 +78,7 @@ describe('workspace project templates', () => {
     const withoutTemplate = workspaceReducer(instantiated, {
       type: 'projectTemplate/deleted',
       templateId: template.id,
-    } as never)
+    })
 
     expect(withoutTemplate.projectTemplates).toBeUndefined()
     expect(withoutTemplate.projects).toEqual([

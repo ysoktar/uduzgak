@@ -9,7 +9,7 @@ import type { createPerson } from '../domain/person'
 import type { createTaskList } from '../domain/task-list'
 import type { createTaskRelationship, TaskRelationshipType } from '../domain/task-relationship'
 import type { createTag } from '../domain/tag'
-import type { createSubtask, createTask, duplicateTask as duplicateTaskDomain, createTaskTemplate, TaskPriority, TaskRecurrenceRule, TaskStatus } from '../domain/task'
+import type { createSubtask, createTask, duplicateTask as duplicateTaskDomain, createTaskTemplate, TaskAttachmentInput, TaskPriority, TaskRecurrenceRule, TaskStatus } from '../domain/task'
 import type { MoveDirection } from '../domain/manual-order'
 import type { TaskStatusTransition } from './task-status-transition'
 
@@ -62,8 +62,8 @@ export interface WorkspaceCommands {
     input: {
       enabled: boolean
       trigger: AutomationTrigger
-      conditions?: AutomationCondition[]
-      actions?: AutomationAction[]
+      conditions?: Array<AutomationCondition>
+      actions?: Array<AutomationAction>
     },
   ): ReturnType<typeof createAutomation>
   renameAutomation(automationId: string, name: string): void
@@ -71,11 +71,11 @@ export interface WorkspaceCommands {
   changeAutomationTrigger(automationId: string, trigger: AutomationTrigger): void
   changeAutomationConditions(
     automationId: string,
-    conditions: AutomationCondition[],
+    conditions: Array<AutomationCondition>,
   ): void
   changeAutomationActions(
     automationId: string,
-    actions: AutomationAction[],
+    actions: Array<AutomationAction>,
   ): void
   deleteAutomation(automationId: string): void
   addTaskRelationship(type: TaskRelationshipType, sourceTaskId: string, targetTaskId: string): ReturnType<typeof createTaskRelationship>
@@ -89,19 +89,19 @@ export interface WorkspaceCommands {
   renameCustomFieldOption(fieldId: string, optionId: string, name: string): void
   deleteCustomFieldOption(fieldId: string, optionId: string): void
   changeTaskCustomFieldValue(taskId: string, fieldId: string, value: CustomFieldValue | null): void
-  changeTasksCustomFieldValue(taskIds: string[], fieldId: string, value: CustomFieldValue | null): void
+  changeTasksCustomFieldValue(taskIds: Array<string>, fieldId: string, value: CustomFieldValue | null): void
   addPerson(name: string): ReturnType<typeof createPerson>
   renamePerson(personId: string, name: string): void
   deletePerson(personId: string): void
   assignTaskAssignee(taskId: string, personId: string): void
   removeTaskAssignee(taskId: string, personId: string): void
-  changeTasksAssignee(taskIds: string[], personId: string, assigned: boolean): void
+  changeTasksAssignee(taskIds: Array<string>, personId: string, assigned: boolean): void
   addTag(name: string): ReturnType<typeof createTag>
   renameTag(tagId: string, name: string): void
   deleteTag(tagId: string): void
   assignTaskTag(taskId: string, tagId: string): void
   removeTaskTag(taskId: string, tagId: string): void
-  changeTasksTag(taskIds: string[], tagId: string, assigned: boolean): void
+  changeTasksTag(taskIds: Array<string>, tagId: string, assigned: boolean): void
   addArea(name: string): ReturnType<typeof createArea>
   renameArea(areaId: string, name: string): void
   deleteArea(areaId: string): void
@@ -114,7 +114,7 @@ export interface WorkspaceCommands {
   moveTaskListBefore(listId: string, targetListId: string): void
   moveTaskListAfter(listId: string, targetListId: string): void
   changeTaskList(taskId: string, listId: string | null): void
-  changeTasksList(taskIds: string[], listId: string | null): void
+  changeTasksList(taskIds: Array<string>, listId: string | null): void
   addChecklistItem(taskId: string, text: string): ReturnType<typeof createChecklistItem>
   renameChecklistItem(taskId: string, itemId: string, text: string): void
   changeChecklistItemCompleted(taskId: string, itemId: string, completed: boolean): void
@@ -134,9 +134,9 @@ export interface WorkspaceCommands {
   addSubtask(parentTaskId: string, title: string): ReturnType<typeof createSubtask>
   duplicateTask(taskId: string): ReturnType<typeof duplicateTaskDomain>
   archiveTask(taskId: string): void
-  archiveTasks(taskIds: string[]): void
+  archiveTasks(taskIds: Array<string>): void
   restoreTask(taskId: string): void
-  restoreTasks(taskIds: string[]): void
+  restoreTasks(taskIds: Array<string>): void
   archiveProject(projectId: string): void
   restoreProject(projectId: string): void
   renameProject(projectId: string, name: string): void
@@ -151,26 +151,26 @@ export interface WorkspaceCommands {
   deleteTaskTimeEntry(taskId: string, entryId: string): void
   addTaskAttachment(
     taskId: string,
-    input: { name: string; sizeBytes: number; mediaType?: string },
+    input: TaskAttachmentInput,
   ): void
   deleteTaskAttachment(taskId: string, attachmentId: string): void
-  changeTasksStatus(taskIds: string[], status: TaskStatus): void
+  changeTasksStatus(taskIds: Array<string>, status: TaskStatus): void
   changeTaskPriority(taskId: string, priority: TaskPriority): void
-  changeTasksPriority(taskIds: string[], priority: TaskPriority): void
+  changeTasksPriority(taskIds: Array<string>, priority: TaskPriority): void
   changeTaskStartDate(taskId: string, startDate: string | null): void
-  changeTasksStartDate(taskIds: string[], startDate: string | null): void
+  changeTasksStartDate(taskIds: Array<string>, startDate: string | null): void
   changeTaskDueDate(taskId: string, dueDate: string | null): void
-  changeTasksDueDate(taskIds: string[], dueDate: string | null): void
+  changeTasksDueDate(taskIds: Array<string>, dueDate: string | null): void
   captureTaskGanttBaseline(taskId: string): void
   changeTaskMilestone(taskId: string, isMilestone: boolean): void
   changeTaskGanttSchedule(taskId: string, startDate: string, dueDate: string): void
   changeTaskDescription(taskId: string, description: string | null): void
   changeTaskProject(taskId: string, projectId: string): void
-  changeTasksProject(taskIds: string[], projectId: string): void
+  changeTasksProject(taskIds: Array<string>, projectId: string): void
   moveTask(taskId: string, direction: MoveDirection): void
   moveTaskBefore(taskId: string, targetTaskId: string): void
   moveTaskAfter(taskId: string, targetTaskId: string): void
   deleteTask(taskId: string): void
-  deleteTasks(taskIds: string[]): void
+  deleteTasks(taskIds: Array<string>): void
   deleteProject(projectId: string): void
 }

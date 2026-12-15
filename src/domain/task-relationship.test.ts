@@ -1,31 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import * as relationshipDomain from './task-relationship'
-
-function createTaskRelationship() {
-  return (
-    relationshipDomain as typeof relationshipDomain & {
-      createTaskRelationship?: (input: {
-        id: string
-        type: 'blocks' | 'related'
-        sourceTaskId: string
-        targetTaskId: string
-        now: string
-      }) => {
-        id: string
-        type: 'blocks' | 'related'
-        sourceTaskId: string
-        targetTaskId: string
-        createdAt: string
-      }
-    }
-  ).createTaskRelationship
-}
+import { createTaskRelationship as domainCreateTaskRelationship } from './task-relationship'
 
 describe('task relationship domain', () => {
   it('creates a directional Blocks relationship', () => {
     expect(
-      createTaskRelationship()?.({
+      domainCreateTaskRelationship({
         id: 'relationship-1',
         type: 'blocks',
         sourceTaskId: 'task-2',
@@ -43,7 +23,7 @@ describe('task relationship domain', () => {
 
   it('canonicalizes Related endpoints because the relationship is symmetric', () => {
     expect(
-      createTaskRelationship()?.({
+      domainCreateTaskRelationship({
         id: 'relationship-1',
         type: 'related',
         sourceTaskId: 'task-z',
@@ -58,7 +38,7 @@ describe('task relationship domain', () => {
 
   it('rejects self relationships', () => {
     expect(() =>
-      createTaskRelationship()?.({
+      domainCreateTaskRelationship({
         id: 'relationship-1',
         type: 'blocks',
         sourceTaskId: 'task-1',
@@ -70,7 +50,7 @@ describe('task relationship domain', () => {
 
   it('preserves the supplied creation timestamp', () => {
     expect(
-      createTaskRelationship()?.({
+      domainCreateTaskRelationship({
         id: 'relationship-1',
         type: 'related',
         sourceTaskId: 'task-1',

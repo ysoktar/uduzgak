@@ -37,6 +37,7 @@ import {
 } from './custom-field'
 import { renamePerson } from './person'
 import { renameTag } from './tag'
+import { setTaskFieldValue, setTaskMembership } from './task'
 import { moveItemWithinGroup } from './manual-order'
 import { moveProjectToArea } from './project'
 import type { WorkspaceState, WorkspaceBaseAction } from './workspace-model'
@@ -494,23 +495,8 @@ export function reduceCollections(
       return {
         ...state,
         customFields,
-        tasks: state.tasks.map((task) => {
-          if (task.customFieldValues?.[action.fieldId] === undefined) {
-            return task
-          }
-
-          const customFieldValues = { ...task.customFieldValues }
-          delete customFieldValues[action.fieldId]
-          const updated = { ...task }
-
-          if (Object.keys(customFieldValues).length === 0) {
-            delete updated.customFieldValues
-          } else {
-            updated.customFieldValues = customFieldValues
-          }
-
-          return updated
-        }),
+        tasks: state.tasks.map(task => task.customFieldValues?.[action.fieldId] === undefined
+          ? task : setTaskFieldValue(task, action.fieldId, null)),
       }
     }
 
@@ -586,23 +572,8 @@ export function reduceCollections(
         customFields: (state.customFields ?? []).map((candidate) =>
           candidate.id === action.fieldId ? updatedField : candidate,
         ),
-        tasks: state.tasks.map((task) => {
-          if (task.customFieldValues?.[action.fieldId] !== action.optionId) {
-            return task
-          }
-
-          const customFieldValues = { ...task.customFieldValues }
-          delete customFieldValues[action.fieldId]
-          const updatedTask = { ...task }
-
-          if (Object.keys(customFieldValues).length === 0) {
-            delete updatedTask.customFieldValues
-          } else {
-            updatedTask.customFieldValues = customFieldValues
-          }
-
-          return updatedTask
-        }),
+        tasks: state.tasks.map(task => task.customFieldValues?.[action.fieldId] === action.optionId
+          ? setTaskFieldValue(task, action.fieldId, null) : task),
       }
     }
 
@@ -623,23 +594,8 @@ export function reduceCollections(
         })
       const next: WorkspaceState = {
         ...state,
-        tasks: state.tasks.map((task) => {
-          if (task.customFieldValues === undefined) {
-            return task
-          }
-
-          const customFieldValues = { ...task.customFieldValues }
-          delete customFieldValues[action.fieldId]
-          const updated = { ...task }
-
-          if (Object.keys(customFieldValues).length === 0) {
-            delete updated.customFieldValues
-          } else {
-            updated.customFieldValues = customFieldValues
-          }
-
-          return updated
-        }),
+        tasks: state.tasks.map(task => task.customFieldValues === undefined
+          ? task : setTaskFieldValue(task, action.fieldId, null)),
       }
 
       if (customFields.length === 0) {
@@ -673,24 +629,7 @@ export function reduceCollections(
       )
       const next: WorkspaceState = {
         ...state,
-        tasks: state.tasks.map((task) => {
-          if (task.assigneeIds === undefined) {
-            return task
-          }
-
-          const assigneeIds = task.assigneeIds.filter(
-            (personId) => personId !== action.personId,
-          )
-          const updated = { ...task }
-
-          if (assigneeIds.length === 0) {
-            delete updated.assigneeIds
-          } else {
-            updated.assigneeIds = assigneeIds
-          }
-
-          return updated
-        }),
+        tasks: state.tasks.map(task => setTaskMembership(task, 'assigneeIds', action.personId, false)),
       }
 
       if (people.length === 0) {
@@ -722,24 +661,7 @@ export function reduceCollections(
       )
       const next: WorkspaceState = {
         ...state,
-        tasks: state.tasks.map((task) => {
-          if (task.tagIds === undefined) {
-            return task
-          }
-
-          const tagIds = task.tagIds.filter(
-            (tagId) => tagId !== action.tagId,
-          )
-          const updated = { ...task }
-
-          if (tagIds.length === 0) {
-            delete updated.tagIds
-          } else {
-            updated.tagIds = tagIds
-          }
-
-          return updated
-        }),
+        tasks: state.tasks.map(task => setTaskMembership(task, 'tagIds', action.tagId, false)),
       }
 
       if (tags.length === 0) {

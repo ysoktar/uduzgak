@@ -1,9 +1,7 @@
-import {
-  normalizeCustomFieldValueForDefinition,
-  type CustomFieldDefinition,
-  type CustomFieldType,
-  type CustomFieldValue,
-} from './custom-field'
+import { normalizeCustomFieldValueForDefinition } from './custom-field'
+
+import type { CustomFieldDefinition, CustomFieldType, CustomFieldValue } from './custom-field'
+
 import type { Task, TaskPriority, TaskStatus } from './task'
 
 export type TaskDueDateFilter = 'all' | 'withDueDate' | 'withoutDueDate'
@@ -47,7 +45,7 @@ export function createCustomFieldTaskFilter(
 
 function resolveCustomFieldFilter(
   filter: CustomFieldTaskFilter | undefined,
-  customFields: CustomFieldDefinition[],
+  customFields: Array<CustomFieldDefinition>,
 ): { field: CustomFieldDefinition; value: CustomFieldValue } | undefined {
   if (filter === undefined) {
     return undefined
@@ -95,10 +93,10 @@ function matchesCustomFieldFilter(
 }
 
 export function filterTasks(
-  tasks: Task[],
+  tasks: Array<Task>,
   filter: TaskFilter,
-  customFields: CustomFieldDefinition[] = [],
-): Task[] {
+  customFields: Array<CustomFieldDefinition> = [],
+): Array<Task> {
   const query = filter.query.trim().toLowerCase()
   const dueDateFilter = filter.dueDate ?? 'all'
   const customFieldFilter = resolveCustomFieldFilter(

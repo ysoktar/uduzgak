@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { createTaskTemplate } from '../domain/task'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 describe('task template persistence', () => {
   it('round-trips a valid template and rejects a broken parent reference', () => {
@@ -45,9 +43,9 @@ describe('task template persistence', () => {
       projects: [],
       tasks: [],
       taskTemplates: [template],
-    } as never)
+    })
 
-    expect((loadWorkspace(store) as never as { taskTemplates: unknown }).taskTemplates).toEqual([
+    expect(loadWorkspace(store).taskTemplates).toEqual([
       template,
     ])
 

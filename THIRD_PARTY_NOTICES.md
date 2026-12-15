@@ -18,6 +18,7 @@ Exact installed versions are pinned by the committed `package-lock.json`.
 
 | Package | Role | License |
 | --- | --- | --- |
+| `@cloudflare/oxlint-config` | Lint preset | Apache-2.0 |
 | `@testing-library/dom` | DOM test queries and helpers | MIT |
 | `@testing-library/react` | React component test utilities | MIT |
 | `@testing-library/user-event` | User interaction test utilities | MIT |
@@ -27,6 +28,7 @@ Exact installed versions are pinned by the committed `package-lock.json`.
 | `@vitejs/plugin-react` | React integration for Vite | MIT |
 | `jsdom` | Browser-like DOM for tests | MIT |
 | `oxlint` | Linter | MIT |
+| `tsrs` | Type-aware linting | Apache-2.0 |
 | `typescript` | TypeScript compiler | Apache-2.0 |
 | `vite` | Development server and production bundler | MIT |
 | `vitest` | Test runner | MIT |
@@ -42,6 +44,3 @@ Before a public release:
 4. review any new fonts, icons, images, or other assets separately from npm
    packages;
 5. choose and publish an explicit license for uduzgak's own source code.
-
-TDD 145-147 added no new npm dependency. The Task-duplication feature uses the
-existing domain, application, React, and test stack.

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createKnowledgeDocument } from './knowledge-document'
 import { createProject } from './project'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 describe('Workspace Knowledge document collection', () => {
   it('keeps documents valid, editable, unique, and safe when a linked Project is deleted', () => {

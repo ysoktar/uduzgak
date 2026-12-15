@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { WorkspaceState } from '../domain/workspace'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -61,6 +59,11 @@ describe('Recurring Task workspace storage', () => {
       { ...recurringTask, recurrence: { unit: 'year', interval: 1 } },
       { ...recurringTask, recurrence: { unit: 'day', interval: 0 } },
       { ...recurringTask, recurrence: { unit: 'week', interval: 1.5 } },
+      { ...recurringTask, recurrence: null },
+      { ...recurringTask, recurrence: { unit: 'week', interval: '2' } },
+      { ...recurringTask, startDate: '2026-09-13 ' },
+      { ...recurringTask, dueDate: ' 2026-09-14' },
+      { ...recurringTask, startDate: '2026-09-15' },
       { ...recurringTask, dueDate: undefined },
       { ...recurringTask, dueDate: '2026-02-31' },
     ]
@@ -69,7 +72,7 @@ describe('Recurring Task workspace storage', () => {
       const storage = new MemoryStore()
       storage.setItem(
         'workspace-app.workspace',
-        JSON.stringify({ version: 1, workspace: stateWithTask(task as never) }),
+        JSON.stringify({ version: 1, workspace: { projects: [project], tasks: [task] } }),
       )
       expect(() => loadWorkspace(storage)).toThrow('Workspace storage is invalid')
     }

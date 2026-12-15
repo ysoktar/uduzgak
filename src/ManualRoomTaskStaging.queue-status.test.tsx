@@ -43,7 +43,7 @@ it('TDD 929: entering an invalid room hides old counts without querying the back
 it('TDD 930: clearing encryption key does not disclose it or trigger an outbox read', () => {
   const inspect = mount()
   setRoom(room)
-  const key = screen.getByLabelText('Local staging encryption key') as HTMLInputElement
+  const key = screen.getByLabelText<HTMLInputElement>('Local staging encryption key')
   fireEvent.change(key, { target:{value:'b'.repeat(64)} })
   fireEvent.change(key, { target:{value:''} })
   expect(key.type).toBe('password')
@@ -56,5 +56,5 @@ it('TDD 931: inspection is explicitly optional and staging stays usable without 
   setRoom(room)
   fireEvent.change(screen.getByLabelText('Local staging encryption key'), { target:{value:'b'.repeat(64)} })
   fireEvent.change(screen.getByLabelText('Task to share'), { target:{value:task.id} })
-  expect((screen.getByRole('button', { name:'Stage encrypted changes' }) as HTMLButtonElement).disabled).toBe(false)
+  expect((screen.getByRole<HTMLButtonElement>('button', { name:'Stage encrypted changes' })).disabled).toBe(false)
 })

@@ -18,7 +18,7 @@ function mount(onInspect: (room: string) => Promise<{ pending: number }>) {
   render(<BrowserApp storage={storage} inspectEncryptedQueue={onInspect} />)
   return { storage }
 }
-function checkButton() { return screen.getByRole('button', { name: 'Check local encrypted queue' }) as HTMLButtonElement }
+function checkButton() { return screen.getByRole<HTMLButtonElement>('button', { name: 'Check local encrypted queue' }) }
 function enterRoom(value: string) {
   fireEvent.change(screen.getByLabelText('Local staging room ID'), { target: { value } })
 }

@@ -17,7 +17,7 @@ function fixture() {
     }
     if (key === '_all_docs') {
       const prefix = new URL(url).searchParams.get('startkey')?.replaceAll('"','') ?? ''
-      return new Response(JSON.stringify({ rows: [...documents].filter(([id]) => id.startsWith(prefix)).map(([id, doc]) => ({ id, doc })) }), { status: 200 })
+      return new Response(JSON.stringify({ rows: [...documents].flatMap(([id, doc]) => id.startsWith(prefix) ? [{ id, doc }] : []) }), { status: 200 })
     }
     return new Response(JSON.stringify(documents.get(key) ?? { error: 'not_found' }), { status: documents.has(key) ? 200 : 404 })
   }

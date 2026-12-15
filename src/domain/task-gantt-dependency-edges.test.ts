@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { createTask, type Task } from './task'
+import { createTask } from './task'
+
+import type { Task } from './task'
+
 import { createTaskGanttDependencyEdges } from './task-gantt'
 import { createTaskRelationship } from './task-relationship'
 

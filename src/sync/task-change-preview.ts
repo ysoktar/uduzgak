@@ -10,11 +10,11 @@ const status = new Set(['todo','doing','done'])
 const priority = new Set(['low','normal','high'])
 /** An explicit review-only projection. Never applies remote changes to Workspace state. */
 export function previewTaskRegisterChanges(
-  tasks: readonly Task[],
+  tasks: ReadonlyArray<Task>,
   snapshot: Record<string,Record<string,string | number | boolean | null>>,
-): PreviewedTaskChange[] {
+): Array<PreviewedTaskChange> {
   const byId = new Map(tasks.map(task => [task.id, task]))
-  const preview: PreviewedTaskChange[] = []
+  const preview: Array<PreviewedTaskChange> = []
   for (const [taskId, fields] of Object.entries(snapshot).sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0)) {
     const task = byId.get(taskId)
     if (!task) {throw new Error('Unknown Task in remote preview')}

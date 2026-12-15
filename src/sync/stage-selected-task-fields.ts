@@ -1,6 +1,11 @@
 import type { Task } from '../domain/task'
-import { createDurableChangeOutbox, type ChangeOutboxBackend } from '../persistence/durable-change-outbox'
-import { stageTaskFields, type ShareableTaskField } from './stage-task-fields'
+import { createDurableChangeOutbox } from '../persistence/durable-change-outbox'
+
+import type { ChangeOutboxBackend } from '../persistence/durable-change-outbox'
+
+import { stageTaskFields } from './stage-task-fields'
+
+import type { ShareableTaskField } from './stage-task-fields'
 
 export interface ClockReservation {
   actor: string
@@ -15,8 +20,8 @@ export async function stageSelectedTaskFields(
   reserve: ReserveTaskClocks,
   settings: { room: string; secret: string },
   task: Task,
-  fields: readonly ShareableTaskField[],
-): Promise<string[]> {
+  fields: ReadonlyArray<ShareableTaskField>,
+): Promise<Array<string>> {
   if (!Array.isArray(fields)) {throw new Error('Invalid Task fields')}
   if (fields.length === 0) {return []}
   const reservation = await reserve(settings.room, fields.length)

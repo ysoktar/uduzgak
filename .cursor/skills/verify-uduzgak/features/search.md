@@ -7,7 +7,7 @@
 
 ## How to get to it (user POV)
 
-Create two Tasks in the same Project. Use the `Search tasks` textbox in the filter region.
+Create two Tasks in the same Project. Use the `Search tasks` textbox in the task toolbar, available with filters collapsed.
 
 ## Driving it with Playwright
 

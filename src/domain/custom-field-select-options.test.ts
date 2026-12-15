@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import * as customFieldDomain from './custom-field'
+import { addCustomFieldOption, createCustomField, deleteCustomFieldOption, renameCustomFieldOption } from './custom-field'
 
 type SelectOption = {
   id: string
@@ -12,7 +12,7 @@ type SelectField = {
   name: string
   type: 'select'
   createdAt: string
-  options: SelectOption[]
+  options: Array<SelectOption>
 }
 
 type AnyField = SelectField | {
@@ -23,39 +23,16 @@ type AnyField = SelectField | {
 }
 
 function selectHelpers() {
-  const domain = customFieldDomain as typeof customFieldDomain & {
-    addCustomFieldOption?: (
-      field: AnyField,
-      option: SelectOption,
-    ) => SelectField
-    renameCustomFieldOption?: (
-      field: AnyField,
-      optionId: string,
-      name: string,
-    ) => SelectField
-    deleteCustomFieldOption?: (
-      field: AnyField,
-      optionId: string,
-    ) => SelectField
-  }
-
   return {
-    add: domain.addCustomFieldOption,
-    rename: domain.renameCustomFieldOption,
-    remove: domain.deleteCustomFieldOption,
+    add: addCustomFieldOption,
+    rename: renameCustomFieldOption,
+    remove: deleteCustomFieldOption,
   }
 }
 
 describe('Select custom field options', () => {
   it('creates Select fields with an ordered empty option collection', () => {
-    const field = (
-      customFieldDomain.createCustomField as unknown as (input: {
-        id: string
-        name: string
-        type: 'select'
-        now: string
-      }) => SelectField
-    )({
+    const field = createCustomField({
       id: 'field-1',
       name: '  Experiment phase  ',
       type: 'select',
@@ -73,9 +50,6 @@ describe('Select custom field options', () => {
 
   it('adds, renames, and deletes options without mutating the source field', () => {
     const { add, rename, remove } = selectHelpers()
-    expect(add).toBeTypeOf('function')
-    expect(rename).toBeTypeOf('function')
-    expect(remove).toBeTypeOf('function')
 
     const field: SelectField = {
       id: 'field-1',
@@ -85,12 +59,12 @@ describe('Select custom field options', () => {
       options: [],
     }
 
-    const withDraft = add!(field, {
+    const withDraft = add(field, {
       id: 'option-draft',
       name: '  Draft  ',
     })
-    const renamed = rename!(withDraft, 'option-draft', '  Review  ')
-    const removed = remove!(renamed, 'option-draft')
+    const renamed = rename(withDraft, 'option-draft', '  Review  ')
+    const removed = remove(renamed, 'option-draft')
 
     expect(withDraft.options).toEqual([
       { id: 'option-draft', name: 'Draft' },
@@ -105,9 +79,6 @@ describe('Select custom field options', () => {
 
   it('rejects blank names, duplicate ids, non-Select fields, and missing options', () => {
     const { add, rename, remove } = selectHelpers()
-    expect(add).toBeTypeOf('function')
-    expect(rename).toBeTypeOf('function')
-    expect(remove).toBeTypeOf('function')
 
     const field: SelectField = {
       id: 'field-1',
@@ -123,19 +94,19 @@ describe('Select custom field options', () => {
       createdAt: '2026-09-13T08:00:00.000Z',
     }
 
-    expect(() => add!(field, { id: 'option-2', name: '   ' })).toThrow(
+    expect(() => add(field, { id: 'option-2', name: '   ' })).toThrow(
       'Custom field option name is required',
     )
     expect(() =>
-      add!(field, { id: 'option-1', name: 'Duplicate' }),
+      add(field, { id: 'option-1', name: 'Duplicate' }),
     ).toThrow('Custom field option id already exists')
     expect(() =>
-      add!(textField, { id: 'option-2', name: 'Draft' }),
+      add(textField, { id: 'option-2', name: 'Draft' }),
     ).toThrow('Custom field must be Select')
-    expect(() => rename!(field, 'missing', 'Review')).toThrow(
+    expect(() => rename(field, 'missing', 'Review')).toThrow(
       'Custom field option not found',
     )
-    expect(() => remove!(field, 'missing')).toThrow(
+    expect(() => remove(field, 'missing')).toThrow(
       'Custom field option not found',
     )
   })

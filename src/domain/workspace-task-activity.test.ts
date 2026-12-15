@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createProject } from './project'
 import { createTask } from './task'
-import {
-  workspaceReducer,
-  type WorkspaceState,
-} from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 const project = createProject({
   id: 'project-1',
@@ -37,7 +36,7 @@ describe('Workspace tracked Task activity envelope', () => {
         taskId: task.id,
         title: 'Prepare demo',
       },
-    } as Parameters<typeof workspaceReducer>[1])
+    })
 
     expect(next.tasks[0]?.title).toBe('Prepare demo')
     expect(next.activity).toEqual([
@@ -73,7 +72,7 @@ describe('Workspace tracked Task activity envelope', () => {
         taskId: task.id,
         title: task.title,
       },
-    } as Parameters<typeof workspaceReducer>[1])
+    })
 
     expect(noOp.activity).toBeUndefined()
   })

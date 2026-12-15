@@ -37,9 +37,9 @@ class MemoryDataTransfer {
 }
 
 describe('WorkspaceRoot Gantt drag scheduling', () => {
-  it('applies the two explicit Gantt draft dates when the matching Task is dropped', () => {
+  it('moves a bar along the shared date scale while preserving duration', () => {
     const store = createWorkspaceStore(new MemoryStore())
-    const ids = ['project-1', 'task-1']
+    const ids = ['project-1', 'task-1', 'task-2']
     const commands = createWorkspaceCommands(store, {
       nextId: () => ids.shift() ?? 'unexpected-id',
       now: () => '2026-10-06T00:40:00.000Z',
@@ -48,6 +48,9 @@ describe('WorkspaceRoot Gantt drag scheduling', () => {
     const task = commands.addTask(project.id, 'Prepare release')
     commands.changeTaskStartDate(task.id, '2026-10-10')
     commands.changeTaskDueDate(task.id, '2026-10-12')
+
+    const anchor = commands.addTask(project.id, 'Final review')
+    commands.changeTaskGanttSchedule(anchor.id, '2026-10-20', '2026-10-29')
 
     const initialViewPreferences = updateViewPreferences(
       createDefaultViewPreferences(),
@@ -62,23 +65,17 @@ describe('WorkspaceRoot Gantt drag scheduling', () => {
       />,
     )
 
-    fireEvent.change(screen.getByLabelText('Gantt start for Prepare release'), {
-      target: { value: '2026-10-20' },
-    })
-    fireEvent.change(screen.getByLabelText('Gantt due for Prepare release'), {
-      target: { value: '2026-10-22' },
-    })
-
+    const bar = screen.getByLabelText('Schedule bar for Prepare release')
+    const track = screen.getByLabelText('Move schedule for Prepare release')
+    track.getBoundingClientRect = () => new DOMRect(0, 0, 200, 28)
+    bar.getBoundingClientRect = () => new DOMRect(0, 0, 30, 20)
     const dataTransfer = new MemoryDataTransfer()
-    fireEvent.dragStart(
-      screen.getByRole('listitem', {
-        name: '2026-10-10 to 2026-10-12 Gantt item Prepare release',
-      }),
-      { dataTransfer },
-    )
-    fireEvent.drop(screen.getByLabelText('Drop Gantt schedule for Prepare release'), {
-      dataTransfer,
-    })
+    const drag = new MouseEvent('dragstart', { bubbles: true, clientX: 15 })
+    Object.defineProperty(drag, 'dataTransfer', { value: dataTransfer })
+    fireEvent(bar, drag)
+    const drop = new MouseEvent('drop', { bubbles: true, clientX: 110 })
+    Object.defineProperty(drop, 'dataTransfer', { value: dataTransfer })
+    fireEvent(track, drop)
 
     expect(store.getState().tasks[0]).toMatchObject({
       startDate: '2026-10-20',

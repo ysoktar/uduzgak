@@ -1,22 +1,61 @@
 import type { Task } from './task'
 import type { TaskList } from './task-list'
 import { createTaskBoardColumns } from './task-board'
+import type { TaskBoardColumn } from './task-board'
 import { createTaskCalendarSections } from './task-calendar'
-import { groupTasks, type TaskGroup } from './task-group'
+import type { TaskCalendarSection } from './task-calendar'
+import { groupTasks } from './task-group'
+
+import type { TaskGroup } from './task-group'
+
 import { createTaskTableRows } from './task-table'
+
+import type { TaskTableRow } from './task-table'
+
 import { createTaskTimelineItems } from './task-timeline'
 
-/** One projection interface for the core task views, sharing identical filtered inputs. */
-export function createTaskViewProjections(
-  tasks: Task[],
-  lists: TaskList[],
+import type { TaskTimelineItem } from './task-timeline'
+
+import type { TaskViewMode } from './view-preferences'
+
+type TaskEntry =
+  | { type: 'task'; task: Task }
+  | { type: 'group'; key: string; label: string }
+
+type TaskViewProjection =
+  | { mode: 'table'; rows: Array<TaskTableRow> }
+  | { mode: 'timeline'; items: Array<TaskTimelineItem> }
+  | { mode: 'board'; columns: Array<TaskBoardColumn> }
+  | { mode: 'calendar'; sections: Array<TaskCalendarSection> }
+  | { mode: 'gantt' }
+  | { mode: 'list'; entries: Array<TaskEntry> }
+
+function taskEntries(tasks: Array<Task>): Array<TaskEntry> {
+  return tasks.map(task => ({ type: 'task', task }))
+}
+
+/** Project only the active view from the same filtered, ordered tasks. */
+export function createTaskViewProjection(
+  mode: TaskViewMode,
+  tasks: Array<Task>,
+  lists: Array<TaskList>,
   group: TaskGroup,
-) {
-  return {
-    groups: groupTasks(tasks, group, lists),
-    board: createTaskBoardColumns(tasks),
-    calendar: createTaskCalendarSections(tasks),
-    table: createTaskTableRows(tasks, lists),
-    timeline: createTaskTimelineItems(tasks),
+): TaskViewProjection {
+  switch (mode) {
+    case 'board':
+      return { mode, columns: createTaskBoardColumns(tasks) }
+    case 'calendar':
+      return { mode, sections: createTaskCalendarSections(tasks) }
+    case 'timeline':
+      return { mode, items: createTaskTimelineItems(tasks) }
+    case 'table':
+      return { mode, rows: createTaskTableRows(tasks, lists) }
+    case 'list':
+      return { mode, entries: group === 'none' ? taskEntries(tasks) : groupTasks(tasks, group, lists).flatMap(bucket => [
+        { type: 'group', key: bucket.key, label: bucket.label },
+        ...taskEntries(bucket.tasks),
+      ]) }
+    case 'gantt':
+      return { mode }
   }
 }

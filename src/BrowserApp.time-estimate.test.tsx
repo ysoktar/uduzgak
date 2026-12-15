@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -12,11 +13,9 @@ import {
   setTaskRecurrence,
   setTaskTimeEstimate,
 } from './domain/task'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -61,11 +60,12 @@ describe('BrowserApp Task time estimates', () => {
       now: () => '2026-09-14T13:00:00.000Z',
     }
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Estimated task')
     expect(screen.getByText('Estimated task')).toBeTruthy()
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       'Time estimate (minutes) for Estimated task',
-    ) as HTMLInputElement
+    )
     await user.clear(input)
     await user.type(input, '90')
     input.blur()
@@ -73,15 +73,16 @@ describe('BrowserApp Task time estimates', () => {
 
     first.unmount()
     render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Estimated task')
     expect(
-      (screen.getByLabelText(
+      (screen.getByLabelText<HTMLInputElement>(
         'Time estimate (minutes) for Estimated task',
-      ) as HTMLInputElement).value,
+      )).value,
     ).toBe('90')
 
-    const reloaded = screen.getByLabelText(
+    const reloaded = screen.getByLabelText<HTMLInputElement>(
       'Time estimate (minutes) for Estimated task',
-    ) as HTMLInputElement
+    )
     await user.clear(reloaded)
     reloaded.blur()
     expect(reloaded.value).toBe('')
@@ -111,16 +112,16 @@ describe('BrowserApp Task time estimates', () => {
         }}
       />,
     )
+    openTaskDetails('Recurring estimate')
     expect(screen.getByText('Recurring estimate')).toBeTruthy()
 
     await user.selectOptions(
       screen.getByLabelText('Status for Recurring estimate'),
       'done',
     )
-    const estimates = screen.getAllByLabelText(
-      'Time estimate (minutes) for Recurring estimate',
-    ) as HTMLInputElement[]
-    expect(estimates.map((input) => input.value)).toEqual(['30', '30'])
+    expect(screen.getByLabelText('Time estimate (minutes) for Recurring estimate')).toHaveProperty('value', '30')
+    await user.click(screen.getAllByRole('button', { name: 'Open details for Recurring estimate' })[1])
+    expect(screen.getByLabelText('Time estimate (minutes) for Recurring estimate')).toHaveProperty('value', '30')
   })
 
   it('shows an error and keeps state unchanged for invalid estimates', async () => {
@@ -141,11 +142,12 @@ describe('BrowserApp Task time estimates', () => {
         }}
       />,
     )
+    openTaskDetails('Estimated task')
     expect(screen.getByText('Estimated task')).toBeTruthy()
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       'Time estimate (minutes) for Estimated task',
-    ) as HTMLInputElement
+    )
     await user.clear(input)
     await user.type(input, '0')
     input.blur()

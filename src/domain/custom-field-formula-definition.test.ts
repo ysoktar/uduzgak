@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import * as customFieldDomain from './custom-field'
+import { clearCustomFieldFormula, configureCustomFieldFormula, createCustomField } from './custom-field'
 
 type FormulaOperator = '+' | '-' | '*' | '/'
 
@@ -26,30 +26,15 @@ type AnyField = FormulaField | {
 }
 
 function formulaHelpers() {
-  const domain = customFieldDomain as typeof customFieldDomain & {
-    configureCustomFieldFormula?: (
-      field: AnyField,
-      formula: FormulaConfig,
-    ) => FormulaField
-    clearCustomFieldFormula?: (field: AnyField) => FormulaField
-  }
-
   return {
-    configure: domain.configureCustomFieldFormula,
-    clear: domain.clearCustomFieldFormula,
+    configure: configureCustomFieldFormula,
+    clear: clearCustomFieldFormula,
   }
 }
 
 describe('Formula custom field definitions', () => {
   it('creates Formula fields unconfigured and without Select option metadata', () => {
-    const field = (
-      customFieldDomain.createCustomField as unknown as (input: {
-        id: string
-        name: string
-        type: 'formula'
-        now: string
-      }) => FormulaField
-    )({
+    const field = createCustomField({
       id: 'field-total',
       name: '  Total score  ',
       type: 'formula',
@@ -68,8 +53,6 @@ describe('Formula custom field definitions', () => {
 
   it('configures and clears a binary Formula without mutating the source field', () => {
     const { configure, clear } = formulaHelpers()
-    expect(configure).toBeTypeOf('function')
-    expect(clear).toBeTypeOf('function')
 
     const field: FormulaField = {
       id: 'field-total',
@@ -78,12 +61,12 @@ describe('Formula custom field definitions', () => {
       createdAt: '2026-09-13T09:00:00.000Z',
     }
 
-    const configured = configure!(field, {
+    const configured = configure(field, {
       leftFieldId: ' field-left ',
       operator: '+',
       rightFieldId: ' field-right ',
     })
-    const cleared = clear!(configured)
+    const cleared = clear(configured)
 
     expect(configured.formula).toEqual({
       leftFieldId: 'field-left',
@@ -97,8 +80,6 @@ describe('Formula custom field definitions', () => {
 
   it('rejects invalid Formula structure and non-Formula definitions', () => {
     const { configure, clear } = formulaHelpers()
-    expect(configure).toBeTypeOf('function')
-    expect(clear).toBeTypeOf('function')
 
     const formula: FormulaField = {
       id: 'field-total',
@@ -114,26 +95,27 @@ describe('Formula custom field definitions', () => {
     }
 
     expect(() =>
-      configure!(formula, {
+      configure(formula, {
         leftFieldId: '   ',
         operator: '+',
         rightFieldId: 'field-right',
       }),
     ).toThrow('Formula operand field is required')
     expect(() =>
-      configure!(formula, {
+      configure(formula, {
         leftFieldId: 'field-left',
-        operator: '%' as FormulaOperator,
+        // @ts-expect-error Verify rejection of unsupported runtime input.
+        operator: '%',
         rightFieldId: 'field-right',
       }),
     ).toThrow('Formula operator is invalid')
     expect(() =>
-      configure!(numberField, {
+      configure(numberField, {
         leftFieldId: 'field-left',
         operator: '+',
         rightFieldId: 'field-right',
       }),
     ).toThrow('Custom field must be Formula')
-    expect(() => clear!(numberField)).toThrow('Custom field must be Formula')
+    expect(() => clear(numberField)).toThrow('Custom field must be Formula')
   })
 })

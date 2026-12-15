@@ -2,11 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createProject } from '../domain/project'
 import type { WorkspaceState } from '../domain/workspace'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()

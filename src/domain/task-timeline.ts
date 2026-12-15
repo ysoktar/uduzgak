@@ -5,7 +5,7 @@ export interface TaskTimelineItem {
   dueDateLabel: string
 }
 
-export function createTaskTimelineItems(tasks: Task[]): TaskTimelineItem[] {
+export function createTaskTimelineItems(tasks: Array<Task>): Array<TaskTimelineItem> {
   return tasks
     .map((task, index) => ({ task, index }))
     .sort((left, right) => {

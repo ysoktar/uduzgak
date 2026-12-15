@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -13,11 +14,9 @@ import {
   loadViewPreferences,
   saveViewPreferences,
 } from './persistence/view-preferences-storage'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -89,18 +88,19 @@ describe('BrowserApp Custom Field type migration', () => {
         }}
       />,
     )
+    openTaskDetails('Task')
 
-    const typeSelect = screen.getByLabelText(
+    const typeSelect = screen.getByLabelText<HTMLSelectElement>(
       'Type for custom field Score',
-    ) as HTMLSelectElement
-    const migrateButton = screen.getByRole('button', {
+    )
+    const migrateButton = screen.getByRole<HTMLButtonElement>('button', {
       name: 'Change type for Score and clear Task values',
-    }) as HTMLButtonElement
+    })
 
     expect(typeSelect.value).toBe('number')
     expect(migrateButton.disabled).toBe(true)
     expect(
-      (screen.getByLabelText('Custom field Score for Task') as HTMLInputElement)
+      (screen.getByLabelText<HTMLInputElement>('Custom field Score for Task'))
         .value,
     ).toBe('7')
 
@@ -123,9 +123,9 @@ describe('BrowserApp Custom Field type migration', () => {
     expect(formulaResult.tagName).toBe('OUTPUT')
     expect(formulaResult.textContent).toBe('Unavailable')
     expect(
-      (screen.getByLabelText('Custom field filter') as HTMLSelectElement).value,
+      (screen.getByLabelText<HTMLSelectElement>('Custom field filter')).value,
     ).toBe('')
-    expect((screen.getByLabelText('Sort tasks') as HTMLSelectElement).value).toBe(
+    expect((screen.getByLabelText<HTMLSelectElement>('Sort tasks')).value).toBe(
       'created',
     )
     expect(
@@ -152,15 +152,16 @@ describe('BrowserApp Custom Field type migration', () => {
         }}
       />,
     )
+    openTaskDetails('Task')
 
     expect(
-      (screen.getByLabelText('Type for custom field Score') as HTMLSelectElement)
+      (screen.getByLabelText<HTMLSelectElement>('Type for custom field Score'))
         .value,
     ).toBe('formula')
     expect(
-      (screen.getByRole('button', {
+      (screen.getByRole<HTMLButtonElement>('button', {
         name: 'Change type for Score and clear Task values',
-      }) as HTMLButtonElement).disabled,
+      })).disabled,
     ).toBe(true)
     expect(screen.getByLabelText('Custom field Score for Task').textContent).toBe(
       'Unavailable',

@@ -41,7 +41,7 @@ describe('local task discovery', () => {
     const { user } = fixture()
     await user.type(screen.getByLabelText('Search tasks'), 'not-found')
     await user.click(screen.getByRole('button', { name: 'Clear filters and show tasks' }))
-    expect((screen.getByLabelText('Search tasks') as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText<HTMLInputElement>('Search tasks')).value).toBe('')
     expect(screen.getByRole('status', { name: 'Visible task count' }).textContent).toContain('1 visible task')
   })
   it('distinguishes an empty project from filtered-out tasks', () => {
@@ -53,7 +53,7 @@ describe('local task discovery', () => {
   it('clears the task search with Escape without changing saved tasks', async () => {
     const { user, store } = fixture()
     const before = JSON.stringify(store.getState())
-    const search = screen.getByLabelText('Search tasks') as HTMLInputElement
+    const search = screen.getByLabelText<HTMLInputElement>('Search tasks')
     await user.type(search, 'Alpha')
     expect(search.value).toBe('Alpha')
     await user.keyboard('{Escape}')

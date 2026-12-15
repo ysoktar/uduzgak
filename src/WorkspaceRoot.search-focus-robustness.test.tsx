@@ -7,7 +7,7 @@ import { App } from './App'
 it('TDD 502: shortcut selects existing Task search text for immediate replacement', async () => {
   const user = userEvent.setup()
   render(<App />)
-  const search = screen.getByLabelText('Search tasks') as HTMLInputElement
+  const search = screen.getByLabelText<HTMLInputElement>('Search tasks')
   await user.type(search, 'Alpha')
   await user.tab()
   await user.keyboard('{Control>}k{/Control}')

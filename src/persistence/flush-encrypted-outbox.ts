@@ -1,6 +1,7 @@
 import type { createDurableChangeOutbox } from './durable-change-outbox'
 type Outbox = ReturnType<typeof createDurableChangeOutbox>
-type Uploader = { upload(room: string, id: string, ciphertext: Uint8Array): Promise<boolean> }
+// oxlint-disable-next-line quality/no-unknown-returns -- The transport/storage result is untrusted and explicitly checked by its consumer.
+type Uploader = { upload(room: string, id: string, ciphertext: Uint8Array): Promise<unknown> }
 
 /** A confirmed remote write, including idempotent retry, is acknowledged locally. */
 export async function flushEncryptedOutbox(

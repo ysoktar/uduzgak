@@ -1,11 +1,10 @@
+import { collectTaskSubtreeIds } from './task-hierarchy'
 import { renameChecklistItem, setChecklistItemCompleted } from './checklist'
 import { normalizeCustomFieldValueForDefinition } from './custom-field'
 import { moveItemWithinGroup } from './manual-order'
 import type { WorkspaceState, WorkspaceBaseAction } from './workspace-model'
-import {
-  collectTaskSubtreeIds,
-  removeGoalTaskLinksForDeletedTasks,
-} from './workspace-reducer-helpers'
+import { removeGoalTaskLinksForDeletedTasks, updateTasks } from './workspace-reducer-helpers'
+import { setTaskFieldValue, setTaskMembership } from './task'
 
 type reduceTaskDetailsAction = Extract<
   WorkspaceBaseAction,
@@ -33,290 +32,50 @@ export function reduceTaskDetails(
   action: reduceTaskDetailsAction,
 ): WorkspaceState {
   switch (action.type) {
-    case 'task/customFieldValueChanged': {
-      const targetTask = state.tasks.find(
-        (task) => task.id === action.taskId,
-      )
-
-      if (!targetTask) {
+    case 'task/customFieldValueChanged':
+    case 'task/customFieldValueChangedBulk': {
+      const single = action.type === 'task/customFieldValueChanged'
+      if (single && !state.tasks.some(task => task.id === action.taskId)) {
         throw new Error('Cannot set a custom field on a missing task')
       }
-
-      const field = (state.customFields ?? []).find(
-        (candidate) => candidate.id === action.fieldId,
-      )
-
+      const field = (state.customFields ?? []).find(candidate => candidate.id === action.fieldId)
       if (!field) {
         throw new Error('Cannot set a missing custom field')
       }
 
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => {
-          if (task.id !== action.taskId) {
-            return task
-          }
-
-          const customFieldValues = {
-            ...task.customFieldValues,
-          }
-
-          if (action.value === null) {
-            delete customFieldValues[action.fieldId]
-          } else {
-            customFieldValues[action.fieldId] =
-              normalizeCustomFieldValueForDefinition(field, action.value)
-          }
-
-          const next = { ...task }
-
-          if (Object.keys(customFieldValues).length === 0) {
-            delete next.customFieldValues
-          } else {
-            next.customFieldValues = customFieldValues
-          }
-
-          return next
-        }),
-      }
+      const value = action.value === null ? null : normalizeCustomFieldValueForDefinition(field, action.value)
+      return updateTasks(state, single ? action.taskId : new Set(action.taskIds),
+        task => setTaskFieldValue(task, action.fieldId, value))
     }
 
-    case 'task/customFieldValueChangedBulk': {
-      const requested = new Set(action.taskIds)
-      const field = (state.customFields ?? []).find(
-        (candidate) => candidate.id === action.fieldId,
-      )
-
-      if (!field) {
-        throw new Error('Cannot set a missing custom field')
-      }
-
-
-      const normalizedValue =
-        action.value === null
-          ? null
-          : normalizeCustomFieldValueForDefinition(field, action.value)
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => {
-          if (!requested.has(task.id)) {
-            return task
-          }
-
-          const customFieldValues = {
-            ...task.customFieldValues,
-          }
-
-          if (normalizedValue === null) {
-            delete customFieldValues[action.fieldId]
-          } else {
-            customFieldValues[action.fieldId] = normalizedValue
-          }
-
-          const next = { ...task }
-          if (Object.keys(customFieldValues).length === 0) {
-            delete next.customFieldValues
-          } else {
-            next.customFieldValues = customFieldValues
-          }
-          return next
-        }),
-      }
-    }
-
-    case 'task/assigneeAdded': {
-      const taskExists = state.tasks.some(
-        (task) => task.id === action.taskId,
-      )
-
-      if (!taskExists) {
+    case 'task/assigneeAdded':
+    case 'task/assigneeRemoved':
+    case 'task/assigneeChangedBulk': {
+      const bulk = action.type === 'task/assigneeChangedBulk'
+      const assigned = bulk ? action.assigned : action.type === 'task/assigneeAdded'
+      if (action.type === 'task/assigneeAdded' && !state.tasks.some(task => task.id === action.taskId)) {
         throw new Error('Cannot assign a missing task')
       }
-
-      const personExists = (state.people ?? []).some(
-        (person) => person.id === action.personId,
-      )
-
-      if (!personExists) {
+      if (assigned && !(state.people ?? []).some(person => person.id === action.personId)) {
         throw new Error('Cannot assign a missing person')
       }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => {
-          if (task.id !== action.taskId) {
-            return task
-          }
-
-          if ((task.assigneeIds ?? []).includes(action.personId)) {
-            return task
-          }
-
-          return {
-            ...task,
-            assigneeIds: [
-              ...(task.assigneeIds ?? []),
-              action.personId,
-            ],
-          }
-        }),
-      }
+      return updateTasks(state, bulk ? new Set(action.taskIds) : action.taskId,
+        task => setTaskMembership(task, 'assigneeIds', action.personId, assigned))
     }
 
-    case 'task/assigneeRemoved':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => {
-          if (
-            task.id !== action.taskId ||
-            task.assigneeIds === undefined
-          ) {
-            return task
-          }
-
-          const assigneeIds = task.assigneeIds.filter(
-            (personId) => personId !== action.personId,
-          )
-          const next = { ...task }
-
-          if (assigneeIds.length === 0) {
-            delete next.assigneeIds
-          } else {
-            next.assigneeIds = assigneeIds
-          }
-
-          return next
-        }),
-      }
-
-    case 'task/assigneeChangedBulk': {
-      const requested = new Set(action.taskIds)
-
-      if (
-        action.assigned &&
-        !(state.people ?? []).some((person) => person.id === action.personId)
-      ) {
-        throw new Error('Cannot assign a missing person')
-      }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => {
-          if (!requested.has(task.id)) {
-            return task
-          }
-
-          const assigneeIds = new Set(task.assigneeIds ?? [])
-          if (action.assigned) {
-            assigneeIds.add(action.personId)
-          } else {
-            assigneeIds.delete(action.personId)
-          }
-
-          const next = { ...task }
-          if (assigneeIds.size === 0) {
-            delete next.assigneeIds
-          } else {
-            next.assigneeIds = [...assigneeIds]
-          }
-          return next
-        }),
-      }
-    }
-
-    case 'task/tagAdded': {
-      const taskExists = state.tasks.some(
-        (task) => task.id === action.taskId,
-      )
-
-      if (!taskExists) {
+    case 'task/tagAdded':
+    case 'task/tagRemoved':
+    case 'task/tagChangedBulk': {
+      const bulk = action.type === 'task/tagChangedBulk'
+      const assigned = bulk ? action.assigned : action.type === 'task/tagAdded'
+      if (action.type === 'task/tagAdded' && !state.tasks.some(task => task.id === action.taskId)) {
         throw new Error('Cannot tag a missing task')
       }
-
-      const tagExists = (state.tags ?? []).some(
-        (tag) => tag.id === action.tagId,
-      )
-
-      if (!tagExists) {
+      if (assigned && !(state.tags ?? []).some(tag => tag.id === action.tagId)) {
         throw new Error('Cannot assign a missing tag')
       }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => {
-          if (task.id !== action.taskId) {
-            return task
-          }
-
-          if ((task.tagIds ?? []).includes(action.tagId)) {
-            return task
-          }
-
-          return {
-            ...task,
-            tagIds: [...(task.tagIds ?? []), action.tagId],
-          }
-        }),
-      }
-    }
-
-    case 'task/tagRemoved':
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => {
-          if (task.id !== action.taskId || task.tagIds === undefined) {
-            return task
-          }
-
-          const tagIds = task.tagIds.filter(
-            (tagId) => tagId !== action.tagId,
-          )
-          const next = { ...task }
-
-          if (tagIds.length === 0) {
-            delete next.tagIds
-          } else {
-            next.tagIds = tagIds
-          }
-
-          return next
-        }),
-      }
-
-    case 'task/tagChangedBulk': {
-      const requested = new Set(action.taskIds)
-
-      if (
-        action.assigned &&
-        !(state.tags ?? []).some((tag) => tag.id === action.tagId)
-      ) {
-        throw new Error('Cannot assign a missing tag')
-      }
-
-      return {
-        ...state,
-        tasks: state.tasks.map((task) => {
-          if (!requested.has(task.id)) {
-            return task
-          }
-
-          const tagIds = new Set(task.tagIds ?? [])
-          if (action.assigned) {
-            tagIds.add(action.tagId)
-          } else {
-            tagIds.delete(action.tagId)
-          }
-
-          const next = { ...task }
-          if (tagIds.size === 0) {
-            delete next.tagIds
-          } else {
-            next.tagIds = [...tagIds]
-          }
-          return next
-        }),
-      }
+      return updateTasks(state, bulk ? new Set(action.taskIds) : action.taskId,
+        task => setTaskMembership(task, 'tagIds', action.tagId, assigned))
     }
 
     case 'task/checklistItemAdded': {
@@ -425,44 +184,10 @@ export function reduceTaskDetails(
         }),
       }
 
-    case 'task/deleted': {
-      const deletedIds = collectTaskSubtreeIds(state.tasks, action.taskId)
-
-      const relationships = (state.relationships ?? []).filter(
-        (relationship) =>
-          !deletedIds.has(relationship.sourceTaskId) &&
-          !deletedIds.has(relationship.targetTaskId),
-      )
-      const next: WorkspaceState = {
-        ...state,
-        tasks: state.tasks.filter((task) => !deletedIds.has(task.id)),
-      }
-
-
-      if (state.goals !== undefined) {
-        next.goals = removeGoalTaskLinksForDeletedTasks(state.goals, deletedIds)
-      }
-
-      if (state.relationships !== undefined) {
-        if (relationships.length === 0) {
-          delete next.relationships
-        } else {
-          next.relationships = relationships
-        }
-      }
-
-      return next
-    }
-
+    case 'task/deleted':
     case 'task/deletedBulk': {
-      const deletedIds = new Set<string>()
-
-      for (const taskId of action.taskIds) {
-        for (const deletedId of collectTaskSubtreeIds(state.tasks, taskId)) {
-          deletedIds.add(deletedId)
-        }
-      }
-
+      const roots = action.type === 'task/deleted' ? [action.taskId] : action.taskIds
+      const deletedIds = collectTaskSubtreeIds(state.tasks, roots)
       const relationships = (state.relationships ?? []).filter(
         (relationship) =>
           !deletedIds.has(relationship.sourceTaskId) &&
@@ -472,6 +197,7 @@ export function reduceTaskDetails(
         ...state,
         tasks: state.tasks.filter((task) => !deletedIds.has(task.id)),
       }
+
 
       if (state.goals !== undefined) {
         next.goals = removeGoalTaskLinksForDeletedTasks(state.goals, deletedIds)
@@ -487,5 +213,6 @@ export function reduceTaskDetails(
 
       return next
     }
+
   }
 }

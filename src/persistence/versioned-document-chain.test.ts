@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  migrateVersionedDocument,
-  type VersionedDocumentMigrations,
-} from './versioned-document'
+import { migrateVersionedDocument } from './versioned-document'
+
+import type { VersionedDocumentMigrations } from './versioned-document'
 
 describe('Versioned document ordered migration chains', () => {
   it('applies one registered migration per version without mutating the source', () => {

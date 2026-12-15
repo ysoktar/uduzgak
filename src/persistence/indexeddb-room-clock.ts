@@ -35,12 +35,17 @@ export function createIndexedDbRoomClockReservation(
       const request = store.get(key)
       request.onsuccess = () => {
         try {
-          const existing = request.result as SavedClock | undefined
-          if (existing !== undefined &&
-            (!existing || typeof existing.actor !== 'string' ||
-              !existing.actor.trim() || !Number.isSafeInteger(existing.nextClock) ||
-              existing.nextClock < 1 || existing.nextClock > Number.MAX_SAFE_INTEGER - count))
-            {throw new Error('Invalid saved clock state')}
+          const raw: unknown = request.result
+          let existing: SavedClock | undefined
+          if (raw !== undefined) {
+            if (!raw || typeof raw !== 'object' || !('actor' in raw) || !('nextClock' in raw) ||
+              typeof raw.actor !== 'string' || !raw.actor.trim() ||
+              typeof raw.nextClock !== 'number' || !Number.isSafeInteger(raw.nextClock) ||
+              raw.nextClock < 1 || raw.nextClock > Number.MAX_SAFE_INTEGER - count) {
+              throw new Error('Invalid saved clock state')
+            }
+            existing = { actor: raw.actor, nextClock: raw.nextClock }
+          }
           const actor = existing?.actor ?? createActor()
           if (typeof actor !== 'string' || !actor.trim() || actor !== actor.trim())
             {throw new Error('Invalid register actor')}

@@ -53,7 +53,7 @@ describe('WorkspaceRoot bulk List movement', () => {
     await user.click(screen.getByLabelText('Select task A first'))
     await user.click(screen.getByLabelText('Select task A second'))
 
-    const listSelect = screen.getByLabelText('Bulk list') as HTMLSelectElement
+    const listSelect = screen.getByLabelText<HTMLSelectElement>('Bulk list')
     expect(Array.from(listSelect.options).map((option) => option.text)).toEqual([
       'No list',
       'A backlog',
@@ -76,7 +76,7 @@ describe('WorkspaceRoot bulk List movement', () => {
     await user.click(screen.getByLabelText('Select task A first'))
     await user.click(screen.getByLabelText('Select task B task'))
 
-    const crossProjectSelect = screen.getByLabelText('Bulk list') as HTMLSelectElement
+    const crossProjectSelect = screen.getByLabelText<HTMLSelectElement>('Bulk list')
     expect(Array.from(crossProjectSelect.options).map((option) => option.text)).toEqual([
       'No list',
     ])

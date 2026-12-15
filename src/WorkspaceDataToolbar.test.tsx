@@ -20,7 +20,7 @@ it('TDD 708: backup export delegates to the owner', () => {
 
 it('TDD 709: import is restricted to JSON files', () => {
   render(<WorkspaceDataToolbar onExport={vi.fn()} onImport={vi.fn()} error={null} />)
-  const input = screen.getByLabelText('Import backup') as HTMLInputElement
+  const input = screen.getByLabelText<HTMLInputElement>('Import backup')
   expect(input.type).toBe('file')
   expect(input.accept).toContain('.json')
 })

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  createDefaultViewPreferences,
-  type ViewPreferences,
-} from '../domain/view-preferences'
+import { createDefaultViewPreferences } from '../domain/view-preferences'
+
+import type { ViewPreferences } from '../domain/view-preferences'
+
 import {
   loadViewPreferences,
   saveViewPreferences,

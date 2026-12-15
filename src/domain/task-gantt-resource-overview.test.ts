@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest'
-import { createTask, type Task } from './task'
+import { createTask } from './task'
+
+import type { Task } from './task'
+
 import { createTaskGanttResourceOverview } from './task-gantt-resource-overview'
 
-function scheduled(id: string, assigneeIds: string[]): Task {
+function scheduled(id: string, assigneeIds: Array<string>): Task {
   return {
     ...createTask({ id, projectId: 'project', title: id, now: '2026-10-19T08:00:00.000Z' }),
     startDate: '2026-10-19',

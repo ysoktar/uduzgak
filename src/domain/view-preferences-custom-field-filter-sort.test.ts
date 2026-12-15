@@ -89,10 +89,7 @@ describe('Custom Field filter/sort view preferences', () => {
         customFieldFilter: boardFilter,
       }),
     ])
-    expect(
-      (getTaskFilterSets(withSavedView)[0] as { customFieldSortFieldId?: string })
-        .customFieldSortFieldId,
-    ).toBeUndefined()
+    expect(getTaskFilterSets(withSavedView)[0]).not.toHaveProperty('customFieldSortFieldId')
     expect(getSavedTaskViews(withSavedView)).toEqual([
       expect.objectContaining({
         name: 'Field view',

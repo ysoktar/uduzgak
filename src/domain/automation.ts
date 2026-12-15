@@ -36,14 +36,14 @@ export type AutomationAction =
 
 export interface Automation extends AutomationIdentity {
   trigger: AutomationTrigger
-  conditions: AutomationCondition[]
-  actions: AutomationAction[]
+  conditions: Array<AutomationCondition>
+  actions: Array<AutomationAction>
 }
 
 export interface CreateAutomationInput extends CreateAutomationIdentityInput {
   trigger: AutomationTrigger
-  conditions?: AutomationCondition[]
-  actions?: AutomationAction[]
+  conditions?: Array<AutomationCondition>
+  actions?: Array<AutomationAction>
 }
 
 function normalizeReference(value: unknown, message: string): string {
@@ -62,8 +62,13 @@ function isTaskPriority(value: unknown): value is TaskPriority {
   return value === 'low' || value === 'normal' || value === 'high'
 }
 
-function normalizeTrigger(trigger: AutomationTrigger): AutomationTrigger {
-  switch (trigger?.kind) {
+function normalizeTrigger(trigger: AutomationTrigger): AutomationTrigger
+function normalizeTrigger(trigger: unknown): AutomationTrigger
+function normalizeTrigger(trigger: unknown): AutomationTrigger {
+  if (typeof trigger !== 'object' || trigger === null || !('kind' in trigger)) {
+    throw new Error('Automation trigger is invalid')
+  }
+  switch (trigger.kind) {
     case 'task.created':
     case 'task.statusChanged':
     case 'task.priorityChanged':
@@ -77,33 +82,36 @@ function normalizeTrigger(trigger: AutomationTrigger): AutomationTrigger {
   }
 }
 
-function normalizeCondition(
-  condition: AutomationCondition,
-): AutomationCondition {
-  switch (condition?.kind) {
+function normalizeCondition(condition: AutomationCondition): AutomationCondition
+function normalizeCondition(condition: unknown): AutomationCondition
+function normalizeCondition(condition: unknown): AutomationCondition {
+  if (typeof condition !== 'object' || condition === null || !('kind' in condition)) {
+    throw new Error('Automation condition is invalid')
+  }
+  switch (condition.kind) {
     case 'project':
       return {
         kind: 'project',
         projectId: normalizeReference(
-          condition.projectId,
+          'projectId' in condition ? condition.projectId : undefined,
           'Automation project condition requires a project id',
         ),
       }
 
     case 'status':
-      if (!isTaskStatus(condition.status)) {
+      if (!('status' in condition) || !isTaskStatus(condition.status)) {
         throw new Error('Automation status condition is invalid')
       }
       return { kind: 'status', status: condition.status }
 
     case 'priority':
-      if (!isTaskPriority(condition.priority)) {
+      if (!('priority' in condition) || !isTaskPriority(condition.priority)) {
         throw new Error('Automation priority condition is invalid')
       }
       return { kind: 'priority', priority: condition.priority }
 
     case 'dueDate.present':
-      if (typeof condition.present !== 'boolean') {
+      if (!('present' in condition) || typeof condition.present !== 'boolean') {
         throw new Error('Automation due-date condition is invalid')
       }
       return { kind: 'dueDate.present', present: condition.present }
@@ -112,7 +120,7 @@ function normalizeCondition(
       return {
         kind: 'tag',
         tagId: normalizeReference(
-          condition.tagId,
+          'tagId' in condition ? condition.tagId : undefined,
           'Automation tag condition requires a tag id',
         ),
       }
@@ -122,16 +130,21 @@ function normalizeCondition(
   }
 }
 
-function normalizeAction(action: AutomationAction): AutomationAction {
-  switch (action?.kind) {
+function normalizeAction(action: AutomationAction): AutomationAction
+function normalizeAction(action: unknown): AutomationAction
+function normalizeAction(action: unknown): AutomationAction {
+  if (typeof action !== 'object' || action === null || !('kind' in action)) {
+    throw new Error('Automation action is invalid')
+  }
+  switch (action.kind) {
     case 'status.set':
-      if (!isTaskStatus(action.status)) {
+      if (!('status' in action) || !isTaskStatus(action.status)) {
         throw new Error('Automation status action is invalid')
       }
       return { kind: 'status.set', status: action.status }
 
     case 'priority.set':
-      if (!isTaskPriority(action.priority)) {
+      if (!('priority' in action) || !isTaskPriority(action.priority)) {
         throw new Error('Automation priority action is invalid')
       }
       return { kind: 'priority.set', priority: action.priority }
@@ -140,7 +153,7 @@ function normalizeAction(action: AutomationAction): AutomationAction {
       return {
         kind: 'project.move',
         projectId: normalizeReference(
-          action.projectId,
+          'projectId' in action ? action.projectId : undefined,
           'Automation project action requires a project id',
         ),
       }
@@ -149,7 +162,7 @@ function normalizeAction(action: AutomationAction): AutomationAction {
       return {
         kind: 'list.move',
         listId: normalizeReference(
-          action.listId,
+          'listId' in action ? action.listId : undefined,
           'Automation list action requires a list id',
         ),
       }
@@ -196,20 +209,27 @@ export function createAutomation(input: CreateAutomationInput): Automation {
   }
 }
 
-export function validateAutomation(automation: Automation): void {
-  createAutomationIdentity(automation)
+export function validateAutomation(automation: Automation): void
+export function validateAutomation(automation: unknown): asserts automation is Automation
+export function validateAutomation(automation: unknown): asserts automation is Automation {
+  if (typeof automation !== 'object' || automation === null ||
+    !('id' in automation) || typeof automation.id !== 'string' ||
+    !('name' in automation) || typeof automation.name !== 'string' ||
+    !('enabled' in automation) || typeof automation.enabled !== 'boolean' ||
+    !('trigger' in automation)) {
+    throw new Error('Automation record is invalid')
+  }
+  createAutomationIdentity({ id: automation.id, name: automation.name, enabled: automation.enabled })
   normalizeTrigger(automation.trigger)
 
-  if (!Array.isArray(automation.conditions)) {
+  if (!('conditions' in automation) || !Array.isArray(automation.conditions)) {
     throw new Error('Automation conditions must be an array')
   }
-
-  if (!Array.isArray(automation.actions)) {
+  if (!('actions' in automation) || !Array.isArray(automation.actions)) {
     throw new Error('Automation actions must be an array')
   }
-
-  automation.conditions.forEach(normalizeCondition)
-  automation.actions.forEach(normalizeAction)
+  for (const condition of automation.conditions) {normalizeCondition(condition)}
+  for (const action of automation.actions) {normalizeAction(action)}
 }
 
 export function renameAutomation(
@@ -259,7 +279,7 @@ export function setAutomationTrigger(
 
 export function setAutomationConditions(
   automation: Automation,
-  conditions: AutomationCondition[],
+  conditions: Array<AutomationCondition>,
 ): Automation {
   validateAutomation(automation)
 
@@ -275,7 +295,7 @@ export function setAutomationConditions(
 
 export function setAutomationActions(
   automation: Automation,
-  actions: AutomationAction[],
+  actions: Array<AutomationAction>,
 ): Automation {
   validateAutomation(automation)
 

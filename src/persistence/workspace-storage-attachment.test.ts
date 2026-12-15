@@ -15,7 +15,7 @@ class MemoryStorage {
   }
 }
 
-function base(): WorkspaceState {
+function base() {
   return {
     projects: [
       {
@@ -82,7 +82,7 @@ function base(): WorkspaceState {
         ],
       },
     ],
-  }
+  } satisfies WorkspaceState
 }
 
 describe('Attachment workspace storage', () => {
@@ -95,14 +95,14 @@ describe('Attachment workspace storage', () => {
 
   it('keeps legacy version-1 Tasks without attachments valid', () => {
     const storage = new MemoryStorage()
-    const state = base()
-    delete state.tasks[0]!.attachments
+    const state: WorkspaceState = base()
+    delete state.tasks[0].attachments
     saveWorkspace(storage, state)
     expect(loadWorkspace(storage)).toEqual(state)
   })
 
   it('rejects malformed live attachment metadata and attachments inside templates', () => {
-    const invalidDocuments: unknown[] = []
+    const invalidDocuments: Array<unknown> = []
 
     for (const invalidAttachment of [
       {
@@ -143,13 +143,13 @@ describe('Attachment workspace storage', () => {
         addedAt: 'not-an-instant',
       },
     ]) {
-      const document = { version: 1, workspace: base() } as any
-      document.workspace.tasks[0].attachments = [invalidAttachment]
+      const document = { version: 1, workspace: base() }
+      Object.assign(document.workspace.tasks[0], { attachments: [invalidAttachment] })
       invalidDocuments.push(document)
     }
 
-    const duplicateIds = { version: 1, workspace: base() } as any
-    duplicateIds.workspace.tasks[0].attachments = [
+    const duplicateIds = { version: 1, workspace: base() }
+    Object.assign(duplicateIds.workspace.tasks[0], { attachments: [
       {
         id: 'duplicate',
         name: 'one.txt',
@@ -162,29 +162,29 @@ describe('Attachment workspace storage', () => {
         sizeBytes: 2,
         addedAt: '2026-09-16T09:01:00.000Z',
       },
-    ]
+    ] })
     invalidDocuments.push(duplicateIds)
 
-    const taskTemplateAttachment = { version: 1, workspace: base() } as any
-    taskTemplateAttachment.workspace.taskTemplates[0].tasks[0].attachments = [
+    const taskTemplateAttachment = { version: 1, workspace: base() }
+    Object.assign(taskTemplateAttachment.workspace.taskTemplates[0].tasks[0], { attachments: [
       {
         id: 'attachment-template',
         name: 'template.txt',
         sizeBytes: 1,
         addedAt: '2026-09-16T09:00:00.000Z',
       },
-    ]
+    ] })
     invalidDocuments.push(taskTemplateAttachment)
 
-    const projectTemplateAttachment = { version: 1, workspace: base() } as any
-    projectTemplateAttachment.workspace.projectTemplates[0].tasks[0].attachments = [
+    const projectTemplateAttachment = { version: 1, workspace: base() }
+    Object.assign(projectTemplateAttachment.workspace.projectTemplates[0].tasks[0], { attachments: [
       {
         id: 'attachment-template',
         name: 'template.txt',
         sizeBytes: 1,
         addedAt: '2026-09-16T09:00:00.000Z',
       },
-    ]
+    ] })
     invalidDocuments.push(projectTemplateAttachment)
 
     for (const document of invalidDocuments) {

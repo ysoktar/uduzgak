@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createKnowledgeDocument } from '../domain/knowledge-document'
 import { createProject } from '../domain/project'
-import { loadWorkspace, type KeyValueStore } from './workspace-storage'
+import { loadWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -66,6 +68,11 @@ describe('Knowledge document storage validation', () => {
         }),
       ),
     ).toThrow('Workspace storage is invalid')
+
+    for (const invalid of [{ ...document, sourceOfTruth: false }, { ...document, content: null }]) {
+      expect(() => loadWorkspace(stored({ projects: [], tasks: [], knowledgeDocuments: [invalid] })))
+        .toThrow('Workspace storage is invalid')
+    }
 
     expect(() =>
       loadWorkspace(

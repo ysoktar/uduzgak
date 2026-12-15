@@ -16,7 +16,8 @@ describe('explicit Task milestone semantics', () => {
     })
     expect(task).not.toHaveProperty('isMilestone')
     expect(setTaskMilestone(marked, false)).not.toHaveProperty('isMilestone')
-    expect(() => setTaskMilestone(task, 'yes' as unknown as boolean)).toThrow(
+    // @ts-expect-error Deliberately test an invalid JavaScript input.
+    expect(() => setTaskMilestone(task, 'yes')).toThrow(
       'Task milestone flag must be boolean',
     )
   })

@@ -1,45 +1,70 @@
 /** @vitest-environment jsdom */
-import {render,screen} from '@testing-library/react'
-import {expect,it} from 'vitest'
-import {createWorkspaceCommands} from './application/workspace-commands'
-import {createWorkspaceStore} from './application/workspace-store'
-import type {KeyValueStore} from './persistence/workspace-storage'
-import {WorkspaceRoot} from './WorkspaceRoot'
-class MemoryStore implements KeyValueStore {
- private data=new Map<string,string>()
- getItem(k:string){return this.data.get(k)??null}
- setItem(k:string,v:string){this.data.set(k,v)}
-}
-function renderRoot(){
- const store=createWorkspaceStore(new MemoryStore())
- let id=0
- const commands=createWorkspaceCommands(store,{nextId:()=>`id-${++id}`,now:()=> '2026-10-26T00:00:00.000Z'})
- render(<WorkspaceRoot store={store} commands={commands}/>)
-}
-it('navigates from the section index to the Dashboard region',()=>{
- renderRoot()
- const nav=screen.getByRole('navigation',{name:'Workspace sections'})
- expect(nav.querySelector('a[href="#workspace-dashboard"]')?.textContent).toBe('Dashboard')
- expect(document.getElementById('workspace-dashboard')).toBeTruthy()
+import { render, screen, within } from '@testing-library/react'
+import { expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { createWorkspaceCommands } from './application/workspace-commands'
+import { createWorkspaceStore } from './application/workspace-store'
+import { WorkspaceRoot } from './WorkspaceRoot'
+
+it('exposes named navigation with real local targets for task and workspace sections', () => {
+  const values = new Map<string, string>()
+  const store = createWorkspaceStore({
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => {values.set(key, value)},
+  })
+  let id = 0
+  const commands = createWorkspaceCommands(store, {
+    nextId: () => String(++id),
+    now: () => '2026-10-26T00:00:00.000Z',
+  })
+  render(<WorkspaceRoot store={store} commands={commands} />)
+  const nav = within(screen.getByRole('navigation', { name: 'Workspace sections' }))
+  for (const [name, target] of [
+    ['Tasks', 'workspace-content'],
+    ['Dashboard', 'workspace-dashboard'],
+    ['Knowledge', 'workspace-knowledge'],
+    ['Goals', 'workspace-goals'],
+    ['Automations', 'workspace-automations'],
+  ]) {
+    expect(nav.getByRole('link', { name }).getAttribute('href')).toBe(`#${target}`)
+    expect(document.getElementById(target)).toBeTruthy()
+  }
+  expect(nav.queryByRole('link', { name: 'Data & sync' })).toBeNull()
 })
 
-it('navigates to Notes, Docs and Wiki without changing Workspace data',()=>{
- renderRoot()
- const nav=screen.getByRole('navigation',{name:'Workspace sections'})
- expect(nav.querySelector('a[href="#workspace-knowledge"]')?.textContent).toBe('Knowledge')
- expect(document.getElementById('workspace-knowledge')).toBeTruthy()
-})
 
-it('navigates to the Goals region',()=>{
- renderRoot()
- const nav=screen.getByRole('navigation',{name:'Workspace sections'})
- expect(nav.querySelector('a[href="#workspace-goals"]')?.textContent).toBe('Goals')
- expect(document.getElementById('workspace-goals')).toBeTruthy()
-})
-
-it('navigates to Workspace Automations',()=>{
- renderRoot()
- const nav=screen.getByRole('navigation',{name:'Workspace sections'})
- expect(nav.querySelector('a[href="#workspace-automations"]')?.textContent).toBe('Automations')
- expect(document.getElementById('workspace-automations')).toBeTruthy()
+it('selects projects through the area-grouped tree and keeps the compact picker in sync', async () => {
+  const values = new Map<string, string>()
+  const store = createWorkspaceStore({
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => {values.set(key, value)},
+  })
+  let id = 0
+  const commands = createWorkspaceCommands(store, {
+    nextId: () => String(++id),
+    now: () => '2026-10-26T00:00:00.000Z',
+  })
+  const area = commands.addArea('Engineering')
+  const project = commands.addProject('Robotics')
+  commands.changeProjectArea(project.id, area.id)
+  commands.addTask(project.id, 'Calibrate')
+  const other = commands.addProject('Research')
+  commands.addTask(other.id, 'Survey')
+  const user = userEvent.setup()
+  render(<WorkspaceRoot store={store} commands={commands} />)
+  const tree = within(screen.getByRole('navigation', { name: 'Projects' }))
+  expect(tree.getByRole('heading', { name: 'Engineering' })).toBeTruthy()
+  await user.click(tree.getByRole('button', { name: /Robotics/ }))
+  expect(tree.getByRole('button', { name: /Robotics/ }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByLabelText<HTMLSelectElement>('View project').value).toBe(project.id)
+  expect(screen.queryByRole('heading', { name: 'Research' })).toBeNull()
+  const task = screen.getByRole('button', { name: 'Open details for Calibrate' })
+  const management = document.getElementById(`project-management-${project.id}`)
+  expect(management).not.toBeNull()
+  expect(screen.getByRole('link', { name: 'Manage project' }).getAttribute('href')).toBe(`#project-management-${project.id}`)
+  expect(task.compareDocumentPosition(management!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(task.compareDocumentPosition(screen.getByLabelText('Area name'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  await user.selectOptions(screen.getByLabelText('View project'), other.id)
+  expect(tree.getByRole('button', { name: /Research/ }).getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByRole('heading', { name: 'Research' })).toBeTruthy()
 })

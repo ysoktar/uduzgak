@@ -26,20 +26,21 @@ async function fixture() {
 }
 it('moves a Task after a sibling through a touch-friendly button',async()=>{
   const {user,store,alpha,beta,gamma}=await fixture()
+  expect(screen.queryByRole('button',{name:'Move task Alpha after Gamma'})).toBeNull()
+  await user.click(screen.getByRole('button',{name:'Reorder task Alpha'}))
   await user.click(screen.getByRole('button',{name:'Move task Alpha after Gamma'}))
   expect(store.getState().tasks.map(t=>t.id)).toEqual([beta.id,gamma.id,alpha.id])
+  expect(screen.getByRole('status',{name:'Task reorder result'}).textContent).toContain('Moved Alpha after Gamma')
+  expect(screen.getByRole('button',{name:'Reorder task Alpha'}).getAttribute('aria-expanded')).toBe('false')
+  expect(document.activeElement).toBe(screen.getByRole('button',{name:'Reorder task Alpha'}))
 })
 
 it('moves a Task before a sibling through a touch-friendly button',async()=>{
   const {user,store,alpha,beta,gamma}=await fixture()
+  expect(screen.queryByRole('button',{name:'Move task Gamma before Alpha'})).toBeNull()
+  await user.click(screen.getByRole('button',{name:'Reorder task Gamma'}))
   await user.click(screen.getByRole('button',{name:'Move task Gamma before Alpha'}))
   expect(store.getState().tasks.map(t=>t.id)).toEqual([gamma.id,alpha.id,beta.id])
-})
-
-it('announces a completed touch-friendly reorder to screen readers',async()=>{
-  const {user}=await fixture()
-  await user.click(screen.getByRole('button',{name:'Move task Alpha after Gamma'}))
-  expect(screen.getByRole('status',{name:'Task reorder result'}).textContent).toContain('Moved Alpha after Gamma')
 })
 
 it('supports native drag-and-drop after a sibling',async()=>{

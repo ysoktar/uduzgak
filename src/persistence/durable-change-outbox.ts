@@ -1,8 +1,9 @@
 export interface ChangeOutboxBackend {
+  // oxlint-disable-next-line quality/no-unknown-returns -- The transport/storage result is untrusted and explicitly checked by its consumer.
   get(key: string): Promise<unknown>
   set(key: string, value: unknown): Promise<void>
   delete(key: string): Promise<void>
-  keys(): Promise<string[]>
+  keys(): Promise<Array<string>>
   withRoomLock?<T>(room: string, operation: () => Promise<T>): Promise<T>
 }
 const roomPattern = /^[a-f0-9]{64}$/

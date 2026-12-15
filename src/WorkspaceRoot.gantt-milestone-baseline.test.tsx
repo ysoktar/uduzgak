@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { createWorkspaceCommands } from './application/workspace-commands'
 import { createWorkspaceStore } from './application/workspace-store'
 import { createDefaultViewPreferences, updateViewPreferences } from './domain/view-preferences'
-import { loadWorkspace, type KeyValueStore } from './persistence/workspace-storage'
+import { loadWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
+
 import { WorkspaceRoot } from './WorkspaceRoot'
 
 class MemoryStore implements KeyValueStore {
@@ -31,6 +34,7 @@ describe('WorkspaceRoot Gantt milestones and baselines', () => {
         projectView: project.id, viewMode: 'gantt',
       })}
     />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open details for Quality gate' }))
     const gantt = screen.getByRole('list', { name: 'Task Gantt for Launch' })
     expect(within(gantt).queryByText('Milestone')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Mark milestone Quality gate' }))

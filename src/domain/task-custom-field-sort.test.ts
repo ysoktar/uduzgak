@@ -1,25 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  addCustomFieldOption,
-  createCustomField,
-  type CustomFieldDefinition,
-} from './custom-field'
+import { addCustomFieldOption, createCustomField } from './custom-field'
+
+import type { CustomFieldDefinition } from './custom-field'
+
 import { createTask } from './task'
-import * as taskSortDomain from './task-sort'
-
-type CustomFieldTaskSort = { fieldId: string }
-type CreateCustomFieldTaskSort = (fieldId: string) => CustomFieldTaskSort
-
-function getCreateCustomFieldTaskSort():
-  | CreateCustomFieldTaskSort
-  | undefined {
-  return (
-    taskSortDomain as typeof taskSortDomain & {
-      createCustomFieldTaskSort?: CreateCustomFieldTaskSort
-    }
-  ).createCustomFieldTaskSort
-}
+import { createCustomFieldTaskSort, sortTasks } from './task-sort'
 
 function field(
   id: string,
@@ -36,18 +22,16 @@ function field(
 
 describe('Custom Field Task sorting', () => {
   it('creates normalized sort specs and rejects blank field ids', () => {
-    const createSort = getCreateCustomFieldTaskSort()
-    expect(createSort).toBeTypeOf('function')
+    const createSort = createCustomFieldTaskSort
 
-    expect(createSort?.(' field-score ')).toEqual({ fieldId: 'field-score' })
-    expect(() => createSort?.('   ')).toThrow(
+    expect(createSort(' field-score ')).toEqual({ fieldId: 'field-score' })
+    expect(() => createSort('   ')).toThrow(
       'Custom field sort field is required',
     )
   })
 
   it('sorts every Custom Field type with missing values last', () => {
-    const createSort = getCreateCustomFieldTaskSort()
-    expect(createSort).toBeTypeOf('function')
+    const createSort = createCustomFieldTaskSort
 
     const text = field('field-text', 'Text', 'text')
     const number = field('field-number', 'Number', 'number')
@@ -102,12 +86,11 @@ describe('Custom Field Task sorting', () => {
 
     for (const definition of fields) {
       expect(
-        taskSortDomain
-          .sortTasks(
+        sortTasks(
             tasks,
             'created',
             fields,
-            createSort?.(definition.id),
+            createSort(definition.id),
           )
           .map((task) => task.id),
       ).toEqual(['task-second', 'task-first', 'task-missing'])
@@ -121,8 +104,7 @@ describe('Custom Field Task sorting', () => {
   })
 
   it('uses createdAt for equal or missing values and ignores deleted fields', () => {
-    const createSort = getCreateCustomFieldTaskSort()
-    expect(createSort).toBeTypeOf('function')
+    const createSort = createCustomFieldTaskSort
 
     const score = field('field-score', 'Score', 'number')
     const later = {
@@ -158,8 +140,7 @@ describe('Custom Field Task sorting', () => {
     const tasks = [later, missingLater, earlier, missingEarlier]
 
     expect(
-      taskSortDomain
-        .sortTasks(tasks, 'created', [score], createSort?.(score.id))
+      sortTasks(tasks, 'created', [score], createSort(score.id))
         .map((task) => task.id),
     ).toEqual([
       'task-earlier',
@@ -169,8 +150,7 @@ describe('Custom Field Task sorting', () => {
     ])
 
     expect(
-      taskSortDomain
-        .sortTasks(tasks, 'created', [score], createSort?.('deleted-field'))
+      sortTasks(tasks, 'created', [score], createSort('deleted-field'))
         .map((task) => task.id),
     ).toEqual(tasks.map((task) => task.id))
   })

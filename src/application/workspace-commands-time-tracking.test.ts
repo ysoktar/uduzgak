@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { createTask } from '../domain/task'
-import {
-  workspaceReducer,
-  type WorkspaceState,
-} from '../domain/workspace'
+import { workspaceReducer } from '../domain/workspace'
+
+import type { WorkspaceState } from '../domain/workspace'
+
 import { createWorkspaceCommands } from './workspace-commands'
 import type { WorkspaceStore } from './workspace-store'
 
@@ -79,7 +79,7 @@ describe('Workspace Task time-tracking commands', () => {
     expect(commands.stopTaskTimer).toBeTypeOf('function')
     expect(commands.deleteTaskTimeEntry).toBeTypeOf('function')
 
-    commands.addTaskTrackedMinutes!('task-1', 20)
+    commands.addTaskTrackedMinutes('task-1', 20)
     expect(store.getState().tasks[0]?.timeEntries).toEqual([
       {
         id: 'entry-manual',
@@ -89,13 +89,13 @@ describe('Workspace Task time-tracking commands', () => {
     ])
     expect(dispatches).toBe(1)
 
-    commands.startTaskTimer!('task-1')
+    commands.startTaskTimer('task-1')
     expect(store.getState().tasks[0]?.timerStartedAt).toBe(
       '2026-09-15T11:00:00.000Z',
     )
     expect(dispatches).toBe(2)
 
-    commands.stopTaskTimer!('task-1')
+    commands.stopTaskTimer('task-1')
     expect(store.getState().tasks[0]).not.toHaveProperty('timerStartedAt')
     expect(store.getState().tasks[0]?.timeEntries?.[1]).toEqual({
       id: 'entry-timer',
@@ -104,7 +104,7 @@ describe('Workspace Task time-tracking commands', () => {
     })
     expect(dispatches).toBe(3)
 
-    commands.deleteTaskTimeEntry!('task-1', 'entry-manual')
+    commands.deleteTaskTimeEntry('task-1', 'entry-manual')
     expect(store.getState().tasks[0]?.timeEntries?.map((entry) => entry.id)).toEqual([
       'entry-timer',
     ])
@@ -121,7 +121,7 @@ describe('Workspace Task time-tracking commands', () => {
     }
 
     expect(commands.addTaskTrackedMinutes).toBeTypeOf('function')
-    expect(() => commands.addTaskTrackedMinutes!('task-1', 0)).toThrow(
+    expect(() => commands.addTaskTrackedMinutes('task-1', 0)).toThrow(
       'Tracked minutes must be a positive integer',
     )
     expect(store.getState().tasks[0]).not.toHaveProperty('timeEntries')

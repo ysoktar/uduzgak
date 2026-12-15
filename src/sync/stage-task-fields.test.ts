@@ -1,3 +1,4 @@
+import { parseRegisterChange } from './convergent-registers'
 import { expect, it, vi } from 'vitest'
 import { createDurableChangeOutbox } from '../persistence/durable-change-outbox'
 import { openRoomChange } from '../persistence/room-change-envelope'
@@ -23,9 +24,9 @@ function fixture() {
 
 async function decoded(outbox: ReturnType<typeof createDurableChangeOutbox>) {
   const packets = await outbox.pending(room)
-  return Promise.all(packets.map(async packet => JSON.parse(new TextDecoder().decode(
+  return Promise.all(packets.map(async packet => parseRegisterChange(JSON.parse(new TextDecoder().decode(
     await openRoomChange(room, packet.id, secret, packet.ciphertext),
-  )) as { id: string; actor: string; clock: number; entity: string; field: string; value: unknown }))
+  )))))
 }
 
 it('TDD 882: explicitly selected Task title is staged as ciphertext without editing the Task', async () => {
@@ -74,7 +75,8 @@ it('TDD 885: invalid author, clock or archived Task is rejected before any write
 it('TDD 886: duplicate or unsupported Task fields cannot partially stage changes', async () => {
   const f = fixture()
   await expect(stageTaskFields(f.outbox, room, secret, task, ['title', 'title'], actor, 1)).rejects.toThrow()
-  await expect(stageTaskFields(f.outbox, room, secret, task, ['title', 'description' as 'title'], actor, 1)).rejects.toThrow()
+  // @ts-expect-error Verify rejection of unsupported runtime input.
+  await expect(stageTaskFields(f.outbox, room, secret, task, ['title', 'description'], actor, 1)).rejects.toThrow()
   expect(f.set).not.toHaveBeenCalled()
   expect(await f.outbox.pending(room)).toEqual([])
 })

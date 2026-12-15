@@ -51,7 +51,7 @@ describe('Workspace bulk Task assignees', () => {
       taskIds: [first.id, second.id],
       personId: ada.id,
       assigned: true,
-    } as never)
+    })
 
     expect(assigned.tasks.map((task) => [task.id, task.assigneeIds])).toEqual([
       [first.id, [grace.id, ada.id]],
@@ -64,7 +64,7 @@ describe('Workspace bulk Task assignees', () => {
       taskIds: [first.id, second.id],
       personId: ada.id,
       assigned: false,
-    } as never)
+    })
 
     expect(removed.tasks.map((task) => [task.id, task.assigneeIds])).toEqual([
       [first.id, [grace.id]],

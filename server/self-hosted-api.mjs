@@ -34,7 +34,7 @@ function authorized(header, token) {
 export function createSelfHostedServer({ token, adapter, allowedOrigins = [], roomAuthorizer }) {
   if (typeof token !== 'string' || token.length < 8 || !adapter ||
     typeof adapter.kind !== 'string' || typeof adapter.health !== 'function') {throw new Error('Invalid server configuration')}
-  return createServer(async (request, response) => {
+  async function handle(request, response) {
     response.setHeader('Cache-Control', 'no-store')
     response.setHeader('X-Content-Type-Options', 'nosniff')
     const origin = request.headers.origin
@@ -108,11 +108,19 @@ export function createSelfHostedServer({ token, adapter, allowedOrigins = [], ro
       return
     }
     if (request.method !== 'GET') { response.writeHead(405).end(); return }
-    if (!(await adapter.health())) {
+    let healthy = false
+    try { healthy = await adapter.health() } catch { /* unavailable storage */ }
+    if (!healthy) {
       response.writeHead(503).end()
       return
     }
     response.setHeader('Content-Type', 'application/json')
     response.writeHead(200).end(JSON.stringify({ protocol: 'uduzgak-sync-v1', storage: adapter.kind }))
+  }
+  return createServer((request, response) => {
+    void handle(request, response).catch(() => {
+      if (response.headersSent) {response.destroy()}
+      else {response.writeHead(500).end()}
+    })
   })
 }

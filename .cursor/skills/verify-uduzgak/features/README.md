@@ -4,8 +4,9 @@ Run the corresponding `--feature` value from the repository root, using `scripts
 
 | Feature | Journey | Observable proof |
 | --- | --- | --- |
-| [Workspace](workspace.md) | `workspace` | Project and Task persist across reload |
+| [Workspace](workspace.md) | `workspace` | Project and Task persist; failed edit retains draft and retry succeeds |
 | [Board](board.md) | `board` | Status button, pointer drag, safe Undo, recurrence and reload |
+| [Gantt](gantt.md) | `gantt` | Schedule, workweek, excluded dates, view switching and persistence |
 | [Search](search.md) | `search` | Filtered visibility, reset, unchanged Workspace |
 | [Backup](backup.md) | `backup` | Exported file restores in a separate context |
 | [Local encrypted staging](staging.md) | `staging` | Staged encrypted changes, queue count, no upload |

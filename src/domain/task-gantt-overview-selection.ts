@@ -2,8 +2,8 @@ import type { TaskGanttDependencyEdge, TaskGanttItem } from './task-gantt'
 
 /** Keep Gantt Task visibility and dependency edges consistent in one pure operation. */
 export function createTaskGanttOverviewSelection(
-  items: readonly TaskGanttItem[],
-  edges: readonly TaskGanttDependencyEdge[],
+  items: ReadonlyArray<TaskGanttItem>,
+  edges: ReadonlyArray<TaskGanttDependencyEdge>,
   dependencyCriticalIds: ReadonlySet<string>,
   workingCriticalIds: ReadonlySet<string>,
   criticalOnly: boolean,

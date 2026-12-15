@@ -22,9 +22,5 @@ suite. Manual dispatch runs the full suite. No scheduled or redundant push jobs.
 If the workflow is ever made a mandatory branch-protection check, account for
 GitHub's skipped-path status semantics before requiring it on docs-only PRs.
 
-The 67 historical workflows were archived on 2026-10-30. They are retained in
-Git history at `36aa495` under `.github/workflows-archive/`, not copied into the
-active tree. Do not restore per-TDD workflows.
-
 Record tested commit SHAs, actual results, and unverified risks in the PR.
 When a change requires Windows-specific validation, run it locally as well.

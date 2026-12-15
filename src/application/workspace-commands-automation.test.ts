@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  workspaceReducer,
-  type WorkspaceState,
-} from '../domain/workspace'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from '../persistence/workspace-storage'
+import { workspaceReducer } from '../domain/workspace'
+
+import type { WorkspaceState } from '../domain/workspace'
+
+import { loadWorkspace, saveWorkspace } from '../persistence/workspace-storage'
+
+import type { KeyValueStore } from '../persistence/workspace-storage'
+
 import { createWorkspaceCommands } from './workspace-commands'
 import type { WorkspaceStore } from './workspace-store'
 
@@ -86,7 +85,7 @@ describe('Workspace Automation commands and storage boundary', () => {
     expect(commands.changeAutomationActions).toBeTypeOf('function')
     expect(commands.deleteAutomation).toBeTypeOf('function')
 
-    const added = commands.addAutomation!('Daily triage', {
+    const added = commands.addAutomation('Daily triage', {
       enabled: true,
       trigger: { kind: 'task.created' },
       conditions: [],
@@ -94,15 +93,15 @@ describe('Workspace Automation commands and storage boundary', () => {
     })
     expect(added.id).toBe('automation-1')
 
-    commands.renameAutomation!('automation-1', 'Morning triage')
-    commands.setAutomationEnabled!('automation-1', false)
-    commands.changeAutomationTrigger!('automation-1', {
+    commands.renameAutomation('automation-1', 'Morning triage')
+    commands.setAutomationEnabled('automation-1', false)
+    commands.changeAutomationTrigger('automation-1', {
       kind: 'task.statusChanged',
     })
-    commands.changeAutomationConditions!('automation-1', [
+    commands.changeAutomationConditions('automation-1', [
       { kind: 'status', status: 'doing' },
     ])
-    commands.changeAutomationActions!('automation-1', [
+    commands.changeAutomationActions('automation-1', [
       { kind: 'status.set', status: 'done' },
     ])
 
@@ -115,7 +114,7 @@ describe('Workspace Automation commands and storage boundary', () => {
       actions: [{ kind: 'status.set', status: 'done' }],
     })
 
-    commands.deleteAutomation!('automation-1')
+    commands.deleteAutomation('automation-1')
     expect(store.getState()).not.toHaveProperty('automations')
   })
 
@@ -124,20 +123,10 @@ describe('Workspace Automation commands and storage boundary', () => {
     const commands = createWorkspaceCommands(store, {
       nextId: () => 'automation-1',
       now: () => '2026-09-25T19:00:00.000Z',
-    }) as ReturnType<typeof createWorkspaceCommands> & {
-      addAutomation?: (
-        name: string,
-        input: {
-          enabled: boolean
-          trigger: { kind: 'task.created' }
-          conditions: []
-          actions: []
-        },
-      ) => unknown
-    }
+    })
 
     expect(commands.addAutomation).toBeTypeOf('function')
-    commands.addAutomation!('First', {
+    commands.addAutomation('First', {
       enabled: true,
       trigger: { kind: 'task.created' },
       conditions: [],
@@ -145,7 +134,7 @@ describe('Workspace Automation commands and storage boundary', () => {
     })
 
     expect(() =>
-      commands.addAutomation!('Second', {
+      commands.addAutomation('Second', {
         enabled: true,
         trigger: { kind: 'task.created' },
         conditions: [],

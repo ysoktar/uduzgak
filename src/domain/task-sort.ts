@@ -95,11 +95,11 @@ function compareCustomFieldValues(
 }
 
 export function sortTasks(
-  tasks: Task[],
+  tasks: Array<Task>,
   sort: TaskSort,
-  customFields: CustomFieldDefinition[] = [],
+  customFields: Array<CustomFieldDefinition> = [],
   customFieldSort?: CustomFieldTaskSort,
-): Task[] {
+): Array<Task> {
   if (customFieldSort !== undefined) {
     const field = customFields.find(
       (candidate) => candidate.id === customFieldSort.fieldId,

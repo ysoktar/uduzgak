@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { WorkspaceState } from '../domain/workspace'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -127,7 +125,7 @@ describe('Select custom field workspace storage', () => {
   it('rejects persisted Select Task values that do not reference an owned option', () => {
     const workspace = validWorkspace()
     workspace.tasks[0] = {
-      ...workspace.tasks[0]!,
+      ...workspace.tasks[0],
       customFieldValues: {
         'field-phase': 'option-missing',
       },

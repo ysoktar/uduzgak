@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  createAutomation,
-  type AutomationAction,
-  type AutomationCondition,
-  type AutomationTrigger,
-} from './automation'
+import { createAutomation } from './automation'
+
+import type { AutomationAction, AutomationCondition, AutomationTrigger } from './automation'
 
 describe('Automation trigger, condition, and action records', () => {
   it('stores typed rule records without executing them', () => {
@@ -36,7 +33,7 @@ describe('Automation trigger, condition, and action records', () => {
   })
 
   it('represents every trigger planned for the local trigger batch', () => {
-    const triggers: AutomationTrigger[] = [
+    const triggers: Array<AutomationTrigger> = [
       { kind: 'task.created' },
       { kind: 'task.statusChanged' },
       { kind: 'task.priorityChanged' },
@@ -44,14 +41,14 @@ describe('Automation trigger, condition, and action records', () => {
       { kind: 'task.archived' },
       { kind: 'task.restored' },
     ]
-    const conditions: AutomationCondition[] = [
+    const conditions: Array<AutomationCondition> = [
       { kind: 'project', projectId: 'project-1' },
       { kind: 'status', status: 'todo' },
       { kind: 'priority', priority: 'low' },
       { kind: 'dueDate.present', present: false },
       { kind: 'tag', tagId: 'tag-1' },
     ]
-    const actions: AutomationAction[] = [
+    const actions: Array<AutomationAction> = [
       { kind: 'status.set', status: 'doing' },
       { kind: 'priority.set', priority: 'high' },
       { kind: 'project.move', projectId: 'project-2' },

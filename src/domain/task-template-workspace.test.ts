@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { createTaskTemplate, instantiateTaskTemplate } from './task'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 const sourceTask = {
   id: 'task-source',
@@ -41,7 +43,7 @@ describe('workspace task templates', () => {
     const withTemplate = workspaceReducer(initial, {
       type: 'taskTemplate/added',
       template,
-    } as never)
+    })
 
     expect(withTemplate).toEqual({
       ...initial,
@@ -57,7 +59,7 @@ describe('workspace task templates', () => {
     const instantiated = workspaceReducer(withTemplate, {
       type: 'taskTemplate/instantiated',
       tasks: instance.tasks,
-    } as never)
+    })
 
     expect(instantiated.tasks).toEqual([sourceTask, ...instance.tasks])
     expect(instantiated.taskTemplates).toEqual([template])
@@ -65,7 +67,7 @@ describe('workspace task templates', () => {
     const withoutTemplate = workspaceReducer(instantiated, {
       type: 'taskTemplate/deleted',
       templateId: template.id,
-    } as never)
+    })
 
     expect(withoutTemplate.taskTemplates).toBeUndefined()
     expect(withoutTemplate.tasks).toEqual([sourceTask, ...instance.tasks])

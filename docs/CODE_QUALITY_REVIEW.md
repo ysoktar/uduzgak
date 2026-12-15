@@ -1,42 +1,53 @@
-# Repository quality review
+# Architecture and quality
 
-Baseline: `36aa495` (reviewed automation branch, PR #103). This quality pass targets the working clone only. The historical CI workflows are superseded by a single scoped verification workflow; upstream is untouched.
+## Current boundaries
 
-## Completed
+- Single and bulk Task mutations share field, membership and subtree rules.
+  Subtree collection is linear in the task and root counts, including overlapping
+  selections. Archive, restore, move, delete and template capture reuse it.
+- Reducers and commands are split by domain ownership. Storage shape validation
+  is separate from version migration and persistence.
+- Tracked edits prepare activity and automation before committing one Workspace
+  snapshot. Rule definitions are indexed once per transaction; each event
+  evaluates eligible conditions against its pre-action snapshot, and the
+  action budget bounds cascades.
+- Manual Room preview authenticates every cached and downloaded packet. See
+  [ADR 0001](adr/0001-authenticated-room-cache.md).
+- Typed command outcomes distinguish accepted edits from rejected writes. Forms
+  and bulk actions retain drafts and selections on rejection. Task text editing
+  owns drafts independently of views and clears only the saved field.
+- Board owns drag/drop, feedback, keyboard focus and Undo. A reversal is a new
+  tracked edit, valid only against the exact committed Workspace snapshot. Any
+  later Workspace mutation expires it; view changes do not. Recurrence and
+  automation in either direction suppress reversal.
+- Gantt owns schedule drafts, analysis controls and critical-task selection.
+  Workweek and excluded dates come directly from persisted preferences.
+- All views share one filtered/sorted Task set. Project, list and parent
+  lookups use one index; only the active projection runs. Table/Timeline
+  summaries use the same entries as Task details. Relative reorder controls
+  render destinations on demand and restore focus after a successful edit.
+- Bulk selection owns visible IDs, archived selection, delete confirmation and
+  clearing selection only after an accepted command. Bulk edit controls own
+  their form drafts and accept only the bulk command interface.
+- Automation condition and action controls share option generation and reject
+  unlisted selections; editor labels reference stable automation IDs.
+- View preferences own per-view filters, saved sets, custom filter drafts and
+  explicit user-event persistence. React render/updater callbacks stay pure.
 
-- Domain workspace reducer split by action ownership; application commands split by command family. Public entry points preserved.
-- Persistence document shape validation separated from storage and migration orchestration.
-- Workspace metadata forms and their draft state separated from the root UI.
-- Manual encrypted preview rejects unsafe URLs and discards stale replies when credentials change. Local staging follows current Workspace state instead of the initial snapshot.
-- Reviewed automation structurally builds a typed action plan and rejects operations targeting archived Tasks.
-- Removed 22 source-text CSS assertions across eight removed test files and two mixed suites. Behavioral and accessibility assertions remain. No numeric deletion target was used.
-- Cloudflare Oxlint preset adoption and incremental rule migration: see `OXLINT_MIGRATION.md`.
+## Static checks
 
-## Remaining risks and work
+All 32 rules initially disabled during the Cloudflare Oxlint migration are
+enabled for production and tests. Narrow inline exceptions are retained for
+runtime DOM and ciphertext checks, untrusted storage inputs and null-prototype
+register dictionaries. Malformed-input tests use explicit TypeScript
+expectations instead of unsafe fixture casts. TypeScript build and behavioral
+verification remain separate checks.
 
-- `App.tsx` still mixes task view orchestration, Gantt, board, list, and task editing. Split by cohesive interaction ownership rather than passing all root state down to new wrappers.
-- The command error guard relies on a dynamic Proxy, a remaining exception to typed property access. Replace only with a typed boundary that preserves command error semantics.
-- Durable register cache authentication is addressed in [ADR 0001](adr/0001-authenticated-room-cache.md). Remote preview remains manual and read-only; no Apply or automatic sync is introduced.
-- Other lint exceptions are deliberate migration backlog, not suppressed findings to call a clean migration.
-- Review remaining tests by unique behavioral coverage; do not delete regressions, persistence validation, or crypto isolation merely to satisfy a percentage.
+## Remaining work
 
-## Board status interaction (architecture follow-up)
-
-The interaction module owns pointer and keyboard moves, drop validation,
-announcements, focus and a single pending reversal. Workspace commands provide
-the actual committed status and an optional reversal receipt; UI feedback no
-longer assumes guarded commands succeeded.
-
-A reversal is a new tracked edit, not a transaction rollback. Recurring
-completion, reversing into recurring completion, and automation in either
-direction are not reversible by this UI. The receipt is valid only against the
-exact committed Workspace snapshot, conservatively expiring after any later
-Workspace mutation. Changing a view or dismissing feedback does not expire it.
-Activity history is retained. The shared tracked-edit module prepares the
-transaction before committing, so even a failed inverse cannot partially apply.
-
-Fifteen repetitive Board test files (71 cases) are replaced by seven behavior
-scenarios. The independent Board view/sort/grouping integration test remains.
-The scenarios also cover persistence errors, recurrence and automation in
-both directions. The browser journey exercises actual pointer drag and
-recurrence persistence after reload.
+- Separate remaining Task metadata editing from root UI orchestration
+  without moving an entire root interface to another file.
+- Consolidate overlapping tests while preserving unique behavioral and security
+  regressions. Use executable browser journeys for runtime verification.
+- Redesign the workspace around everyday tasks and a deliberate information
+  hierarchy, with live visual, keyboard and narrow-screen validation.

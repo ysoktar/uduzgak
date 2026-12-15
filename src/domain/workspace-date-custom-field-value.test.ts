@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  workspaceReducer,
-  type WorkspaceState,
-} from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 function baseState(): WorkspaceState {
   return {

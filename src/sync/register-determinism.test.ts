@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest'
-import { mergeRegisterChanges, materializeRegisters, type RegisterChange } from './convergent-registers'
+import { mergeRegisterChanges, materializeRegisters } from './convergent-registers'
+
+import type { RegisterChange } from './convergent-registers'
+
 const edit = (id: string, actor: string, clock: number, value: string): RegisterChange =>
   ({ id, actor, clock, entity: 'task', field: 'title', value })
 it('TDD 837: non-ASCII actor ties use locale-independent code-point ordering', () => {

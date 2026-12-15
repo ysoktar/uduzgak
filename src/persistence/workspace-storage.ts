@@ -1,17 +1,14 @@
 import { assertWorkspaceShape } from './workspace-storage-shapes'
-import {
-  normalizeDateCustomFieldValue,
-  validateCustomFieldFormulaDependencies,
-  type CustomFieldDefinition,
-} from '../domain/custom-field'
-import type { TaskRelationshipType } from '../domain/task-relationship'
-import { emptyWorkspace, type WorkspaceState } from '../domain/workspace'
-import {
-  migrateVersionedDocument,
-  VersionedDocumentMigrationError,
-  type VersionedDocumentMigrationResult,
-  type VersionedDocumentMigrations,
-} from './versioned-document'
+import { normalizeDateCustomFieldValue, validateCustomFieldFormulaDependencies } from '../domain/custom-field'
+import type { CustomFieldDefinition } from '../domain/custom-field'
+
+import { emptyWorkspace } from '../domain/workspace'
+
+import type { WorkspaceState } from '../domain/workspace'
+
+import { migrateVersionedDocument, VersionedDocumentMigrationError } from './versioned-document'
+
+import type { VersionedDocumentMigrationResult, VersionedDocumentMigrations } from './versioned-document'
 
 const STORAGE_KEY = 'workspace-app.workspace'
 const STORAGE_VERSION = 1
@@ -70,485 +67,140 @@ export function loadWorkspace(store: KeyValueStore): WorkspaceState {
     invalidStorage()
   }
 
-  const document = migrateWorkspaceStorageDocument(parsed).document
-  const workspace = document.workspace
+  return parseWorkspace(migrateWorkspaceStorageDocument(parsed).document.workspace)
+}
 
-  assertWorkspaceShape(workspace)
+function uniqueIds(records: ReadonlyArray<{ id: string }>): Set<string> {
+  const ids = new Set(records.map(record => record.id))
+  if (ids.size !== records.length) {invalidStorage()}
+  return ids
+}
 
+function hasValidReferences(ids: ReadonlyArray<string>, available: ReadonlySet<string>): boolean {
+  return new Set(ids).size === ids.length && ids.every(id => available.has(id))
+}
+
+/** Reject cycles in linear time, including disconnected components. */
+function assertAcyclic(ids: ReadonlySet<string>, edges: ReadonlyArray<readonly [string, string]>) {
+  const incoming = new Map([...ids].map(id => [id, 0]))
+  const outgoing = new Map<string, Array<string>>()
+  for (const [source, target] of edges) {
+    const count = incoming.get(target)
+    if (!ids.has(source) || count === undefined) {invalidStorage()}
+    incoming.set(target, count + 1)
+    const targets = outgoing.get(source)
+    if (targets) {targets.push(target)} else {outgoing.set(source, [target])}
+  }
+  const ready = [...ids].filter(id => incoming.get(id) === 0)
+  let processed = 0
+  while (processed < ready.length) {
+    const source = ready[processed++]
+    for (const target of outgoing.get(source) ?? []) {
+      const count = incoming.get(target)
+      if (count === undefined) {invalidStorage()}
+      incoming.set(target, count - 1)
+      if (count === 1) {ready.push(target)}
+    }
+  }
+  if (processed !== ids.size) {invalidStorage()}
+}
+
+function isValidStoredFieldValue(field: CustomFieldDefinition, value: unknown): boolean {
+  switch (field.type) {
+    case 'text': return typeof value === 'string'
+    case 'number': return typeof value === 'number' && Number.isFinite(value)
+    case 'checkbox': return typeof value === 'boolean'
+    case 'select': return typeof value === 'string' && (field.options ?? []).some(option => option.id === value)
+    case 'formula': return false
+    case 'date':
+      if (typeof value !== 'string') {return false}
+      try {
+        return normalizeDateCustomFieldValue(value) === value
+      } catch {
+        return false
+      }
+  }
+}
+
+/** Shared validation boundary for stored and imported Workspace values. */
+export function parseWorkspace(value: unknown): WorkspaceState {
+  assertWorkspaceShape(value)
+  const workspace = value
   const areas = workspace.areas ?? []
   const lists = workspace.lists ?? []
   const tags = workspace.tags ?? []
   const people = workspace.people ?? []
-  const customFields = workspace.customFields ?? []
+  const fields = workspace.customFields ?? []
   const relationships = workspace.relationships ?? []
-  const projectTemplates = workspace.projectTemplates ?? []
-  const taskTemplates = workspace.taskTemplates ?? []
-  const activity = workspace.activity ?? []
-  const automations = workspace.automations ?? []
   const goals = workspace.goals ?? []
   const knowledgeDocuments = workspace.knowledgeDocuments ?? []
+  const tasks = workspace.tasks
 
-  if (
-    activity.some(
-      (entry, index) =>
-        (entry as { sequence: number }).sequence !== index + 1,
-    )
-  ) {
-    invalidStorage()
-  }
+  if ((workspace.activity ?? []).some((entry, index) => entry.sequence !== index + 1)) {invalidStorage()}
+  uniqueIds(workspace.automations ?? [])
+  uniqueIds(goals)
+  uniqueIds(knowledgeDocuments)
+  uniqueIds(workspace.projectTemplates ?? [])
+  uniqueIds(workspace.taskTemplates ?? [])
+  uniqueIds(lists)
+  uniqueIds(fields)
+  uniqueIds(relationships)
 
-  const automationIds = new Set(
-    automations.map((automation) => (automation as { id: string }).id),
-  )
-
-  if (automationIds.size !== automations.length) {
-    invalidStorage()
-  }
-
-  const goalIds = new Set(
-    goals.map((goal) => (goal as { id: string }).id),
-  )
-
-  if (goalIds.size !== goals.length) {
-    invalidStorage()
-  }
-
-  const knowledgeDocumentIds = new Set(
-    knowledgeDocuments.map(
-      (document) => (document as { id: string }).id,
-    ),
-  )
-
-  if (knowledgeDocumentIds.size !== knowledgeDocuments.length) {
-    invalidStorage()
-  }
-
-  const areaIds = new Set(
-    areas.map((area) => (area as { id: string }).id),
-  )
-
-  if (areaIds.size !== areas.length) {
-    invalidStorage()
-  }
-
-  if (
-    workspace.projects.some(
-      (project) =>
-        (project as { areaId?: string }).areaId !== undefined &&
-        !areaIds.has((project as { areaId: string }).areaId),
-    )
-  ) {
-    invalidStorage()
-  }
-
-  const tagIds = new Set(
-    tags.map((tag) => (tag as { id: string }).id),
-  )
-
-  if (tagIds.size !== tags.length) {
-    invalidStorage()
-  }
-
-  const personIds = new Set(
-    people.map((person) => (person as { id: string }).id),
-  )
-
-  if (personIds.size !== people.length) {
-    invalidStorage()
-  }
-
-  const customFieldIds = new Set(
-    customFields.map((field) => (field as { id: string }).id),
-  )
-
-  if (customFieldIds.size !== customFields.length) {
-    invalidStorage()
-  }
-
-  const customFieldsById = new Map(
-    customFields.map((field) => [
-      (field as { id: string }).id,
-      field as {
-        id: string
-        type: 'text' | 'number' | 'checkbox' | 'select' | 'date' | 'formula'
-        options?: Array<{ id: string; name: string }>
-        formula?: {
-          leftFieldId: string
-          operator: '+' | '-' | '*' | '/'
-          rightFieldId: string
-        }
-      },
-    ]),
-  )
+  const areaIds = uniqueIds(areas)
+  const tagIds = uniqueIds(tags)
+  const personIds = uniqueIds(people)
+  const projectIds = uniqueIds(workspace.projects)
+  const taskIds = uniqueIds(tasks)
+  const fieldById = new Map(fields.map(field => [field.id, field]))
+  const listProjectById = new Map(lists.map(list => [list.id, list.projectId]))
+  const taskById = new Map(tasks.map(task => [task.id, task]))
 
   try {
-    validateCustomFieldFormulaDependencies(
-      customFields as CustomFieldDefinition[],
-    )
+    validateCustomFieldFormulaDependencies(fields)
   } catch {
     invalidStorage()
   }
 
-  const projectIds = new Set(
-    workspace.projects.map((project) => (project as { id: string }).id),
-  )
-
-  if (projectIds.size !== workspace.projects.length) {
-    invalidStorage()
+  for (const project of workspace.projects) {
+    if (project.areaId !== undefined && !areaIds.has(project.areaId)) {invalidStorage()}
+  }
+  for (const document of knowledgeDocuments) {
+    if (document.projectId !== undefined && !projectIds.has(document.projectId)) {invalidStorage()}
+  }
+  for (const goal of goals) {
+    if ((goal.linkedTaskIds ?? []).some(id => !taskIds.has(id))) {invalidStorage()}
+  }
+  for (const list of lists) {
+    if (!projectIds.has(list.projectId)) {invalidStorage()}
   }
 
-  if (
-    knowledgeDocuments.some((document) => {
-      const projectId = (document as { projectId?: string }).projectId
-      return projectId !== undefined && !projectIds.has(projectId)
-    })
-  ) {
-    invalidStorage()
-  }
-
-  const projectTemplateIds = new Set(
-    projectTemplates.map(
-      (template) => (template as { id: string }).id,
-    ),
-  )
-
-  if (projectTemplateIds.size !== projectTemplates.length) {
-    invalidStorage()
-  }
-
-  const taskTemplateIds = new Set(
-    taskTemplates.map((template) => (template as { id: string }).id),
-  )
-
-  if (taskTemplateIds.size !== taskTemplates.length) {
-    invalidStorage()
-  }
-
-  const listIds = new Set(
-    lists.map((list) => (list as { id: string }).id),
-  )
-
-  if (listIds.size !== lists.length) {
-    invalidStorage()
-  }
-
-  if (
-    lists.some(
-      (list) =>
-        !projectIds.has((list as { projectId: string }).projectId),
-    )
-  ) {
-    invalidStorage()
-  }
-
-  const listProjects = new Map(
-    lists.map((list) => [
-      (list as { id: string }).id,
-      (list as { projectId: string }).projectId,
-    ]),
-  )
-
-  const taskIds = new Set(
-    workspace.tasks.map((task) => (task as { id: string }).id),
-  )
-
-  if (taskIds.size !== workspace.tasks.length) {
-    invalidStorage()
-  }
-
-  if (
-    goals.some((goal) =>
-      ((goal as { linkedTaskIds?: string[] }).linkedTaskIds ?? []).some(
-        (taskId) => !taskIds.has(taskId),
-      ),
-    )
-  ) {
-    invalidStorage()
-  }
-
-  if (
-    workspace.tasks.some(
-      (task) => !projectIds.has((task as { projectId: string }).projectId),
-    )
-  ) {
-    invalidStorage()
-  }
-
-  if (
-    workspace.tasks.some((task) => {
-      const listId = (task as { listId?: string }).listId
-
-      if (listId === undefined) {
-        return false
-      }
-
-      const listProjectId = listProjects.get(listId)
-
-      return (
-        listProjectId === undefined ||
-        listProjectId !== (task as { projectId: string }).projectId
-      )
-    })
-  ) {
-    invalidStorage()
-  }
-
-  if (
-    workspace.tasks.some((task) => {
-      const checklist = (task as { checklist?: Array<{ id: string }> })
-        .checklist
-
-      if (checklist === undefined) {
-        return false
-      }
-
-      const checklistIds = new Set(checklist.map((item) => item.id))
-
-      return checklistIds.size !== checklist.length
-    })
-  ) {
-    invalidStorage()
-  }
-
-  if (
-    workspace.tasks.some((task) => {
-      const assignedTagIds = (task as { tagIds?: string[] }).tagIds
-
-      if (assignedTagIds === undefined) {
-        return false
-      }
-
-      const uniqueTagIds = new Set(assignedTagIds)
-
-      return (
-        uniqueTagIds.size !== assignedTagIds.length ||
-        assignedTagIds.some((tagId) => !tagIds.has(tagId))
-      )
-    })
-  ) {
-    invalidStorage()
-  }
-
-  if (
-    workspace.tasks.some((task) => {
-      const assigneeIds = (task as { assigneeIds?: string[] })
-        .assigneeIds
-
-      if (assigneeIds === undefined) {
-        return false
-      }
-
-      const uniqueAssigneeIds = new Set(assigneeIds)
-
-      return (
-        uniqueAssigneeIds.size !== assigneeIds.length ||
-        assigneeIds.some((personId) => !personIds.has(personId))
-      )
-    })
-  ) {
-    invalidStorage()
-  }
-
-  if (
-    workspace.tasks.some((task) => {
-      const values = (
-        task as {
-          customFieldValues?: Record<string, unknown>
-        }
-      ).customFieldValues
-
-      if (values === undefined) {
-        return false
-      }
-
-      return Object.entries(values).some(([fieldId, value]) => {
-        const field = customFieldsById.get(fieldId)
-
-        if (!field) {
-          return true
-        }
-
-        if (field.type === 'text') {
-          return typeof value !== 'string'
-        }
-
-        if (field.type === 'number') {
-          return (
-            typeof value !== 'number' ||
-            !Number.isFinite(value)
-          )
-        }
-
-        if (field.type === 'checkbox') {
-          return typeof value !== 'boolean'
-        }
-
-        if (field.type === 'date') {
-          if (typeof value !== 'string') {
-            return true
-          }
-
-          try {
-            return normalizeDateCustomFieldValue(value) !== value
-          } catch {
-            return true
-          }
-        }
-
-        if (field.type === 'formula') {
-          return true
-        }
-
-        return (
-          typeof value !== 'string' ||
-          !(field.options ?? []).some((option) => option.id === value)
-        )
-      })
-    })
-  ) {
-    invalidStorage()
-  }
-
-  const relationshipIds = new Set(
-    relationships.map(
-      (relationship) =>
-        (relationship as { id: string }).id,
-    ),
-  )
-
-  if (relationshipIds.size !== relationships.length) {
-    invalidStorage()
-  }
-
-  const relationshipKeys = new Set<string>()
-  for (const relationshipValue of relationships) {
-    const relationship = relationshipValue as {
-      type: TaskRelationshipType
-      sourceTaskId: string
-      targetTaskId: string
-    }
-
-    if (
-      relationship.sourceTaskId === relationship.targetTaskId ||
-      !taskIds.has(relationship.sourceTaskId) ||
-      !taskIds.has(relationship.targetTaskId)
-    ) {
-      invalidStorage()
-    }
-
-    const endpoints =
-      relationship.type === 'related'
-        ? [
-            relationship.sourceTaskId,
-            relationship.targetTaskId,
-          ].sort()
-        : [relationship.sourceTaskId, relationship.targetTaskId]
-    const key = `${relationship.type}:${endpoints[0]}:${endpoints[1]}`
-
-    if (relationshipKeys.has(key)) {
-      invalidStorage()
-    }
-
-    relationshipKeys.add(key)
-  }
-
-  const dependencyAdjacency = new Map<string, string[]>()
-  for (const relationshipValue of relationships) {
-    const relationship = relationshipValue as {
-      type: TaskRelationshipType
-      sourceTaskId: string
-      targetTaskId: string
-    }
-
-    if (relationship.type !== 'blocks') {
-      continue
-    }
-
-    const targets =
-      dependencyAdjacency.get(relationship.sourceTaskId) ?? []
-    targets.push(relationship.targetTaskId)
-    dependencyAdjacency.set(relationship.sourceTaskId, targets)
-  }
-
-  for (const taskId of taskIds) {
-    const pending = [...(dependencyAdjacency.get(taskId) ?? [])]
-    const visited = new Set<string>()
-
-    while (pending.length > 0) {
-      const current = pending.pop()
-
-      if (current === undefined) {
-        continue
-      }
-
-      if (current === taskId) {
-        invalidStorage()
-      }
-
-      if (visited.has(current)) {
-        continue
-      }
-
-      visited.add(current)
-      pending.push(...(dependencyAdjacency.get(current) ?? []))
+  for (const task of tasks) {
+    if (!projectIds.has(task.projectId)) {invalidStorage()}
+    if (task.listId !== undefined && listProjectById.get(task.listId) !== task.projectId) {invalidStorage()}
+    if (task.parentTaskId !== undefined && taskById.get(task.parentTaskId)?.projectId !== task.projectId) {invalidStorage()}
+    uniqueIds(task.checklist ?? [])
+    if (!hasValidReferences(task.tagIds ?? [], tagIds) || !hasValidReferences(task.assigneeIds ?? [], personIds)) {invalidStorage()}
+    for (const [fieldId, fieldValue] of Object.entries(task.customFieldValues ?? {})) {
+      const field = fieldById.get(fieldId)
+      if (!field || !isValidStoredFieldValue(field, fieldValue)) {invalidStorage()}
     }
   }
 
-  const tasksById = new Map(
-    workspace.tasks.map((task) => [
-      (task as { id: string }).id,
-      task as {
-        id: string
-        projectId: string
-        parentTaskId?: string
-      },
-    ]),
-  )
-
-  if (
-    workspace.tasks.some((task) => {
-      const current = task as {
-        id: string
-        projectId: string
-        parentTaskId?: string
-      }
-
-      if (current.parentTaskId === undefined) {
-        return false
-      }
-
-      const parent = tasksById.get(current.parentTaskId)
-
-      return parent === undefined || parent.projectId !== current.projectId
-    })
-  ) {
-    invalidStorage()
+  const keys = new Set<string>()
+  const dependencies: Array<readonly [string, string]> = []
+  for (const relationship of relationships) {
+    const { sourceTaskId, targetTaskId, type } = relationship
+    if (sourceTaskId === targetTaskId || !taskIds.has(sourceTaskId) || !taskIds.has(targetTaskId)) {invalidStorage()}
+    const endpoints = type === 'related' ? [sourceTaskId, targetTaskId].sort() : [sourceTaskId, targetTaskId]
+    const key = JSON.stringify([type, ...endpoints])
+    if (keys.has(key)) {invalidStorage()}
+    keys.add(key)
+    if (type === 'blocks') {dependencies.push([sourceTaskId, targetTaskId])}
   }
 
-  for (const task of workspace.tasks) {
-    const start = task as {
-      id: string
-      parentTaskId?: string
-    }
-    const visited = new Set<string>()
-    let current:
-      | {
-          id: string
-          parentTaskId?: string
-        }
-      | undefined = start
-
-    while (current?.parentTaskId !== undefined) {
-      if (visited.has(current.id)) {
-        invalidStorage()
-      }
-
-      visited.add(current.id)
-      current = tasksById.get(current.parentTaskId)
-    }
-  }
-
-  return workspace as unknown as WorkspaceState
+  assertAcyclic(taskIds, dependencies)
+  assertAcyclic(taskIds, tasks.flatMap(task => task.parentTaskId === undefined ? [] : [[task.id, task.parentTaskId]]))
+  return workspace
 }
 
 export function saveWorkspace(

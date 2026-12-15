@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskDetails } from './openTaskDetails.test-helper'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -7,11 +8,9 @@ import { describe, expect, it } from 'vitest'
 import { BrowserApp } from './BrowserApp'
 import { createProject } from './domain/project'
 import { createTask } from './domain/task'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -56,11 +55,12 @@ describe('BrowserApp Task time tracking', () => {
       now: () => '2026-09-15T10:00:00.000Z',
     }
     const first = render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Manual tracking')
     expect(screen.getByText('Manual tracking')).toBeTruthy()
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       'Add tracked minutes for Manual tracking',
-    ) as HTMLInputElement
+    )
     await user.type(input, '30')
     await user.click(
       screen.getByRole('button', {
@@ -71,6 +71,7 @@ describe('BrowserApp Task time tracking', () => {
 
     first.unmount()
     render(<BrowserApp storage={storage} runtime={runtime} />)
+    openTaskDetails('Manual tracking')
     expect(screen.getByText('Tracked time for Manual tracking: 30 minutes')).toBeTruthy()
 
     await user.click(
@@ -100,6 +101,7 @@ describe('BrowserApp Task time tracking', () => {
         }}
       />,
     )
+    openTaskDetails('Timer tracking')
     expect(screen.getByText('Timer tracking')).toBeTruthy()
 
     await user.click(
@@ -119,6 +121,7 @@ describe('BrowserApp Task time tracking', () => {
         }}
       />,
     )
+    openTaskDetails('Timer tracking')
     expect(
       screen.getByRole('button', { name: 'Stop timer for Timer tracking' }),
     ).toBeTruthy()
@@ -149,11 +152,12 @@ describe('BrowserApp Task time tracking', () => {
         }}
       />,
     )
+    openTaskDetails('Invalid tracking')
     expect(screen.getByText('Invalid tracking')).toBeTruthy()
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       'Add tracked minutes for Invalid tracking',
-    ) as HTMLInputElement
+    )
     await user.type(input, '0')
     await user.click(
       screen.getByRole('button', {

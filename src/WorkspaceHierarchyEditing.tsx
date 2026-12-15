@@ -1,0 +1,184 @@
+import { useState } from 'react'
+import type { Project } from './domain/project'
+import type { TaskList } from './domain/task-list'
+import type { Task } from './domain/task'
+import { errorMessage } from './workspace-ui-error'
+
+export interface WorkspaceHierarchyCommands {
+  onCreateProject?: (name: string) => void | boolean
+  onRenameProject?: (projectId: string, name: string) => void | boolean
+  onChangeProjectDescription?: (projectId: string, description: string | null) => void | boolean
+  onCreateTaskList?: (projectId: string, name: string) => void | boolean
+  onRenameTaskList?: (listId: string, name: string) => void | boolean
+  onCreateTask?: (projectId: string, title: string, listId?: string) => void | boolean
+  onCreateSubtask?: (taskId: string, title: string) => void | boolean
+}
+
+function useDrafts() {
+  const [values, setValues] = useState(new Map<string, string>())
+  return {
+    value: (id: string, fallback = '') => values.get(id) ?? fallback,
+    change: (id: string, value: string) => setValues(current => new Map(current).set(id, value)),
+    clear: (id: string) => setValues(current => {
+      const next = new Map(current)
+      next.delete(id)
+      return next
+    }),
+  }
+}
+
+/** Keep drafts above the filtered project/task views so navigation never discards uncommitted edits. */
+export function useWorkspaceHierarchyEditing(commands: WorkspaceHierarchyCommands, reportError: (message: string | null) => void) {
+  const [projectName, setProjectName] = useState('')
+  const projectNames = useDrafts()
+  const projectDescriptions = useDrafts()
+  const newLists = useDrafts()
+  const listNames = useDrafts()
+  const taskTitles = useDrafts()
+  const taskLists = useDrafts()
+  const subtaskTitles = useDrafts()
+
+  function save(command: () => void | boolean, clear: () => void) {
+    try {
+      if (command() === false) {return}
+      clear()
+      reportError(null)
+    } catch (error) {
+      reportError(errorMessage(error))
+    }
+  }
+
+  function selectedList(projectId: string, lists: ReadonlyArray<TaskList>) {
+    const id = taskLists.value(projectId)
+    return lists.some(list => list.id === id && list.projectId === projectId) ? id : ''
+  }
+
+  return {
+    project: {
+      canCreate: !!commands.onCreateProject,
+      canRename: !!commands.onRenameProject,
+      canDescribe: !!commands.onChangeProjectDescription,
+      newName: projectName,
+      changeNew: setProjectName,
+      create: () => save(() => commands.onCreateProject?.(projectName), () => setProjectName('')),
+      name: (project: Project) => projectNames.value(project.id, project.name),
+      changeName: projectNames.change,
+      rename: (project: Project) => save(() => commands.onRenameProject?.(project.id, projectNames.value(project.id, project.name)), () => projectNames.clear(project.id)),
+      description: (project: Project) => projectDescriptions.value(project.id, project.description ?? ''),
+      changeDescription: projectDescriptions.change,
+      describe: (project: Project) => save(() => commands.onChangeProjectDescription?.(project.id, projectDescriptions.value(project.id, project.description ?? '') || null), () => projectDescriptions.clear(project.id)),
+    },
+    list: {
+      canCreate: !!commands.onCreateTaskList,
+      canRename: !!commands.onRenameTaskList,
+      newName: newLists.value,
+      changeNew: newLists.change,
+      create: (projectId: string) => save(() => commands.onCreateTaskList?.(projectId, newLists.value(projectId)), () => newLists.clear(projectId)),
+      name: (list: TaskList) => listNames.value(list.id, list.name),
+      changeName: listNames.change,
+      rename: (list: TaskList) => save(() => commands.onRenameTaskList?.(list.id, listNames.value(list.id, list.name)), () => listNames.clear(list.id)),
+    },
+    task: {
+      canCreate: !!commands.onCreateTask,
+      canCreateSubtask: !!commands.onCreateSubtask,
+      title: taskTitles.value,
+      changeTitle: taskTitles.change,
+      selectedList,
+      changeList: taskLists.change,
+      create: (projectId: string, lists: ReadonlyArray<TaskList>) => save(
+        () => commands.onCreateTask?.(projectId, taskTitles.value(projectId), selectedList(projectId, lists) || undefined),
+        () => taskTitles.clear(projectId),
+      ),
+      subtaskTitle: subtaskTitles.value,
+      changeSubtaskTitle: subtaskTitles.change,
+      createSubtask: (taskId: string) => save(() => commands.onCreateSubtask?.(taskId, subtaskTitles.value(taskId)), () => subtaskTitles.clear(taskId)),
+    },
+  }
+}
+
+type Editing = ReturnType<typeof useWorkspaceHierarchyEditing>
+
+export function ProjectCreator({ editing }: { editing: Editing['project'] }) {
+  if (!editing.canCreate) {return null}
+  return (
+    <form onSubmit={event => {event.preventDefault(); editing.create()}}>
+      <label htmlFor="project-name">Project name</label>
+      <input id="project-name" value={editing.newName} onChange={event => editing.changeNew(event.target.value)} />
+      <button type="submit">Add project</button>
+    </form>
+  )
+}
+
+export function ProjectEditor({ project, editing }: { project: Project; editing: Editing['project'] }) {
+  return (
+    <>
+      {editing.canRename ? (
+        <form onSubmit={event => {event.preventDefault(); editing.rename(project)}}>
+          <label htmlFor={`project-edit-${project.id}`}>Name for {project.name}</label>
+          <input id={`project-edit-${project.id}`} value={editing.name(project)} onChange={event => editing.changeName(project.id, event.target.value)} />
+          <button type="submit">Save project name for {project.name}</button>
+        </form>
+      ) : null}
+      {editing.canDescribe ? (
+        <form onSubmit={event => {event.preventDefault(); editing.describe(project)}}>
+          <label htmlFor={`project-description-${project.id}`}>Description for {project.name}</label>
+          <textarea id={`project-description-${project.id}`} value={editing.description(project)} onChange={event => editing.changeDescription(project.id, event.target.value)} />
+          <button type="submit">Save project description for {project.name}</button>
+        </form>
+      ) : null}
+    </>
+  )
+}
+
+export function ListCreator({ project, editing }: { project: Project; editing: Editing['list'] }) {
+  if (!editing.canCreate) {return null}
+  return (
+    <form onSubmit={event => {event.preventDefault(); editing.create(project.id)}}>
+      <label htmlFor={`list-name-${project.id}`}>List name for {project.name}</label>
+      <input id={`list-name-${project.id}`} value={editing.newName(project.id)} onChange={event => editing.changeNew(project.id, event.target.value)} />
+      <button type="submit">Add list to {project.name}</button>
+    </form>
+  )
+}
+
+export function ListEditor({ list, editing }: { list: TaskList; editing: Editing['list'] }) {
+  if (!editing.canRename) {return null}
+  return (
+    <form onSubmit={event => {event.preventDefault(); editing.rename(list)}}>
+      <label htmlFor={`list-edit-${list.id}`}>Name for list {list.name}</label>
+      <input id={`list-edit-${list.id}`} value={editing.name(list)} onChange={event => editing.changeName(list.id, event.target.value)} />
+      <button type="submit">Save list name for {list.name}</button>
+    </form>
+  )
+}
+
+export function TaskCreator({ project, lists, editing }: { project: Project; lists: ReadonlyArray<TaskList>; editing: Editing['task'] }) {
+  if (!editing.canCreate) {return null}
+  return (
+    <form onSubmit={event => {event.preventDefault(); editing.create(project.id, lists)}}>
+      {lists.length > 0 ? (
+        <>
+          <label htmlFor={`new-task-list-${project.id}`}>List for new task in {project.name}</label>
+          <select id={`new-task-list-${project.id}`} value={editing.selectedList(project.id, lists)} onChange={event => editing.changeList(project.id, event.target.value)}>
+            <option value="">No list</option>
+            {lists.map(list => <option key={list.id} value={list.id}>{list.name}</option>)}
+          </select>
+        </>
+      ) : null}
+      <label htmlFor={`task-title-${project.id}`}>Task title for {project.name}</label>
+      <input id={`task-title-${project.id}`} value={editing.title(project.id)} onChange={event => editing.changeTitle(project.id, event.target.value)} />
+      <button type="submit">Add task</button>
+    </form>
+  )
+}
+
+export function SubtaskCreator({ task, editing }: { task: Task; editing: Editing['task'] }) {
+  if (!editing.canCreateSubtask) {return null}
+  return (
+    <form onSubmit={event => {event.preventDefault(); editing.createSubtask(task.id)}}>
+      <label htmlFor={`subtask-title-${task.id}`}>Subtask title for {task.title}</label>
+      <input id={`subtask-title-${task.id}`} value={editing.subtaskTitle(task.id)} onChange={event => editing.changeSubtaskTitle(task.id, event.target.value)} />
+      <button type="submit">Add subtask to {task.title}</button>
+    </form>
+  )
+}

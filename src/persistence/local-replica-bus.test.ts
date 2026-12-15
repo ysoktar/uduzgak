@@ -5,7 +5,7 @@ type Handler = (event: { data: unknown }) => void
 
 function channel() {
   const handlers = new Set<Handler>()
-  const posted: unknown[] = []
+  const posted: Array<unknown> = []
   const close = vi.fn()
   const transport = {
     postMessage: (message: unknown) => { posted.push(message) },

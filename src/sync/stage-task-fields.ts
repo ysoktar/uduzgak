@@ -25,10 +25,10 @@ export async function stageTaskFields(
   room: string,
   secret: string,
   task: Task,
-  fields: readonly ShareableTaskField[],
+  fields: ReadonlyArray<ShareableTaskField>,
   actor: string,
   startingClock: number,
-): Promise<string[]> {
+): Promise<Array<string>> {
   assertArray(fields)
   if (fields.length === 0) {return []}
 
@@ -42,7 +42,7 @@ export async function stageTaskFields(
     {throw new Error('Invalid shareable Task')}
 
   const uniqueFields = new Set<ShareableTaskField>()
-  const changes: RegisterChange[] = []
+  const changes: Array<RegisterChange> = []
   for (const field of fields) {
     if (!allowedFields.has(field) || uniqueFields.has(field))
       {throw new Error('Invalid or duplicated Task field')}

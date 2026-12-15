@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Task } from './task'
 import { createTaskBoardColumns } from './task-board'
 
-const tasks: Task[] = [
+const tasks: Array<Task> = [
   {
     id: 'task-zeta',
     projectId: 'project-1',

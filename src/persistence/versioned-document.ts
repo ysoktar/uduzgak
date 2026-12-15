@@ -1,4 +1,6 @@
-export type VersionedDocument = Record<string, unknown> & {
+import type { RawRecord } from './raw-document'
+
+export type VersionedDocument = RawRecord & {
   version: number
 }
 
@@ -31,15 +33,16 @@ export interface VersionedDocumentMigrationResult {
   fromVersion: number
   toVersion: number
   migrated: boolean
-  appliedVersions: number[]
+  appliedVersions: Array<number>
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
+function isVersionedDocument(value: unknown): value is VersionedDocument {
+  return typeof value === 'object' && value !== null &&
+    'version' in value && typeof value.version === 'number'
 }
 
-function isValidVersion(value: unknown): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0
+function isValidVersion(value: number): boolean {
+  return Number.isSafeInteger(value) && value > 0
 }
 
 function invalidDocument(): never {
@@ -55,7 +58,7 @@ export function migrateVersionedDocument(
   migrations: VersionedDocumentMigrations = {},
 ): VersionedDocumentMigrationResult {
   if (
-    !isRecord(value) ||
+    !isVersionedDocument(value) ||
     !isValidVersion(value.version) ||
     !isValidVersion(currentVersion)
   ) {
@@ -70,8 +73,8 @@ export function migrateVersionedDocument(
   }
 
   const fromVersion = value.version
-  let document = value as VersionedDocument
-  const appliedVersions: number[] = []
+  let document = value
+  const appliedVersions: Array<number> = []
 
   while (document.version < currentVersion) {
     const sourceVersion = document.version
@@ -87,7 +90,7 @@ export function migrateVersionedDocument(
     const next = migration(document)
 
     if (
-      !isRecord(next) ||
+      !isVersionedDocument(next) ||
       !isValidVersion(next.version) ||
       next.version !== sourceVersion + 1
     ) {

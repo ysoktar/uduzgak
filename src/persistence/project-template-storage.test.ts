@@ -6,11 +6,9 @@ import {
 } from '../domain/project'
 import { createTaskList } from '../domain/task-list'
 import { createTask } from '../domain/task'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './workspace-storage'
+import { loadWorkspace, saveWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 describe('project template persistence', () => {
   it('round-trips a valid template and rejects broken internal references', () => {
@@ -53,7 +51,7 @@ describe('project template persistence', () => {
       lists: [list],
       tasks: [task],
       projectTemplates: [template],
-    } as never)
+    })
 
     expect(loadWorkspace(store).projectTemplates).toEqual([template])
 

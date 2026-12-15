@@ -25,20 +25,20 @@ import type { Project, ProjectTemplate } from './project'
 import type { Task, TaskPriority, TaskRecurrenceRule, TaskStatus, TaskTemplate } from './task'
 
 export interface WorkspaceState {
-  activity?: TaskActivityEntry[]
-  automations?: Automation[]
-  goals?: Goal[]
-  knowledgeDocuments?: KnowledgeDocument[]
-  areas?: Area[]
-  lists?: TaskList[]
-  tags?: Tag[]
-  people?: Person[]
-  customFields?: CustomFieldDefinition[]
-  relationships?: TaskRelationship[]
-  projects: Project[]
-  projectTemplates?: ProjectTemplate[]
-  taskTemplates?: TaskTemplate[]
-  tasks: Task[]
+  activity?: Array<TaskActivityEntry>
+  automations?: Array<Automation>
+  goals?: Array<Goal>
+  knowledgeDocuments?: Array<KnowledgeDocument>
+  areas?: Array<Area>
+  lists?: Array<TaskList>
+  tags?: Array<Tag>
+  people?: Array<Person>
+  customFields?: Array<CustomFieldDefinition>
+  relationships?: Array<TaskRelationship>
+  projects: Array<Project>
+  projectTemplates?: Array<ProjectTemplate>
+  taskTemplates?: Array<TaskTemplate>
+  tasks: Array<Task>
 }
 
 export const emptyWorkspace: WorkspaceState = {
@@ -84,12 +84,12 @@ export type WorkspaceBaseAction =
   | {
       type: 'automation/conditionsChanged'
       automationId: string
-      conditions: AutomationCondition[]
+      conditions: Array<AutomationCondition>
     }
   | {
       type: 'automation/actionsChanged'
       automationId: string
-      actions: AutomationAction[]
+      actions: Array<AutomationAction>
     }
   | { type: 'area/added'; area: Area }
   | { type: 'area/deleted'; areaId: string }
@@ -118,10 +118,10 @@ export type WorkspaceBaseAction =
   | { type: 'relationship/deleted'; relationshipId: string }
   | { type: 'projectTemplate/added'; template: ProjectTemplate }
   | { type: 'projectTemplate/deleted'; templateId: string }
-  | { type: 'projectTemplate/instantiated'; project: Project; lists: TaskList[]; tasks: Task[] }
+  | { type: 'projectTemplate/instantiated'; project: Project; lists: Array<TaskList>; tasks: Array<Task> }
   | { type: 'taskTemplate/added'; template: TaskTemplate }
   | { type: 'taskTemplate/deleted'; templateId: string }
-  | { type: 'taskTemplate/instantiated'; tasks: Task[] }
+  | { type: 'taskTemplate/instantiated'; tasks: Array<Task> }
   | { type: 'project/added'; project: Project }
   | { type: 'project/archived'; projectId: string; archivedAt: string }
   | { type: 'project/restored'; projectId: string }
@@ -133,9 +133,9 @@ export type WorkspaceBaseAction =
   | { type: 'project/reordered'; projectId: string; targetProjectId: string; placement: 'before' | 'after' }
   | { type: 'task/added'; task: Task }
   | { type: 'task/archived'; taskId: string; archivedAt: string }
-  | { type: 'task/archivedBulk'; taskIds: string[]; archivedAt: string }
+  | { type: 'task/archivedBulk'; taskIds: Array<string>; archivedAt: string }
   | { type: 'task/restored'; taskId: string }
-  | { type: 'task/restoredBulk'; taskIds: string[] }
+  | { type: 'task/restoredBulk'; taskIds: Array<string> }
   | { type: 'task/statusChanged'; taskId: string; status: TaskStatus }
   | { type: 'task/recurringCompleted'; taskId: string; occurrence: Task }
   | { type: 'task/recurrenceChanged'; taskId: string; recurrence: TaskRecurrenceRule | null }
@@ -154,38 +154,38 @@ export type WorkspaceBaseAction =
       now: string
     }
   | { type: 'task/attachmentDeleted'; taskId: string; attachmentId: string }
-  | { type: 'task/statusChangedBulk'; taskIds: string[]; status: TaskStatus }
+  | { type: 'task/statusChangedBulk'; taskIds: Array<string>; status: TaskStatus }
   | { type: 'task/titleChanged'; taskId: string; title: string }
   | { type: 'task/priorityChanged'; taskId: string; priority: TaskPriority }
-  | { type: 'task/priorityChangedBulk'; taskIds: string[]; priority: TaskPriority }
+  | { type: 'task/priorityChangedBulk'; taskIds: Array<string>; priority: TaskPriority }
   | { type: 'task/ganttBaselineCaptured'; taskId: string; capturedAt: string }
   | { type: 'task/milestoneChanged'; taskId: string; isMilestone: boolean }
   | { type: 'task/startDateChanged'; taskId: string; startDate: string | null }
-  | { type: 'task/startDateChangedBulk'; taskIds: string[]; startDate: string | null }
+  | { type: 'task/startDateChangedBulk'; taskIds: Array<string>; startDate: string | null }
   | { type: 'task/dueDateChanged'; taskId: string; dueDate: string | null }
-  | { type: 'task/dueDateChangedBulk'; taskIds: string[]; dueDate: string | null }
+  | { type: 'task/dueDateChangedBulk'; taskIds: Array<string>; dueDate: string | null }
   | { type: 'task/descriptionChanged'; taskId: string; description: string | null }
   | { type: 'task/projectChanged'; taskId: string; projectId: string }
-  | { type: 'task/projectChangedBulk'; taskIds: string[]; projectId: string }
+  | { type: 'task/projectChangedBulk'; taskIds: Array<string>; projectId: string }
   | { type: 'task/listChanged'; taskId: string; listId: string | null }
-  | { type: 'task/listChangedBulk'; taskIds: string[]; listId: string | null }
+  | { type: 'task/listChangedBulk'; taskIds: Array<string>; listId: string | null }
   | { type: 'task/moved'; taskId: string; direction: MoveDirection }
   | { type: 'task/reordered'; taskId: string; targetTaskId: string; placement: 'before' | 'after' }
   | { type: 'task/customFieldValueChanged'; taskId: string; fieldId: string; value: CustomFieldValue | null }
-  | { type: 'task/customFieldValueChangedBulk'; taskIds: string[]; fieldId: string; value: CustomFieldValue | null }
+  | { type: 'task/customFieldValueChangedBulk'; taskIds: Array<string>; fieldId: string; value: CustomFieldValue | null }
   | { type: 'task/assigneeAdded'; taskId: string; personId: string }
   | { type: 'task/assigneeRemoved'; taskId: string; personId: string }
-  | { type: 'task/assigneeChangedBulk'; taskIds: string[]; personId: string; assigned: boolean }
+  | { type: 'task/assigneeChangedBulk'; taskIds: Array<string>; personId: string; assigned: boolean }
   | { type: 'task/tagAdded'; taskId: string; tagId: string }
   | { type: 'task/tagRemoved'; taskId: string; tagId: string }
-  | { type: 'task/tagChangedBulk'; taskIds: string[]; tagId: string; assigned: boolean }
+  | { type: 'task/tagChangedBulk'; taskIds: Array<string>; tagId: string; assigned: boolean }
   | { type: 'task/checklistItemAdded'; taskId: string; item: ChecklistItem }
   | { type: 'task/checklistItemTextChanged'; taskId: string; itemId: string; text: string }
   | { type: 'task/checklistItemCompletedChanged'; taskId: string; itemId: string; completed: boolean }
   | { type: 'task/checklistItemDeleted'; taskId: string; itemId: string }
   | { type: 'task/checklistItemMoved'; taskId: string; itemId: string; direction: MoveDirection }
   | { type: 'task/deleted'; taskId: string }
-  | { type: 'task/deletedBulk'; taskIds: string[] }
+  | { type: 'task/deletedBulk'; taskIds: Array<string> }
 
 export type ActivityTrackableWorkspaceAction = Extract<
   WorkspaceBaseAction,

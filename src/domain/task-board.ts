@@ -3,7 +3,7 @@ import type { Task, TaskStatus } from './task'
 export interface TaskBoardColumn {
   key: TaskStatus
   label: string
-  tasks: Task[]
+  tasks: Array<Task>
 }
 
 const BOARD_COLUMNS: Array<Pick<TaskBoardColumn, 'key' | 'label'>> = [
@@ -12,7 +12,7 @@ const BOARD_COLUMNS: Array<Pick<TaskBoardColumn, 'key' | 'label'>> = [
   { key: 'done', label: 'Done' },
 ]
 
-export function createTaskBoardColumns(tasks: Task[]): TaskBoardColumn[] {
+export function createTaskBoardColumns(tasks: Array<Task>): Array<TaskBoardColumn> {
   return BOARD_COLUMNS.map((column) => ({
     ...column,
     tasks: tasks.filter((task) => task.status === column.key),

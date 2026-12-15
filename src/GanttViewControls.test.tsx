@@ -1,7 +1,9 @@
 /** @vitest-environment jsdom */
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
-import { GanttViewControls, type GanttViewControlsProps } from './GanttViewControls'
+import { GanttViewControls } from './GanttViewControls'
+
+import type { GanttViewControlsProps } from './GanttViewControls'
 
 function props(overrides: Partial<GanttViewControlsProps> = {}): GanttViewControlsProps {
   return {
@@ -42,7 +44,7 @@ it('TDD 700: duplicate non-working date cannot be added', () => {
   render(<GanttViewControls {...props({
     showWorkingDays: true, nonWorkingDateDraft: '2026-10-20', nonWorkingDates: ['2026-10-20'],
   })} />)
-  expect((screen.getByRole('button', { name: 'Add Gantt non-working date' }) as HTMLButtonElement).disabled).toBe(true)
+  expect((screen.getByRole<HTMLButtonElement>('button', { name: 'Add Gantt non-working date' })).disabled).toBe(true)
 })
 
 it('TDD 701: removal preserves the selected date identifier', () => {

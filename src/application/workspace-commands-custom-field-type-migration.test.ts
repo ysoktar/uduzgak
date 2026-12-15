@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import type { CustomFieldType } from '../domain/custom-field'
-import {
-  workspaceReducer,
-  type WorkspaceState,
-} from '../domain/workspace'
-import {
-  createWorkspaceCommands,
-  type WorkspaceCommands,
-} from './workspace-commands'
+import { workspaceReducer } from '../domain/workspace'
+
+import type { WorkspaceState } from '../domain/workspace'
+
+import { createWorkspaceCommands } from './workspace-commands'
+
+import type { WorkspaceCommands } from './workspace-commands'
+
 import type { WorkspaceStore } from './workspace-store'
 
 class ReducerStore implements WorkspaceStore {
@@ -122,7 +122,7 @@ function commandsFor(store: ReducerStore): MigrationCommands {
   return createWorkspaceCommands(store, {
     nextId: () => 'unused-id',
     now: () => '2026-09-13T11:05:00.000Z',
-  }) as MigrationCommands
+  })
 }
 
 describe('Custom Field type migration workspace command', () => {

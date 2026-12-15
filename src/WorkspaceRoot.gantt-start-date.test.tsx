@@ -33,9 +33,9 @@ describe('WorkspaceRoot Task start date', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
-    const input = screen.getByLabelText(
+    const input = screen.getByLabelText<HTMLInputElement>(
       'Start date for Draft experiment plan',
-    ) as HTMLInputElement
+    )
 
     fireEvent.change(input, { target: { value: '2026-09-14' } })
     expect(store.getState().tasks[0]?.startDate).toBe('2026-09-14')

@@ -35,9 +35,9 @@ function taskPriorityLabel(priority: TaskPriority): string {
 }
 
 export function createTaskTableRows(
-  tasks: Task[],
-  lists: TaskList[],
-): TaskTableRow[] {
+  tasks: Array<Task>,
+  lists: Array<TaskList>,
+): Array<TaskTableRow> {
   const listNames = new Map(lists.map((list) => [list.id, list.name]))
 
   return tasks.map((task) => ({

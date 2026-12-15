@@ -12,7 +12,7 @@ export interface TaskRelationshipSummary {
 
 export function summarizeTaskRelationships(
   taskId: string,
-  relationships: readonly TaskRelationship[],
+  relationships: ReadonlyArray<TaskRelationship>,
 ): TaskRelationshipSummary {
   const summary: TaskRelationshipSummary = {
     blocks: 0,

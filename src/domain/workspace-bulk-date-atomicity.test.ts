@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { createProject } from './project'
 import { createTask } from './task'
-import { workspaceReducer, type WorkspaceState } from './workspace'
+import { workspaceReducer } from './workspace'
+
+import type { WorkspaceState } from './workspace'
 
 const project = createProject({
   id: 'project-1',
@@ -43,7 +45,7 @@ describe('Workspace bulk Task date atomicity', () => {
         type: 'task/dueDateChangedBulk',
         taskIds: [first.id, second.id],
         dueDate: '2026-10-12',
-      } as never),
+      }),
     ).toThrow('Task due date must not be before start date')
     expect(state.tasks).toEqual([first, second])
 
@@ -52,7 +54,7 @@ describe('Workspace bulk Task date atomicity', () => {
         type: 'task/startDateChangedBulk',
         taskIds: [second.id, first.id],
         startDate: '2026-10-22',
-      } as never),
+      }),
     ).toThrow('Task start date must not be after due date')
     expect(state.tasks).toEqual([first, second])
 
@@ -60,7 +62,7 @@ describe('Workspace bulk Task date atomicity', () => {
       type: 'task/dueDateChangedBulk',
       taskIds: [first.id],
       dueDate: null,
-    } as never)
+    })
 
     expect(cleared.tasks[0]).not.toHaveProperty('dueDate')
     expect(cleared.tasks[0]).not.toHaveProperty('recurrence')

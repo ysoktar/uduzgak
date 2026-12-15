@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { openTaskActions } from './openTaskDetails.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
@@ -7,11 +8,9 @@ import { describe, expect, it } from 'vitest'
 import { BrowserApp } from './BrowserApp'
 import { createProject } from './domain/project'
 import { createTask } from './domain/task'
-import {
-  loadWorkspace,
-  saveWorkspace,
-  type KeyValueStore,
-} from './persistence/workspace-storage'
+import { loadWorkspace, saveWorkspace } from './persistence/workspace-storage'
+
+import type { KeyValueStore } from './persistence/workspace-storage'
 
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>()
@@ -51,6 +50,7 @@ describe('BrowserApp Activity history', () => {
     expect(screen.queryByRole('list', { name: 'Activity history entries' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Show activity history (0)' })).toBeTruthy()
 
+    openTaskActions('History task')
     await user.click(
       screen.getByRole('button', { name: 'Delete task History task' }),
     )

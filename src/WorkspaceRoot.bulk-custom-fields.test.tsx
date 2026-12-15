@@ -44,12 +44,13 @@ describe('WorkspaceRoot bulk Custom Field values', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    fireEvent.click(screen.getByLabelText('Select all visible tasks'))
     fireEvent.change(screen.getByLabelText('Bulk custom field'), {
       target: { value: field.id },
     })
-    const valueSelect = screen.getByLabelText(
+    const valueSelect = screen.getByLabelText<HTMLSelectElement>(
       'Bulk custom field value',
-    ) as HTMLSelectElement
+    )
     expect(Array.from(valueSelect.options).map((option) => option.text)).toEqual([
       'No selection',
       'Ready',
@@ -57,7 +58,6 @@ describe('WorkspaceRoot bulk Custom Field values', () => {
     ])
     fireEvent.change(valueSelect, { target: { value: ready.id } })
 
-    fireEvent.click(screen.getByLabelText('Select all visible tasks'))
     fireEvent.click(
       screen.getByRole('button', { name: 'Apply bulk custom field' }),
     )

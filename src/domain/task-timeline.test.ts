@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Task } from './task'
 import { createTaskTimelineItems } from './task-timeline'
 
-const tasks: Task[] = [
+const tasks: Array<Task> = [
   {
     id: 'task-late',
     projectId: 'project-1',

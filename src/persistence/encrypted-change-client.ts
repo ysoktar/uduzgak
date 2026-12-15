@@ -34,6 +34,7 @@ export function createEncryptedChangeClient(
   return {
     async upload(room: string, id: string, sealed: Uint8Array): Promise<boolean> {
       validate(room, id)
+      // oxlint-disable-next-line @nkzw/no-instanceof -- Reject values that are not native Uint8Array instances at the ciphertext boundary.
       if (!(sealed instanceof Uint8Array) || sealed.length < 29 || sealed.length > maxBytes || sealed[0] !== 1)
         {throw new Error('Invalid encrypted change')}
       const response = await fetchImpl(`${origin}/v1/rooms/${room}/changes/${id}`, {

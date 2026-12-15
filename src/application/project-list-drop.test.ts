@@ -18,7 +18,7 @@ it('moves one Project before a sibling in its Area without changing Task data',(
  const a=commands.addProject('A'), b=commands.addProject('B'), c=commands.addProject('C')
  const move=(commands as typeof commands & {moveProjectBefore?:(source:string,target:string)=>void}).moveProjectBefore
  expect(typeof move).toBe('function')
- move!(a.id,c.id)
+ move(a.id,c.id)
  expect(store.getState().projects.map(x=>x.id)).toEqual([b.id,a.id,c.id])
 })
 
@@ -27,16 +27,17 @@ it('moves a Project after a peer and rejects self drops',()=>{
  const a=commands.addProject('A'), b=commands.addProject('B'), c=commands.addProject('C')
  const move=(commands as typeof commands & {moveProjectAfter?:(source:string,target:string)=>void}).moveProjectAfter
  expect(typeof move).toBe('function')
- move!(a.id,b.id)
+ move(a.id,b.id)
  expect(store.getState().projects.map(p=>p.id)).toEqual([b.id,a.id,c.id])
- expect(()=>move!(a.id,a.id)).toThrow('Cannot reorder Projects outside the same Area')
+ expect(()=>move(a.id,a.id)).toThrow('Cannot reorder Projects outside the same Area')
 })
 
 it('rejects an unknown Project reorder placement without writing state',()=>{
  const {store,commands}=fixture()
  const a=commands.addProject('A'),b=commands.addProject('B')
  const before=JSON.stringify(store.getState())
- expect(()=>store.dispatch({type:'project/reordered',projectId:a.id,targetProjectId:b.id,placement:'middle' as 'before'})).toThrow('Invalid Project drop placement')
+ // @ts-expect-error Verify rejection of unsupported runtime input.
+ expect(()=>store.dispatch({type:'project/reordered',projectId:a.id,targetProjectId:b.id,placement:'middle'})).toThrow('Invalid Project drop placement')
  expect(JSON.stringify(store.getState())).toBe(before)
 })
 
@@ -46,6 +47,6 @@ it('moves a List immediately before a sibling in the same Project',()=>{
  const a=commands.addTaskList(project.id,'A'),b=commands.addTaskList(project.id,'B'),c=commands.addTaskList(project.id,'C')
  const move=(commands as typeof commands & {moveTaskListBefore?:(id:string,target:string)=>void}).moveTaskListBefore
  expect(typeof move).toBe('function')
- move!(a.id,c.id)
+ move(a.id,c.id)
  expect(store.getState().lists?.map(l=>l.id)).toEqual([b.id,a.id,c.id])
 })

@@ -1,35 +1,14 @@
+import type { Task } from './task'
+import type { WorkspaceState } from './workspace-model'
 import type { Goal } from './goal'
 import type { TaskRelationship } from './task-relationship'
-import type { Task } from './task'
-
-export function collectTaskSubtreeIds(tasks: Task[], rootTaskId: string): Set<string> {
-  const taskIds = new Set([rootTaskId])
-  let changed = true
-
-  while (changed) {
-    changed = false
-
-    for (const task of tasks) {
-      if (
-        task.parentTaskId !== undefined &&
-        taskIds.has(task.parentTaskId) &&
-        !taskIds.has(task.id)
-      ) {
-        taskIds.add(task.id)
-        changed = true
-      }
-    }
-  }
-
-  return taskIds
-}
 
 export function createsDependencyCycle(
-  relationships: TaskRelationship[],
+  relationships: Array<TaskRelationship>,
   sourceTaskId: string,
   targetTaskId: string,
 ): boolean {
-  const adjacency = new Map<string, string[]>()
+  const adjacency = new Map<string, Array<string>>()
 
   for (const relationship of relationships) {
     if (relationship.type !== 'blocks') {
@@ -56,7 +35,7 @@ export function createsDependencyCycle(
     }
 
     visited.add(current)
-    pending.push(...(adjacency.get(current) ?? []))
+    for (const target of adjacency.get(current) ?? []) {pending.push(target)}
   }
 
   return false
@@ -64,9 +43,9 @@ export function createsDependencyCycle(
 
 
 export function removeGoalTaskLinksForDeletedTasks(
-  goals: Goal[] | undefined,
+  goals: Array<Goal> | undefined,
   deletedTaskIds: Set<string>,
-): Goal[] | undefined {
+): Array<Goal> | undefined {
   if (goals === undefined) {
     return undefined
   }
@@ -87,4 +66,11 @@ export function removeGoalTaskLinksForDeletedTasks(
     }
     return next
   })
+}
+
+export function updateTasks(state: WorkspaceState, ids: string | ReadonlySet<string>, update: (task: Task) => Task): WorkspaceState {
+  return {
+    ...state,
+    tasks: state.tasks.map(task => (typeof ids === 'string' ? task.id === ids : ids.has(task.id)) ? update(task) : task),
+  }
 }

@@ -27,7 +27,8 @@ describe('Automation validation and immutable updates', () => {
         id: 'automation-trigger',
         name: 'Bad trigger',
         enabled: true,
-        trigger: { kind: 'task.unknown' } as never,
+        // @ts-expect-error Verify rejection of unsupported runtime input.
+        trigger: { kind: 'task.unknown' },
         conditions: [],
         actions: [],
       }),

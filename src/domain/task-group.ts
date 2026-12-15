@@ -6,22 +6,22 @@ export type TaskGroup = 'none' | 'status' | 'priority' | 'list'
 export interface TaskGroupBucket {
   key: string
   label: string
-  tasks: Task[]
+  tasks: Array<Task>
 }
 
 function nonEmptyGroup(
   key: string,
   label: string,
-  tasks: Task[],
+  tasks: Array<Task>,
 ): TaskGroupBucket | null {
   return tasks.length === 0 ? null : { key, label, tasks }
 }
 
 export function groupTasks(
-  tasks: Task[],
+  tasks: Array<Task>,
   group: TaskGroup,
-  lists: TaskList[] = [],
-): TaskGroupBucket[] {
+  lists: Array<TaskList> = [],
+): Array<TaskGroupBucket> {
   if (tasks.length === 0) {
     return []
   }
@@ -51,15 +51,10 @@ export function groupTasks(
   }
 
   const listIds = new Set(lists.map((list) => list.id))
-  const listGroups = lists
-    .map((list) =>
-      nonEmptyGroup(
-        list.id,
-        list.name,
-        tasks.filter((task) => task.listId === list.id),
-      ),
-    )
-    .filter((bucket): bucket is TaskGroupBucket => bucket !== null)
+  const listGroups = lists.flatMap(list => {
+    const bucket = nonEmptyGroup(list.id, list.name, tasks.filter(task => task.listId === list.id))
+    return bucket === null ? [] : [bucket]
+  })
   const noList = nonEmptyGroup(
     'no-list',
     'No list',

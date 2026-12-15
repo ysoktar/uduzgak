@@ -36,7 +36,7 @@ function distributionPercent(count: number, total: number): number {
 
 export function deriveDashboardTaskStatusItems(
   reporting: WorkspaceReportingSnapshot,
-): DashboardDistributionItem<DashboardTaskStatusKey>[] {
+): Array<DashboardDistributionItem<DashboardTaskStatusKey>> {
   const { taskStatus } = reporting
 
   return [
@@ -66,7 +66,7 @@ export type DashboardTaskPriorityKey = 'low' | 'normal' | 'high'
 
 export function deriveDashboardTaskPriorityItems(
   reporting: WorkspaceReportingSnapshot,
-): DashboardDistributionItem<DashboardTaskPriorityKey>[] {
+): Array<DashboardDistributionItem<DashboardTaskPriorityKey>> {
   const { taskPriority } = reporting
 
   return [
@@ -119,8 +119,8 @@ export function deriveDashboardAttention(
 
 export interface DashboardViewModel {
   kpis: DashboardKpis
-  taskStatus: DashboardDistributionItem<DashboardTaskStatusKey>[]
-  taskPriority: DashboardDistributionItem<DashboardTaskPriorityKey>[]
+  taskStatus: Array<DashboardDistributionItem<DashboardTaskStatusKey>>
+  taskPriority: Array<DashboardDistributionItem<DashboardTaskPriorityKey>>
   attention: DashboardAttention
   projects: WorkspaceReportingSnapshot['projects']
   goals: WorkspaceReportingSnapshot['goals']

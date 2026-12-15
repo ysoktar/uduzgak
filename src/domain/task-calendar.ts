@@ -3,14 +3,14 @@ import type { Task } from './task'
 export interface TaskCalendarSection {
   key: string
   label: string
-  tasks: Task[]
+  tasks: Array<Task>
 }
 
 export function createTaskCalendarSections(
-  tasks: Task[],
-): TaskCalendarSection[] {
-  const dated = new Map<string, Task[]>()
-  const undated: Task[] = []
+  tasks: Array<Task>,
+): Array<TaskCalendarSection> {
+  const dated = new Map<string, Array<Task>>()
+  const undated: Array<Task> = []
 
   for (const task of tasks) {
     if (task.dueDate === undefined) {

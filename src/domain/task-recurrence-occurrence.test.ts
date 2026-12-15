@@ -1,26 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import * as taskDomain from './task'
-
-type CreateNextOccurrence = (
-  task: taskDomain.Task,
-  input: { id: string; now: string },
-) => taskDomain.Task
-
-function getCreateNextOccurrence(): CreateNextOccurrence | undefined {
-  return (
-    taskDomain as typeof taskDomain & {
-      createNextRecurringTaskOccurrence?: CreateNextOccurrence
-    }
-  ).createNextRecurringTaskOccurrence
-}
+import { createNextRecurringTaskOccurrence, createTask } from './task'
+import type { Task } from './task'
 
 describe('Recurring Task next occurrence', () => {
   it('copies Task-owned data, advances dates, resets status/checklist, and removes archive state', () => {
-    const createNext = getCreateNextOccurrence()
-    expect(createNext).toBeTypeOf('function')
+    const createNext = createNextRecurringTaskOccurrence
 
-    const source: taskDomain.Task = {
+    const source: Task = {
       id: 'task-1',
       projectId: 'project-1',
       listId: 'list-1',
@@ -43,7 +30,7 @@ describe('Recurring Task next occurrence', () => {
       customFieldValues: { 'field-1': 12 },
     }
 
-    const next = createNext?.(source, {
+    const next = createNext(source, {
       id: 'task-2',
       now: '2026-02-01T10:00:00.000Z',
     })
@@ -74,10 +61,9 @@ describe('Recurring Task next occurrence', () => {
   })
 
   it('rejects incomplete or non-recurring sources', () => {
-    const createNext = getCreateNextOccurrence()
-    expect(createNext).toBeTypeOf('function')
+    const createNext = createNextRecurringTaskOccurrence
 
-    const base = taskDomain.createTask({
+    const base = createTask({
       id: 'task-1',
       projectId: 'project-1',
       title: 'Task',
@@ -85,14 +71,14 @@ describe('Recurring Task next occurrence', () => {
     })
 
     expect(() =>
-      createNext?.(
+      createNext(
         { ...base, dueDate: '2026-09-14', recurrence: { unit: 'day', interval: 1 } },
         { id: 'task-2', now: '2026-09-13T10:00:00.000Z' },
       ),
     ).toThrow('Recurring Task must be completed before creating the next occurrence')
 
     expect(() =>
-      createNext?.(
+      createNext(
         { ...base, status: 'done', dueDate: '2026-09-14' },
         { id: 'task-2', now: '2026-09-13T10:00:00.000Z' },
       ),

@@ -24,7 +24,7 @@ function mount(upload: (settings: ManualEncryptedUploadSettings) => Promise<{ up
   return storage
 }
 function uploadButton() {
-  return screen.getByRole('button', { name: 'Upload pending encrypted changes' })
+  return screen.getByRole<HTMLButtonElement>('button', { name: 'Upload pending encrypted changes' })
 }
 
 it('TDD 937: BrowserApp never uploads on initial rendering', () => {
@@ -48,7 +48,7 @@ it('TDD 939: malformed room prevents submission', () => {
   mount(upload)
   configure()
   fireEvent.change(screen.getByLabelText('Upload room ID'), { target: { value: 'invalid' } })
-  expect((uploadButton() as HTMLButtonElement).disabled).toBe(true)
+  expect(uploadButton().disabled).toBe(true)
   fireEvent.click(uploadButton())
   expect(upload).not.toHaveBeenCalled()
 })

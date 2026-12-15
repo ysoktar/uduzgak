@@ -1,6 +1,8 @@
 import { loadViewPreferences } from './view-preferences-storage'
 import { createWorkspaceBackupDocument, serializeWorkspaceBackup } from './workspace-backup'
-import { loadWorkspace, type KeyValueStore } from './workspace-storage'
+import { loadWorkspace } from './workspace-storage'
+
+import type { KeyValueStore } from './workspace-storage'
 
 /**
  * Non-destructive first-stage seed for a future local-first document repository.

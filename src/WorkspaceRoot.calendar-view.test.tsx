@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 
-import { render, screen, within } from '@testing-library/react'
+import { openTaskActions, openTaskDetails } from './openTaskDetails.test-helper'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
@@ -73,9 +74,9 @@ describe('WorkspaceRoot Calendar view', () => {
     const projectHeading = screen.getByRole('heading', {
       name: 'Robotics Research',
     })
-    const projectSection = projectHeading.closest('section')
-    expect(projectSection).not.toBeNull()
-    const projectView = within(projectSection as HTMLElement)
+    const projectSection = projectHeading.closest<HTMLElement>('section')
+    if (!projectSection) {throw new Error('Expected section')}
+    const projectView = within(projectSection)
 
     expect(projectView.getByRole('heading', { name: '2026-09-08' })).toBeTruthy()
     expect(projectView.getByRole('heading', { name: '2026-09-12' })).toBeTruthy()
@@ -93,8 +94,16 @@ describe('WorkspaceRoot Calendar view', () => {
       '2026-09-12 calendar task Late review',
       'No due date calendar task Backlog note',
     ])
+    expect(projectView.getByRole('heading', { name: 'September 2026' })).toBeTruthy()
+    expect(projectView.getAllByRole('button', { name: /Open details for/ })).toHaveLength(4)
+    openTaskDetails('Alpha prep')
+    fireEvent.change(screen.getByLabelText('Due date for Alpha prep'), { target: { value: '2026-10-01' } })
+    expect(projectView.getByRole('heading', { name: 'October 2026' })).toBeTruthy()
+    expect(projectView.getByRole('listitem', { name: '2026-10-01 calendar task Alpha prep' })).toBeTruthy()
+    expect(store.getState().tasks.find(task => task.id === alpha.id)?.dueDate).toBe('2026-10-01')
+    openTaskActions('Alpha prep')
     expect(
-      projectView.getByRole('button', { name: 'Duplicate task Alpha prep' }),
+      screen.getByRole('button', { name: 'Duplicate task Alpha prep' }),
     ).toBeTruthy()
 
     await user.selectOptions(screen.getByLabelText('Task view'), 'list')

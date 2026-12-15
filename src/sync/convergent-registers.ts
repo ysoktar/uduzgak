@@ -7,8 +7,12 @@ export interface RegisterChange {
   value: string | number | boolean | null
 }
 export function parseRegisterChange(input: unknown): RegisterChange {
-  if (!input || typeof input !== 'object') {throw new Error('Invalid register change')}
-  const change = input as Record<string, unknown>
+  if (!input || typeof input !== 'object' ||
+      !('id' in input) || !('actor' in input) || !('entity' in input) ||
+      !('field' in input) || !('clock' in input) || !('value' in input)) {
+    throw new Error('Invalid register change')
+  }
+  const change = input
   if (typeof change.id !== 'string' || !change.id ||
       typeof change.actor !== 'string' || !change.actor ||
       typeof change.entity !== 'string' || !change.entity ||
@@ -33,8 +37,8 @@ function compare(a: RegisterChange, b: RegisterChange): number {
 }
 /** Immutable set-union of uniquely identified register operations. */
 export function mergeRegisterChanges(
-  left: readonly RegisterChange[], right: readonly RegisterChange[],
-): RegisterChange[] {
+  left: ReadonlyArray<RegisterChange>, right: ReadonlyArray<RegisterChange>,
+): Array<RegisterChange> {
   const seen = new Map<string, RegisterChange>()
   for (const input of [...left, ...right]) {
     const change = parseRegisterChange(input)
@@ -47,7 +51,7 @@ export function mergeRegisterChanges(
 }
 /** Experimental scalar-register CRDT: nested values and Workspace replay are not yet supported. */
 export function materializeRegisters(
-  changes: readonly RegisterChange[],
+  changes: ReadonlyArray<RegisterChange>,
 ): Record<string, Record<string, string | number | boolean | null>> {
   const byEntity = new Map<string, Map<string, RegisterChange>>()
   for (const change of mergeRegisterChanges(changes, [])) {
@@ -56,13 +60,15 @@ export function materializeRegisters(
     if (!prior || compare(change, prior) > 0) {fields.set(change.field, change)}
     byEntity.set(change.entity, fields)
   }
-  const output: Record<string, Record<string, string | number | boolean | null>> = Object.create(null)
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Null-prototype dictionary prevents prototype-key collisions for arbitrary entity IDs.
+  const output = Object.create(null) as Record<string, Record<string, RegisterChange['value']>>
   for (const [entity, fields] of byEntity) {
     const deletion = fields.get('$deleted')
     const latestEdit = [...fields.values()].filter(change => change.field !== '$deleted')
       .sort(compare).at(-1)
     if (deletion?.value === true && (!latestEdit || compare(deletion, latestEdit) >= 0)) {continue}
-    const result: Record<string, string | number | boolean | null> = Object.create(null)
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Field names are untrusted; keep the dictionary free of inherited properties.
+    const result = Object.create(null) as Record<string, RegisterChange['value']>
     for (const [field, change] of fields) {
       if (field !== '$deleted') {result[field] = change.value}
     }
