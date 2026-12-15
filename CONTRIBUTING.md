@@ -12,6 +12,9 @@
   in [docs/adr/](docs/adr/) and operational instructions near their owner.
   Git and PR history hold implementation checkpoints.
 
+See the [skill references](docs/skills/README.md) for code review, architecture,
+interface design and verification guidance.
+
 ## Workspace navigation
 
 `WorkspaceSectionNavigation` reads the local fragment and marks the selected
