@@ -163,83 +163,85 @@ export function TaskWorkItemControls({
         <span>Subtask of {parentTask.title}</span>
       ) : null}
 
-      {canChangeStatus ? (
-        <>
-          <label htmlFor={`task-status-${task.id}`}>
-            Status
-          </label>
-          <select
-            id={`task-status-${task.id}`}
-            aria-label={`Status for ${task.title}`}
-            value={task.status}
-            onChange={event => selectValue(event.target.value, taskStatuses, status => board.select(task.id, status, viewMode === 'board'))}
-          >
-            <option value="todo">To do</option>
-            <option value="doing">Doing</option>
-            <option value="done">Done</option>
-          </select>
-        </>
-      ) : null}
+      <div className="task-quick-fields">
+        {canChangeStatus ? (
+          <div className="task-quick-field">
+            <label htmlFor={`task-status-${task.id}`}>
+              Status
+            </label>
+            <select
+              id={`task-status-${task.id}`}
+              aria-label={`Status for ${task.title}`}
+              value={task.status}
+              onChange={event => selectValue(event.target.value, taskStatuses, status => board.select(task.id, status, viewMode === 'board'))}
+            >
+              <option value="todo">To do</option>
+              <option value="doing">Doing</option>
+              <option value="done">Done</option>
+            </select>
+          </div>
+        ) : null}
 
-      {onChangeTaskPriority ? (
-        <>
-          <label htmlFor={`task-priority-${task.id}`}>
-            Priority
-          </label>
-          <select
-            id={`task-priority-${task.id}`}
-            aria-label={`Priority for ${task.title}`}
-            value={task.priority}
-            onChange={(event) =>
-              selectValue(event.target.value, taskPriorities, priority => onChangeTaskPriority(task.id, priority))
-            }
-          >
-            <option value="low">Low</option>
-            <option value="normal">Normal</option>
-            <option value="high">High</option>
-          </select>
-        </>
-      ) : null}
+        {onChangeTaskPriority ? (
+          <div className="task-quick-field">
+            <label htmlFor={`task-priority-${task.id}`}>
+              Priority
+            </label>
+            <select
+              id={`task-priority-${task.id}`}
+              aria-label={`Priority for ${task.title}`}
+              value={task.priority}
+              onChange={(event) =>
+                selectValue(event.target.value, taskPriorities, priority => onChangeTaskPriority(task.id, priority))
+              }
+            >
+              <option value="low">Low</option>
+              <option value="normal">Normal</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        ) : null}
 
-      {onChangeTaskStartDate ? (
-        <>
-          <label htmlFor={`task-start-date-${task.id}`}>
-            Start date
-          </label>
-          <input
-            id={`task-start-date-${task.id}`}
-            aria-label={`Start date for ${task.title}`}
-            type="date"
-            value={task.startDate ?? ''}
-            onChange={(event) =>
-              onChangeTaskStartDate(
-                task.id,
-                event.target.value || null,
-              )
-            }
-          />
-        </>
-      ) : null}
+        {onChangeTaskStartDate ? (
+          <div className="task-quick-field">
+            <label htmlFor={`task-start-date-${task.id}`}>
+              Start date
+            </label>
+            <input
+              id={`task-start-date-${task.id}`}
+              aria-label={`Start date for ${task.title}`}
+              type="date"
+              value={task.startDate ?? ''}
+              onChange={(event) =>
+                onChangeTaskStartDate(
+                  task.id,
+                  event.target.value || null,
+                )
+              }
+            />
+          </div>
+        ) : null}
 
-      {onChangeTaskDueDate ? (
-        <>
-          <label htmlFor={`task-due-date-${task.id}`}>
-            Due date
-          </label>
-          <input
-            id={`task-due-date-${task.id}`}
-            aria-label={`Due date for ${task.title}`}
-            type="date"
-            value={task.dueDate ?? ''}
-            onChange={(event) =>
-              onChangeTaskDueDate(
-                task.id,
-                event.target.value || null,
-              )
-            }
-          />
-        </>
-      ) : null}
+        {onChangeTaskDueDate ? (
+          <div className="task-quick-field">
+            <label htmlFor={`task-due-date-${task.id}`}>
+              Due date
+            </label>
+            <input
+              id={`task-due-date-${task.id}`}
+              aria-label={`Due date for ${task.title}`}
+              type="date"
+              value={task.dueDate ?? ''}
+              onChange={(event) =>
+                onChangeTaskDueDate(
+                  task.id,
+                  event.target.value || null,
+                )
+              }
+            />
+          </div>
+        ) : null}
+      </div>
 
       <TaskActionDisclosure task={task} onDuplicateTask={onDuplicateTask}
         onSaveTaskTemplate={onSaveTaskTemplate} onArchiveTask={onArchiveTask}
