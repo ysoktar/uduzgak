@@ -66,7 +66,7 @@ select,
 textarea {
   width: min(100%, 320px);
   padding: 9px 11px;
-  border: 1px solid #c9d0da;
+  border: 1px solid #788597;
   border-radius: 9px;
   background: #fff;
   color: inherit;
@@ -82,7 +82,7 @@ button {
 }
 
 button[type='button'] {
-  border-color: #c9d0da;
+  border-color: #788597;
   background: #fff;
   color: #293241;
 }
@@ -795,6 +795,7 @@ textarea {
 
 /* Preserve drafts and restore direct links even when React mounts after
    the browser has resolved the initial fragment. */
+.workspace-section-nav:is([data-section="workspace-content"], [data-section="workspace-data-sync"]) ~ .workspace-secondary:not(#workspace-data-sync),
 .workspace-section-nav:not([data-section="workspace-content"]) ~ #workspace-content,
 .workspace-section-nav:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync,
 .workspace-section-nav:not([data-section="workspace-dashboard"]) ~ .workspace-secondary > #workspace-dashboard,

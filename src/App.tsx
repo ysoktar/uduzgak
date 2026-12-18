@@ -328,7 +328,6 @@ export function App({
 
   return (
     <>
-      <a className="skip-link" href="#workspace-content">Skip to workspace content</a>
       <header className="workspace-app-header">
         <h1>uduzgak</h1>
       </header>

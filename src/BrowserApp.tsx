@@ -193,7 +193,7 @@ export function BrowserApp({
           viewPreferencesRef.current = preferences
         }}
       />
-      <aside id="workspace-data-sync" tabIndex={-1} className="workspace-secondary" aria-labelledby="workspace-data-sync-heading">
+      <div role="main" id="workspace-data-sync" tabIndex={-1} className="workspace-secondary" aria-labelledby="workspace-data-sync-heading">
         <div className="workspace-secondary-heading">
           <h2 id="workspace-data-sync-heading">Data &amp; sync</h2>
           <a href="#workspace-content">Back to tasks</a>
@@ -269,7 +269,7 @@ export function BrowserApp({
           const client = createOptionalRoomTransport(remoteTransport, serverUrl, token)
           return previewRemoteRoom(inbox, backend, client, room, secret, application.store.getState().tasks)
         }} />
-      </aside>
+      </div>
     </>
   )
 }
