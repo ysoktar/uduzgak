@@ -429,7 +429,7 @@ textarea {
   box-shadow: none;
 }
 
-.task-detail-quick-edit > label {
+.task-detail-quick-edit label {
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -1034,6 +1034,41 @@ button.task-detail-trigger[aria-expanded='true'] {
 .task-work-item {
   gap: 8px;
   padding: 12px;
+}
+.task-work-item:not(.task-board-card) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.task-work-item:not(.task-board-card) > .task-detail-trigger {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+.task-quick-fields {
+  display: grid;
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 146px), 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.task-quick-fields:empty { display: none; }
+.task-quick-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.task-work-item .task-quick-field label {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.task-quick-field > :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+.task-work-item:not(.task-board-card) > .task-action-disclosure {
+  flex-basis: 100%;
 }
 .task-work-item > .task-detail-trigger {
   grid-column: 1 / -1;
