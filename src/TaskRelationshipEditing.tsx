@@ -93,7 +93,7 @@ export function TaskRelationshipEditor({ task, editing }: { task: Task; editing:
   const additionalCounts = summary.duplicates || summary.duplicatedBy || summary.references || summary.referencedBy
   return (
     <section>
-      <h4>Relationships for {task.title}</h4>
+      <h3>Relationships for {task.title}</h3>
       <span aria-label={`Relationship summary for ${task.title}`}>
         {`Blocks ${summary.blocks}; Blocked by ${summary.blockedBy}; Related ${summary.related}${
           additionalCounts ? `; Duplicates ${summary.duplicates}; Duplicated by ${summary.duplicatedBy}; References ${summary.references}; Referenced by ${summary.referencedBy}` : ''

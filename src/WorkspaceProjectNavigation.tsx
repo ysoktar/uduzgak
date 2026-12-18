@@ -29,7 +29,7 @@ export function WorkspaceProjectNavigation({ areas, projects, selected, countTas
     return (
       <button key={project.id} type="button" className="workspace-project-choice"
         aria-label={projectLabel(project, count)} aria-pressed={selected === project.id} onClick={() => onSelect(project.id)}>
-        <span>{project.name}</span><small>{count}</small>
+        <span>{project.name}</span><small>({count})</small>
       </button>
     )
   }

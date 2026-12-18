@@ -27,10 +27,13 @@ export function WorkspaceSectionNavigation({ hasDataSettings = false }: { hasDat
     if (fragment === active) {document.getElementById(active)?.focus()}
   }, [active, fragment])
   return (
-    <nav data-section={active} aria-label="Workspace sections" className="workspace-section-nav">
-      {links.map(([id, label]) => (
-        <a key={id} href={`#${id}`} aria-current={active === id ? 'page' : undefined}>{label}</a>
-      ))}
-    </nav>
+    <>
+      <a className="skip-link" href={`#${active}`}>Skip to workspace content</a>
+      <nav data-section={active} aria-label="Workspace sections" className="workspace-section-nav">
+        {links.map(([id, label]) => (
+          <a key={id} href={`#${id}`} aria-current={active === id ? 'page' : undefined}>{label}</a>
+        ))}
+      </nav>
+    </>
   )
 }

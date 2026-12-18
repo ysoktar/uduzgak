@@ -2,6 +2,8 @@
 
 ## Sub-features
 
+- Tab first to the skip link. Enter moves focus to Tasks. Each screen exposes one visible main landmark and a skip link targeting the current screen.
+
 - Reach task work immediately on desktop and mobile, navigate to Data & sync and back. Project management follows task work and has a direct link in the project header.
 - Display a long unbroken project name on Dashboard without horizontal page scrolling at 390 and 320 px.
 - Check that only the selected screen is visible, its navigation link is current and keyboard focus follows the target. Exercise Back and Forward and return to unsaved checklist and tracked-time drafts.

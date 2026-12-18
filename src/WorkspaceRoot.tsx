@@ -153,7 +153,7 @@ export function WorkspaceRoot({
         onChangeTaskProject={(taskId, projectId) => runAction(() => commands.changeTaskProject(taskId, projectId))}
         onChangeTasksProject={(taskIds, projectId) => runAction(() => commands.changeTasksProject(taskIds, projectId))}
       />
-      <div className="workspace-secondary">
+      <div role="main" className="workspace-secondary">
         <WorkspaceSupplementalPanels state={state} dashboard={dashboard} commands={commands} runAction={runAction} />
       </div>
     </>

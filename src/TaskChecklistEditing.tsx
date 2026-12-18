@@ -72,7 +72,7 @@ export function TaskChecklistEditor({ task, editing }: { task: Task; editing: Ed
 
   return (
     <section>
-      <h4>Checklist for {task.title}</h4>
+      <h3>Checklist for {task.title}</h3>
       <span aria-label={`Checklist progress for ${task.title}`}>{completed}/{checklist.length}{' '}checklist items complete</span>
       <form onSubmit={event => {event.preventDefault(); editing.add(task.id)}}>
         <label htmlFor={`checklist-new-${task.id}`}>Checklist item for {task.title}</label>
