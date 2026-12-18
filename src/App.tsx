@@ -33,6 +33,7 @@ import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
 import { createTaskViewProjection } from './domain/task-view-projections'
+import { groupTasks } from './domain/task-group'
 import { selectVisibleTasks } from './domain/visible-task-selection'
 import { deriveWorkspaceTaskIndex, groupByProject } from './domain/workspace-task-view-index'
 import { summarizeTasks } from './domain/task-summary'
@@ -44,6 +45,8 @@ import type { ViewPreferences } from './domain/view-preferences'
 import type { Task, TaskStatus } from './domain/task'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
+
+const listPageSize = 100
 
 export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommands, TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
   state?: WorkspaceState
@@ -224,7 +227,7 @@ export function App({
       effectiveProjectView === 'all' || project.id === effectiveProjectView,
   )
   const visibleProjectIds = new Set(visibleProjects.map((project) => project.id))
-  const visibleTasks = selectVisibleTasks(
+  const matches = selectVisibleTasks(
     activeTasks.filter(task => visibleProjectIds.has(task.projectId)),
     {
       query: searchQuery,
@@ -237,7 +240,21 @@ export function App({
     customFields,
     effectiveCustomFieldSort,
   )
-  const visibleTasksByProject = groupByProject(visibleTasks)
+  const [listPage, setListPage] = useState({ preferences: viewPreferences, number: 1 })
+  const pageCount = taskViewMode === 'list' ? Math.ceil(matches.length / listPageSize) : 1
+  const page = listPage.preferences === viewPreferences ? Math.min(listPage.number, pageCount) : 1
+  const matchesByProject = groupByProject(matches)
+  let visibleTasks = matches
+  if (pageCount > 1) {
+    // Page in display order so a group spanning pages stays contiguous.
+    const ordered = visibleProjects.flatMap(project => {
+      const tasks = matchesByProject.get(project.id) ?? []
+      if (taskGroup === 'none') {return tasks}
+      return groupTasks(tasks, taskGroup, index.listsByProject.get(project.id)).flatMap(group => group.tasks)
+    })
+    visibleTasks = ordered.slice((page - 1) * listPageSize, page * listPageSize)
+  }
+  const visibleTasksByProject = pageCount > 1 ? groupByProject(visibleTasks) : matchesByProject
   const detailTask = detailTaskId === null ? undefined : index.activeTasksById.get(detailTaskId)
   const selectedTask = detailTask && visibleProjectIds.has(detailTask.projectId) ? detailTask : undefined
   const selectedTaskId = selectedTask?.id
@@ -363,6 +380,22 @@ export function App({
         <p role="status" aria-label="Task reorder result" aria-live="polite">{taskReorderResult}</p>
         <BoardStatusFeedback interaction={board} showUndo={taskViewMode === 'board'} />
       </div>
+      {pageCount > 1 ? (
+        <label>
+          Task list page
+          <select aria-label="Task list page" value={page}
+            onChange={event => {
+              setDetailTaskId(null)
+              setListPage({ preferences: viewPreferences, number: Number(event.target.value) })
+            }}>
+            {Array.from({ length: pageCount }, (_, i) => (
+              <option key={i} value={i + 1}>
+                {i + 1} ({i * listPageSize + 1} to {Math.min((i + 1) * listPageSize, matches.length)} of {matches.length})
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <div className="workspace-selection" role="region" aria-label="Task selection">
         <label>
           <input
@@ -449,6 +482,7 @@ export function App({
           const projectLists = index.listsByProject.get(project.id) ?? []
           const projectTasks = index.tasksByProject.get(project.id) ?? []
           const tasks = visibleTasksByProject.get(project.id) ?? []
+          const onOtherPage = tasks.length === 0 && matchesByProject.has(project.id)
           const projection = createTaskViewProjection(taskViewMode, tasks, projectLists, taskGroup)
           const projectSummary = summarizeTasks(projectTasks)
           const renderTask = (task: Task) => {
@@ -498,7 +532,8 @@ export function App({
               <TaskCreator project={project} lists={projectLists} editing={hierarchy.task} />
 
               {tasks.length === 0 && taskViewMode !== 'board' ? (
-                <p>{projectTasks.length === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
+                <p>{onOtherPage ? 'Matching tasks are on another page.' :
+                  projectTasks.length === 0 ? 'No tasks yet.' : 'No matching tasks.'}</p>
               ) : (
                 <>
                   {taskViewMode === 'board' ? (
