@@ -443,6 +443,7 @@ def run_feature(feature, browser, url, evidence):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--browser', choices=('chromium', 'firefox', 'webkit'), default='chromium')
     parser.add_argument('--feature', choices=(*FEATURES, 'all'), default='workspace')
     parser.add_argument('--evidence-dir', type=Path, help='Parent directory for a fresh evidence folder')
     args = parser.parse_args()
@@ -453,16 +454,17 @@ def main():
     port = free_port()
     url = f'http://127.0.0.1:{port}/'
     command = ['node', str(ROOT / 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', str(port), '--strictPort']
-    report = {'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(), 'url': url, 'features': {}}
+    report = {'browser': args.browser, 'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(), 'url': url, 'features': {}}
     with (evidence / 'vite.log').open('w', encoding='utf-8') as log:
         process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
         try:
             doctor(process, url)
             with sync_playwright() as playwright:
                 options = {'headless': True}
-                if executable := os.environ.get('VERIFY_CHROMIUM'):
+                if executable := os.environ.get(f'VERIFY_{args.browser.upper()}'):
                     options['executable_path'] = executable
-                browser = playwright.chromium.launch(**options)
+                browser = playwright[args.browser].launch(**options)
+                report['browser_version'] = browser.version
                 try:
                     for feature in FEATURES if args.feature == 'all' else (args.feature,):
                         report['features'][feature] = 'failed'
