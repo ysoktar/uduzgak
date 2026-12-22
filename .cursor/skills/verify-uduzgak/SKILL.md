@@ -18,7 +18,15 @@ python -m playwright install chromium
 python .cursor/skills/verify-uduzgak/scripts/verify.py --feature workspace
 ```
 
-For an installed Chromium executable, set `VERIFY_CHROMIUM` to its exact path instead of installing a second browser. Do not import or reuse a personal browser profile. If Playwright cannot start Chromium, report that blocker; do not replace browser proof with a jsdom test.
+Chromium is the default. For an additional engine, install its Playwright build and use the same journeys:
+
+```sh
+python -m playwright install firefox webkit
+python .cursor/skills/verify-uduzgak/scripts/verify.py --browser firefox --feature all
+python .cursor/skills/verify-uduzgak/scripts/verify.py --browser webkit --feature all
+```
+
+To use an existing compatible build, set the corresponding executable path in `VERIFY_CHROMIUM`, `VERIFY_FIREFOX` or `VERIFY_WEBKIT`. Only the selected engine's variable applies. Use disposable profiles. Report launch failures for that engine. Linux WebKit coverage does not establish Safari or iOS compatibility.
 
 The script starts the repository's Vite executable (the same command as `npm run dev`) on a free `127.0.0.1` port with strict-port enforcement. Each mapped journey gets a new disposable browser context. No seed, migration setup, or remote server is required. It prints the evidence directory and a `PASS` line only after the observable assertions succeed. Two runs may use separate ports and fresh contexts; never share the same user profile.
 
@@ -36,7 +44,7 @@ python .cursor/skills/verify-uduzgak/scripts/verify.py --feature all --evidence-
 
 ## Evidence
 
-The printed `uduzgak-verify-*` directory contains `result.json` (checked-out commit, URL, feature outcome, Vite termination), `vite.log`, before/after screenshots, ARIA snapshots, request logs, page errors, and the synthetic backup file when exporting. Board and search capture intermediate states as well. Do not treat screenshots alone as proof: inspect the result and observable state; workspace reload reads the persisted document only to confirm the effect, and staging checks the actual encrypted queue without external writes. Any real external network request in staging fails verification. Never publish the synthetic evidence as live-user data.
+The printed `uduzgak-verify-*` directory contains `result.json` (browser, version after launch, checked-out commit, URL, feature outcome, Vite termination), `vite.log`, before/after screenshots, ARIA snapshots, request logs, page errors, and the synthetic backup file when exporting. Board and search capture intermediate states as well. Do not treat screenshots alone as proof: inspect the result and observable state; workspace reload reads the persisted document only to confirm the effect, and staging checks the actual encrypted queue without external writes. Any real external network request in staging fails verification. Never publish the synthetic evidence as live-user data.
 
 ## Cleanup
 
