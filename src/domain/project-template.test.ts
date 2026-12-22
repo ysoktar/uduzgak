@@ -183,3 +183,23 @@ describe('project template lifecycle', () => {
     expect(ids).toEqual([])
   })
 })
+
+it('resolves a child before its parent and reserves task IDs before checklist IDs', () => {
+  const now = '2026-12-22T00:00:00.000Z'
+  const parent: Task = {
+    id: 'parent', title: 'Parent', status: 'todo', priority: 'normal', projectId: 'p', createdAt: now,
+  }
+  const child = {
+    ...parent, id: 'child', title: 'Child', parentTaskId: parent.id,
+    checklist: [{ id: 'old', text: 'Review', completed: false }],
+  }
+  const template = createProjectTemplate({
+    id: 't', name: 'Plan', project: { id: 'p', name: 'Lab', createdAt: now },
+    lists: [], tasks: [child, parent], now,
+  })
+  let id = 0
+  const { tasks } = instantiateProjectTemplate(template, { now, nextId: () => String(++id) })
+  expect(tasks[0].parentTaskId).toBe(tasks[1].id)
+  expect(tasks[1].id).toBe('3')
+  expect(tasks[0].checklist).toEqual([{ id: '4', text: 'Review', completed: false }])
+})
