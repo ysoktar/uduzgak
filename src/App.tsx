@@ -32,10 +32,9 @@ import { GanttViewControls } from './GanttViewControls'
 import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
-import { createTaskViewProjection } from './domain/task-view-projections'
-import { groupTasks } from './domain/task-group'
+import { createTaskPage, listPageSize } from './domain/task-view-projections'
 import { selectVisibleTasks } from './domain/visible-task-selection'
-import { deriveWorkspaceTaskIndex, groupByProject } from './domain/workspace-task-view-index'
+import { deriveWorkspaceTaskIndex } from './domain/workspace-task-view-index'
 import { summarizeTasks } from './domain/task-summary'
 import { collectTaskSubtreeIds } from './domain/task-hierarchy'
 import { useTaskRelationshipEditing } from './TaskRelationshipEditing'
@@ -45,8 +44,6 @@ import type { ViewPreferences } from './domain/view-preferences'
 import type { Task, TaskStatus } from './domain/task'
 import { describeTaskActivityEntry, emptyWorkspace } from './domain/workspace'
 import type { WorkspaceState } from './domain/workspace'
-
-const listPageSize = 100
 
 export interface AppProps extends TaskWorkItemCommands, ProjectManagementCommands, TaskDetailCommands, TaskRelationshipCommands, WorkspaceTemplateCommands, WorkspaceHierarchyCommands, TaskCustomFieldCommands, BulkTaskCommands, TaskTimeCommands, TaskChecklistCommands, WorkspaceMetadataCommands {
   state?: WorkspaceState
@@ -241,20 +238,11 @@ export function App({
     effectiveCustomFieldSort,
   )
   const [listPage, setListPage] = useState({ preferences: viewPreferences, number: 1 })
-  const pageCount = taskViewMode === 'list' ? Math.ceil(matches.length / listPageSize) : 1
-  const page = listPage.preferences === viewPreferences ? Math.min(listPage.number, pageCount) : 1
-  const matchesByProject = groupByProject(matches)
-  let visibleTasks = matches
-  if (pageCount > 1) {
-    // Page in display order so a group spanning pages stays contiguous.
-    const ordered = visibleProjects.flatMap(project => {
-      const tasks = matchesByProject.get(project.id) ?? []
-      if (taskGroup === 'none') {return tasks}
-      return groupTasks(tasks, taskGroup, index.listsByProject.get(project.id)).flatMap(group => group.tasks)
-    })
-    visibleTasks = ordered.slice((page - 1) * listPageSize, page * listPageSize)
-  }
-  const visibleTasksByProject = pageCount > 1 ? groupByProject(visibleTasks) : matchesByProject
+  const { page, pageCount, sections, visibleTasks } = createTaskPage({
+    mode: taskViewMode, group: taskGroup, matches, projects: visibleProjects,
+    listsByProject: index.listsByProject,
+    requestedPage: listPage.preferences === viewPreferences ? listPage.number : 1,
+  })
   const detailTask = detailTaskId === null ? undefined : index.activeTasksById.get(detailTaskId)
   const selectedTask = detailTask && visibleProjectIds.has(detailTask.projectId) ? detailTask : undefined
   const selectedTaskId = selectedTask?.id
@@ -477,17 +465,13 @@ export function App({
       {activeProjects.length === 0 ? (
         <p>No projects yet.</p>
       ) : (
-        visibleProjects.map((project) => {
-          const projectLists = index.listsByProject.get(project.id) ?? []
+        sections.map(({ project, projectLists, tasks, onOtherPage, projection }) => {
           const projectTasks = index.tasksByProject.get(project.id) ?? []
-          const tasks = visibleTasksByProject.get(project.id) ?? []
-          const onOtherPage = tasks.length === 0 && matchesByProject.has(project.id)
-          const projection = createTaskViewProjection(taskViewMode, tasks, projectLists, taskGroup)
           const projectSummary = summarizeTasks(projectTasks)
           const renderTask = (task: Task) => {
             if (bulkSelectionMode && taskViewMode === 'list') {
               return (
-                <li key={task.id}>
+                <li key={`task:${task.id}`}>
                   <label>
                     <input
                       type="checkbox"
@@ -507,7 +491,7 @@ export function App({
               )
             }
 
-            return <TaskWorkItem key={task.id} {...taskWorkItemProps(task)}
+            return <TaskWorkItem key={`task:${task.id}`} {...taskWorkItemProps(task)}
               detailsOpen={selectedTaskId === task.id}
               selected={selectedVisibleTaskIdSet.has(task.id)}
               onOpenDetails={() => setDetailTaskId(task.id)}
@@ -570,17 +554,10 @@ export function App({
                     </ul>
                   ) : (
                     <ul>
-                      {projection.entries.map((entry) => {
-                        if (entry.type === 'group') {
-                          return (
-                            <li key={`task-group-${entry.key}`}>
-                              <h3>{entry.label}</h3>
-                            </li>
-                          )
-                        }
-
-                        return renderTask(entry.task)
-                      })}
+                      {projection.groups.flatMap(bucket => [
+                        taskGroup !== 'none' ? <li key={`group:${bucket.key}`}><h3>{bucket.label}</h3></li> : null,
+                        ...bucket.tasks.map(renderTask),
+                      ])}
                     </ul>
                   )}
                 </>

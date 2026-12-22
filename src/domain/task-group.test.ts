@@ -97,12 +97,12 @@ describe('task grouping', () => {
 
     expect(groupTasks(tasks, 'list', lists)).toEqual([
       {
-        key: 'list-experiments',
+        key: 'list:list-experiments',
         label: 'Experiments',
         tasks: [tasks[1], tasks[2]],
       },
       {
-        key: 'list-review',
+        key: 'list:list-review',
         label: 'Review',
         tasks: [tasks[3]],
       },
@@ -121,4 +121,12 @@ describe('task grouping', () => {
       },
     ])
   })
+})
+
+it('keeps a list named by the fallback key distinct from missing and unassigned lists', () => {
+  const list = { ...lists[0], id: 'no-list' }
+  const assigned = { ...tasks[1], listId: list.id }
+  const buckets = groupTasks([tasks[3], assigned, tasks[0]], 'list', [list])
+  expect(buckets.map(bucket => bucket.tasks)).toEqual([[assigned], [tasks[3], tasks[0]]])
+  expect(buckets[0].key).not.toBe(buckets[1].key)
 })

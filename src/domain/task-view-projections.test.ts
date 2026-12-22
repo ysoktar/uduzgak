@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { createTask } from './task'
-import { createTaskViewProjection } from './task-view-projections'
+import type { TaskViewMode } from './view-preferences'
+import { createTaskPage } from './task-view-projections'
 
 function task(id: string, dueDate?: string) {
   const result = createTask({ id, projectId: 'project', title: id, now: '2026-10-19T08:00:00.000Z' })
@@ -10,33 +11,65 @@ function task(id: string, dueDate?: string) {
 
 const tasks = [task('second'), task('first', '2026-10-20')]
 
+const project = { id: 'project', name: 'First', createdAt: tasks[0].createdAt }
+
+function projectView(mode: TaskViewMode) {
+  return createTaskPage({
+    mode, group: 'none', matches: tasks, projects: [project],
+    listsByProject: new Map(), requestedPage: 1,
+  }).sections[0].projection
+}
+
 it('only projects the chosen mode while preserving its display order and headings', () => {
-  const list = createTaskViewProjection('list', tasks, [], 'none')
+  const list = projectView('list')
   if (list.mode !== 'list') {throw new Error('Missing List projection')}
-  expect(list.entries).toEqual(tasks.map(task => ({ type: 'task', task })))
-  const board = createTaskViewProjection('board', tasks, [], 'none')
+  expect(list.groups.flatMap(group => group.tasks)).toEqual(tasks)
+  const board = projectView('board')
   if (board.mode !== 'board') {throw new Error('Missing Board projection')}
   expect(board.columns).toEqual([
     { key: 'todo', label: 'To do', tasks },
     { key: 'doing', label: 'Doing', tasks: [] },
     { key: 'done', label: 'Done', tasks: [] },
   ])
-  const calendar = createTaskViewProjection('calendar', tasks, [], 'none')
+  const calendar = projectView('calendar')
   if (calendar.mode !== 'calendar') {throw new Error('Missing Calendar projection')}
   expect(calendar.sections).toEqual([
     { key: '2026-10-20', label: '2026-10-20', tasks: [tasks[1]] },
     { key: 'undated', label: 'No due date', tasks: [tasks[0]] },
   ])
-  const gantt = createTaskViewProjection('gantt', tasks, [], 'none')
+  const gantt = projectView('gantt')
   if (gantt.mode !== 'gantt') {throw new Error('Missing Gantt projection')}
   expect(gantt).toEqual({ mode: 'gantt' })
 })
 
 it('projects Timeline and Table in their native display order', () => {
-  const timeline = createTaskViewProjection('timeline', tasks, [], 'none')
+  const timeline = projectView('timeline')
   if (timeline.mode !== 'timeline') {throw new Error('Missing Timeline projection')}
   expect(timeline.items.map(item => item.task.id)).toEqual(['first', 'second'])
-  const table = createTaskViewProjection('table', tasks, [], 'none')
+  const table = projectView('table')
   if (table.mode !== 'table') {throw new Error('Missing Table projection')}
   expect(table.rows.map(row => [row.taskId, row.list])).toEqual([['second', 'No list'], ['first', 'No list']])
+})
+
+it('carries a group across pages and counts only tasks across project boundaries', () => {
+  const second = { ...project, id: 'second' }
+  const last = { ...task('last'), projectId: second.id }
+  const done = { ...task('done'), status: 'done' as const }
+  const open = Array.from({ length: 101 }, (_, i) => task(String(i)))
+  const input = {
+    projects: [project, second], listsByProject: new Map(),
+    matches: [last, done, ...open], requestedPage: 1,
+    mode: 'list' as const, group: 'status' as const,
+  }
+  const first = createTaskPage(input)
+  expect(first.visibleTasks).toEqual(open.slice(0, 100))
+  expect(first.sections[1].onOtherPage).toBe(true)
+  const next = createTaskPage({ ...input, requestedPage: 3 })
+  expect(next.page).toBe(2)
+  expect(next.visibleTasks).toEqual([open[100], done, last])
+  expect(next.sections[0].projection).toMatchObject({
+    groups: [{ label: 'To do', tasks: [open[100]] }, { label: 'Done', tasks: [done] }],
+  })
+  expect(createTaskPage({ ...input, matches: [] }).sections.every(section => !section.onOtherPage)).toBe(true)
+  expect(createTaskPage({ ...input, mode: 'board' }).visibleTasks).toEqual(input.matches)
 })
