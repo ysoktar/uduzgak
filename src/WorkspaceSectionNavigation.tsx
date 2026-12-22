@@ -3,7 +3,6 @@ import { useLayoutEffect, useSyncExternalStore } from 'react'
 const sections = [
   ['workspace-content', 'Tasks'],
   ['workspace-dashboard', 'Dashboard'],
-  ['workspace-knowledge', 'Knowledge'],
   ['workspace-goals', 'Goals'],
   ['workspace-automations', 'Automations'],
   ['workspace-data-sync', 'Data & sync'],

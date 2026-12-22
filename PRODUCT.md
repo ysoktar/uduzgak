@@ -16,7 +16,7 @@ are not implemented; the application must not imply they exist.
 
 Make project and task work easy to navigate, edit and review. The primary
 workflow starts from a project and its tasks, not a dashboard of statistics.
-Supplementary views support planning, reporting, knowledge and automation.
+Supplementary views support planning, reporting and automation.
 
 ## Positioning
 

@@ -22,7 +22,6 @@ it('exposes named navigation with real local targets for task and workspace sect
   for (const [name, target] of [
     ['Tasks', 'workspace-content'],
     ['Dashboard', 'workspace-dashboard'],
-    ['Knowledge', 'workspace-knowledge'],
     ['Goals', 'workspace-goals'],
     ['Automations', 'workspace-automations'],
   ]) {

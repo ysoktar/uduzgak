@@ -197,7 +197,7 @@ def run_feature(feature, browser, url, evidence):
             tracked = page.get_by_label(f'Add tracked minutes for {TASK}', exact=True)
             checklist.fill('Review verification')
             tracked.fill('15')
-            for name in ('Dashboard', 'Knowledge', 'Goals', 'Automations'):
+            for name in ('Dashboard', 'Goals', 'Automations'):
                 link = nav.get_by_role('link', name=name, exact=True)
                 link.click()
                 expect(link).to_have_attribute('aria-current', 'page')
