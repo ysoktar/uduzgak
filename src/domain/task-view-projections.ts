@@ -1,26 +1,29 @@
+import type { Project } from './project'
 import type { Task } from './task'
-import type { TaskList } from './task-list'
 import { createTaskBoardColumns } from './task-board'
 import type { TaskBoardColumn } from './task-board'
 import { createTaskCalendarSections } from './task-calendar'
 import type { TaskCalendarSection } from './task-calendar'
 import { groupTasks } from './task-group'
-
-import type { TaskGroup } from './task-group'
-
+import type { TaskGroup, TaskGroupBucket } from './task-group'
+import type { TaskList } from './task-list'
 import { createTaskTableRows } from './task-table'
-
 import type { TaskTableRow } from './task-table'
-
 import { createTaskTimelineItems } from './task-timeline'
-
 import type { TaskTimelineItem } from './task-timeline'
-
 import type { TaskViewMode } from './view-preferences'
+import { groupByProject } from './workspace-task-view-index'
 
-type TaskEntry =
-  | { type: 'task'; task: Task }
-  | { type: 'group'; key: string; label: string }
+export const listPageSize = 100
+
+interface TaskPageInput {
+  mode: TaskViewMode
+  group: TaskGroup
+  matches: Array<Task>
+  projects: ReadonlyArray<Project>
+  listsByProject: ReadonlyMap<string, Array<TaskList>>
+  requestedPage: number
+}
 
 type TaskViewProjection =
   | { mode: 'table'; rows: Array<TaskTableRow> }
@@ -28,19 +31,9 @@ type TaskViewProjection =
   | { mode: 'board'; columns: Array<TaskBoardColumn> }
   | { mode: 'calendar'; sections: Array<TaskCalendarSection> }
   | { mode: 'gantt' }
-  | { mode: 'list'; entries: Array<TaskEntry> }
+  | { mode: 'list'; groups: Array<TaskGroupBucket> }
 
-function taskEntries(tasks: Array<Task>): Array<TaskEntry> {
-  return tasks.map(task => ({ type: 'task', task }))
-}
-
-/** Project only the active view from the same filtered, ordered tasks. */
-export function createTaskViewProjection(
-  mode: TaskViewMode,
-  tasks: Array<Task>,
-  lists: Array<TaskList>,
-  group: TaskGroup,
-): TaskViewProjection {
+function projectView(mode: Exclude<TaskViewMode, 'list'>, tasks: Array<Task>, lists: Array<TaskList>): TaskViewProjection {
   switch (mode) {
     case 'board':
       return { mode, columns: createTaskBoardColumns(tasks) }
@@ -50,12 +43,43 @@ export function createTaskViewProjection(
       return { mode, items: createTaskTimelineItems(tasks) }
     case 'table':
       return { mode, rows: createTaskTableRows(tasks, lists) }
-    case 'list':
-      return { mode, entries: group === 'none' ? taskEntries(tasks) : groupTasks(tasks, group, lists).flatMap(bucket => [
-        { type: 'group', key: bucket.key, label: bucket.label },
-        ...taskEntries(bucket.tasks),
-      ]) }
     case 'gantt':
       return { mode }
   }
+}
+
+/** Count tasks across projects. A heading never consumes a page slot. */
+export function createTaskPage({ mode, group, matches, projects, listsByProject, requestedPage }: TaskPageInput) {
+  const pageCount = mode === 'list' ? Math.max(1, Math.ceil(matches.length / listPageSize)) : 1
+  const page = Math.min(Math.max(1, requestedPage), pageCount)
+  const start = (page - 1) * listPageSize
+  const end = start + listPageSize
+  const byProject = groupByProject(matches)
+  let offset = 0
+  const sections = projects.map(project => {
+    const projectLists = listsByProject.get(project.id) ?? []
+    const matched = byProject.get(project.id) ?? []
+    if (mode !== 'list') {
+      return { project, projectLists, tasks: matched, onOtherPage: false, projection: projectView(mode, matched, projectLists) }
+    }
+
+    const first = offset
+    offset += matched.length
+    const groups: Array<TaskGroupBucket> = []
+    if (first < end && offset > start) {
+      let position = first
+      for (const bucket of groupTasks(matched, group, projectLists)) {
+        const from = Math.max(0, start - position)
+        const to = Math.min(bucket.tasks.length, end - position)
+        if (from < to) {groups.push({ ...bucket, tasks: bucket.tasks.slice(from, to) })}
+        position += bucket.tasks.length
+        if (position >= end) {break}
+      }
+    }
+    const tasks = groups.flatMap(bucket => bucket.tasks)
+    const projection: TaskViewProjection = { mode, groups }
+    return { project, projectLists, tasks, onOtherPage: matched.length > 0 && tasks.length === 0, projection }
+  })
+  const visibleTasks = pageCount > 1 ? sections.flatMap(section => section.tasks) : matches
+  return { page, pageCount, sections, visibleTasks }
 }

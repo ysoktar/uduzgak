@@ -61,5 +61,10 @@ describe('BrowserApp task grouping preference', () => {
 
     expect(getTaskGroup(loadViewPreferences(storage))).toBe('status')
     expect(loadWorkspace(storage)).toEqual(workspace)
+
+    const status = screen.getByLabelText('Status for Define protocol')
+    await user.selectOptions(status, 'doing')
+    expect(screen.getByRole('heading', { name: 'Doing' })).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByLabelText('Status for Define protocol'))
   })
 })
