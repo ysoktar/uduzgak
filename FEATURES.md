@@ -38,7 +38,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Templates | Reusable Task/Subtask and Project/List structure with fresh IDs |
 | Automations | Local typed trigger, condition and action rules; bounded execution within tracked edit transaction |
 | Goals and dashboard | Manual or linked-Task goals, derived progress, counts, distributions, due-date attention and Project completion |
-| Knowledge | Notes and Docs, optional Project linkage, exact content editing and Wiki/source-of-truth toggle |
 
 All views use the same filtered and ordered active Tasks. Gantt forecasts are
 derived, not saved schedule changes. Board Undo is a new tracked edit, not a
@@ -69,7 +68,7 @@ is enabled.
 
 ## Accessibility and interaction
 
-Tasks, Dashboard, Knowledge, Goals, Automations and Data & sync have separate
+Tasks, Dashboard, Goals, Automations and Data & sync have separate
 screens. Local URL fragments support direct links and browser history. Switching
 screens preserves in-memory editor drafts. Reloading restores saved data only.
 

@@ -799,7 +799,6 @@ textarea {
 .workspace-section-nav:not([data-section="workspace-content"]) ~ #workspace-content,
 .workspace-section-nav:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync,
 .workspace-section-nav:not([data-section="workspace-dashboard"]) ~ .workspace-secondary > #workspace-dashboard,
-.workspace-section-nav:not([data-section="workspace-knowledge"]) ~ .workspace-secondary > #workspace-knowledge,
 .workspace-section-nav:not([data-section="workspace-goals"]) ~ .workspace-secondary > #workspace-goals,
 .workspace-section-nav:not([data-section="workspace-automations"]) ~ .workspace-secondary > #workspace-automations {
   display: none;
@@ -835,7 +834,6 @@ textarea {
 
 #workspace-content,
 #workspace-dashboard,
-#workspace-knowledge,
 #workspace-goals,
 #workspace-automations,
 #workspace-data-sync { scroll-margin-top: 92px; }
@@ -854,7 +852,6 @@ button:not(:disabled):active {
   .workspace-secondary > section { padding: 14px; }
   #workspace-content,
   #workspace-dashboard,
-  #workspace-knowledge,
   #workspace-goals,
   #workspace-automations,
   #workspace-data-sync { scroll-margin-top: 12px; }

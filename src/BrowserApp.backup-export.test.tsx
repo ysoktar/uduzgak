@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import type { BackupDownloadFile } from './browser/backup-download'
+import { createKnowledgeDocument } from './domain/knowledge-document'
 import { createProject } from './domain/project'
 import { createTask } from './domain/task'
 import { createDefaultViewPreferences } from './domain/view-preferences'
@@ -46,7 +47,12 @@ describe('BrowserApp backup export', () => {
       now: '2026-09-25T09:05:00.000Z',
     })
 
+    const legacyDocument = createKnowledgeDocument({
+      id: 'doc-1', title: 'Release handbook', kind: 'doc',
+      content: '  Original steps\n', projectId: project.id, sourceOfTruth: true,
+    })
     saveWorkspace(storage, {
+      knowledgeDocuments: [legacyDocument],
       projects: [project],
       tasks: [task],
     })
@@ -67,9 +73,15 @@ describe('BrowserApp backup export', () => {
       />,
     )
 
+    expect(screen.queryByRole('link', { name: 'Knowledge' })).toBeNull()
+    expect(document.getElementById('workspace-knowledge')).toBeNull()
+    expect(screen.queryByText(legacyDocument.title)).toBeNull()
+    await user.selectOptions(screen.getByLabelText('Status for Prepare demo'), 'doing')
     await user.type(screen.getByLabelText('Search tasks'), 'demo')
 
     const workspaceBefore = loadWorkspace(storage)
+    expect(workspaceBefore.knowledgeDocuments).toEqual([legacyDocument])
+    expect(workspaceBefore.tasks[0].status).toBe('doing')
     const preferencesBefore = loadViewPreferences(storage)
 
     await user.click(screen.getByRole('button', { name: 'Export backup' }))

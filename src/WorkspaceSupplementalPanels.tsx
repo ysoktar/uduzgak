@@ -1,7 +1,6 @@
 import { AutomationPanel } from './AutomationPanel'
 import { DashboardPanel } from './DashboardPanel'
 import { GoalPanel } from './GoalPanel'
-import { KnowledgePanel } from './KnowledgePanel'
 import type { WorkspaceCommands } from './application/workspace-commands'
 import type { DashboardViewModel } from './domain/dashboard'
 import type { WorkspaceState } from './domain/workspace'
@@ -20,16 +19,6 @@ export function WorkspaceSupplementalPanels({
   return (
     <>
       <DashboardPanel dashboard={dashboard} />
-      <KnowledgePanel
-        state={state}
-        onAddKnowledgeDocument={(title, input) => runAction(() => commands.addKnowledgeDocument(title, input))}
-        onRenameKnowledgeDocument={(documentId, title) => runAction(() => commands.renameKnowledgeDocument(documentId, title))}
-        onChangeKnowledgeDocumentContent={(documentId, content) => runAction(() => commands.changeKnowledgeDocumentContent(documentId, content))}
-        onChangeKnowledgeDocumentKind={(documentId, kind) => runAction(() => commands.changeKnowledgeDocumentKind(documentId, kind))}
-        onChangeKnowledgeDocumentProject={(documentId, projectId) => runAction(() => commands.changeKnowledgeDocumentProject(documentId, projectId))}
-        onChangeKnowledgeDocumentSourceOfTruth={(documentId, sourceOfTruth) => runAction(() => commands.changeKnowledgeDocumentSourceOfTruth(documentId, sourceOfTruth))}
-        onDeleteKnowledgeDocument={(documentId) => runAction(() => commands.deleteKnowledgeDocument(documentId))}
-      />
       <GoalPanel
         state={state}
         onAddGoal={(name, input) => runAction(() => commands.addGoal(name, input))}
