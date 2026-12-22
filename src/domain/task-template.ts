@@ -1,25 +1,9 @@
-import { createChecklistItem } from './checklist'
+import { captureTemplateTask, instantiateTemplateTasks } from './template-tasks'
+import type { TaskTemplateTask } from './template-tasks'
+import type { Task } from './task'
 import { collectTaskSubtreeIds } from './task-hierarchy'
 
-import type { ChecklistItem } from './checklist'
-
-import type { Task, TaskPriority, TaskStatus } from './task'
-
-export interface TaskTemplateChecklistItem {
-  text: string
-  completed: boolean
-}
-
-export interface TaskTemplateTask {
-  key: string
-  title: string
-  status: TaskStatus
-  priority: TaskPriority
-  description?: string
-  estimateMinutes?: number
-  parentTaskKey?: string
-  checklist?: Array<TaskTemplateChecklistItem>
-}
+export type { TaskTemplateChecklistItem, TaskTemplateTask } from './template-tasks'
 
 export interface TaskTemplate {
   id: string
@@ -77,38 +61,7 @@ export function createTaskTemplate(input: CreateTaskTemplateInput): TaskTemplate
     name,
     createdAt: input.now,
     rootTaskKey: input.rootTask.id,
-    tasks: subtree.map((task) => {
-      const blueprint: TaskTemplateTask = {
-        key: task.id,
-        title: task.title,
-        status: task.status,
-        priority: task.priority,
-      }
-
-      if (task.description !== undefined) {
-        blueprint.description = task.description
-      }
-
-      if (task.estimateMinutes !== undefined) {
-        blueprint.estimateMinutes = task.estimateMinutes
-      }
-
-      if (
-        task.parentTaskId !== undefined &&
-        includedIds.has(task.parentTaskId)
-      ) {
-        blueprint.parentTaskKey = task.parentTaskId
-      }
-
-      if (task.checklist !== undefined) {
-        blueprint.checklist = task.checklist.map((item) => ({
-          text: item.text,
-          completed: item.completed,
-        }))
-      }
-
-      return blueprint
-    }),
+    tasks: subtree.map(task => captureTemplateTask(task, includedIds)),
   }
 }
 
@@ -127,18 +80,7 @@ export function instantiateTaskTemplate(
     throw new Error('Task template list is required')
   }
 
-  const taskIds = new Map<string, string>()
-  for (const blueprint of template.tasks) {
-    taskIds.set(blueprint.key, input.nextId())
-  }
-
-  const tasks = template.tasks.map((blueprint) => {
-    const id = taskIds.get(blueprint.key)
-
-    if (id === undefined) {
-      throw new Error('Task template task identity is invalid')
-    }
-
+  const { tasks, taskIds } = instantiateTemplateTasks(template.tasks, 'Task', () => input.nextId(), (blueprint, id) => {
     const task: Task = {
       id,
       projectId,
@@ -147,40 +89,7 @@ export function instantiateTaskTemplate(
       priority: blueprint.priority,
       createdAt: input.now,
     }
-
-    if (listId !== undefined) {
-      task.listId = listId
-    }
-
-    if (blueprint.description !== undefined) {
-      task.description = blueprint.description
-    }
-
-    if (blueprint.estimateMinutes !== undefined) {
-      task.estimateMinutes = blueprint.estimateMinutes
-    }
-
-    if (blueprint.parentTaskKey !== undefined) {
-      const parentTaskId = taskIds.get(blueprint.parentTaskKey)
-
-      if (parentTaskId === undefined) {
-        throw new Error('Task template parent task is invalid')
-      }
-
-      task.parentTaskId = parentTaskId
-    }
-
-    if (blueprint.checklist !== undefined) {
-      task.checklist = blueprint.checklist.map((item) => {
-        const checklistItem: ChecklistItem = createChecklistItem({
-          id: input.nextId(),
-          text: item.text,
-        })
-        checklistItem.completed = item.completed
-        return checklistItem
-      })
-    }
-
+    if (listId !== undefined) {task.listId = listId}
     return task
   })
 
