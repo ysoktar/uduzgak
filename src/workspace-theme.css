@@ -117,6 +117,7 @@ body { background: var(--workspace-page); color: var(--workspace-ink); }
 }
 .workspace-toolbar :is(input,select,button) { min-height: 40px; }
 .workspace-toolbar button:disabled { display: none; }
+.workspace-feedback { overflow-wrap: anywhere; }
 .workspace-selection { margin: 8px 0; gap: 6px 14px; font-size: .8125rem; }
 .workspace-projects > form { max-width: 420px; margin-block: 10px; }
 .workspace-projects .workspace-project {
@@ -252,7 +253,7 @@ body { background: var(--workspace-page); color: var(--workspace-ink); }
   .workspace-toolbar { padding-block: 6px; }
   .workspace-selection { margin-block: 6px; }
   .workspace-project > [aria-label='Board visible summary'] { margin-block: 6px; }
-  .workspace-section-nav a { padding: 6px 8px; font-size: .8125rem; }
+  .workspace-section-nav a { flex: none; padding: 6px 8px; font-size: .8125rem; }
   .workspace-projects .workspace-project { padding: 10px; }
   .workspace-shell { gap: 12px; }
   .workspace-toolbar .workspace-search-field { flex-basis: 100%; }
