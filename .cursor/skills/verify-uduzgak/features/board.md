@@ -10,7 +10,7 @@
 ## Driving it with Playwright
 
 Run `python .cursor/skills/verify-uduzgak/scripts/verify.py --feature board`.
-Create the fixture through the UI, select Board, click the named move action, verify the status selector, and undo the move. Drag the Task into Doing and verify status and Undo. Set a due date to invalidate that Undo, enable daily recurrence, and complete the Task. Verify no Undo is offered, the stored Workspace contains two occurrences with distinct statuses, and both remain after reload.
+Create the fixture through the UI, select Board, click the named move action, verify the status selector, and reject the first Undo write in the disposable browser context. Check the error, unchanged status and stored data, then restore writes and retry Undo. Drag the Task into Doing and verify status and Undo. Set a due date to invalidate that Undo, enable daily recurrence, and complete the Task. Verify no Undo is offered, the stored Workspace contains two occurrences with distinct statuses, and both remain after reload.
 
 ## Gotchas
 

@@ -31,7 +31,7 @@ async function fixture() {
   return {
     store, commands, project, task, user,
     status: () => store.getState().tasks.find(t => t.id === task.id)?.status,
-    failWrites: () => {failWrites = true},
+    failWrites: (fail = true) => {failWrites = fail},
   }
 }
 
@@ -95,8 +95,16 @@ it('validates Board drops and preserves a valid Undo after rejected or no-op dro
   const dataTransfer = { setData: (type: string, value: string) => transfer.set(type, value), getData: (type: string) => transfer.get(type) ?? '', effectAllowed: '' }
   fireEvent.dragStart(screen.getByLabelText('To do board task Alpha notes'), { dataTransfer })
   const doing = within(own).getByLabelText('Drop task into Doing')
+  fireEvent.dragOver(within(other).getByLabelText('Drop task into Doing'), { dataTransfer })
+  expect(document.querySelector('.is-drop-target')).toBeNull()
+  fireEvent.dragOver(doing, { dataTransfer })
+  expect(doing.classList.contains('is-drop-target')).toBe(true)
+  fireEvent.dragEnd(screen.getByLabelText('To do board task Alpha notes'))
+  expect(document.querySelector('.is-drop-target')).toBeNull()
+  fireEvent.dragStart(screen.getByLabelText('To do board task Alpha notes'), { dataTransfer })
   fireEvent.dragOver(doing, { dataTransfer })
   fireEvent.drop(doing, { dataTransfer })
+  expect(document.querySelector('.is-drop-target')).toBeNull()
   expect(status()).toBe('doing')
   expect(store.getState().tasks).toHaveLength(1)
   expect(feedback().textContent).toContain('Moved Alpha notes into doing')
@@ -121,6 +129,7 @@ it('retains an unused reversal across a view switch but invalidates it after ano
   expect(status()).toBe('todo')
   await user.click(action('Move Alpha notes to Doing'))
   await user.selectOptions(selector(), 'done')
+  expect(feedback().textContent).toBe('')
   expect(document.activeElement).toBe(selector())
   expect(undo()).toBeNull()
   await user.click(action('Move Alpha notes to Doing'))
@@ -171,6 +180,19 @@ it('does not announce a successful move or create Undo when persistence fails', 
   expect(status()).toBe('todo')
   expect(screen.getByRole('alert').textContent).toContain('Storage unavailable')
   expect(feedback().textContent).toContain('Could not move')
+  expect(undo()).toBeNull()
+})
+
+it('lets the user retry Undo after a rejected save', async () => {
+  const { user, status, failWrites } = await fixture()
+  await user.click(action('Move Alpha notes to Doing'))
+  failWrites()
+  await user.click(undo()!)
+  expect(status()).toBe('doing')
+  expect(feedback().textContent).toContain('Storage unavailable')
+  failWrites(false)
+  await user.click(undo()!)
+  expect(status()).toBe('todo')
   expect(undo()).toBeNull()
 })
 

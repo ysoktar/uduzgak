@@ -1,4 +1,4 @@
-import { BoardStatusActions, boardStatusLabel, startBoardDrag } from './BoardStatusInteraction'
+import { BoardStatusActions, boardStatusLabel } from './BoardStatusInteraction'
 import type { useBoardStatusInteraction } from './BoardStatusInteraction'
 import { RelativeReorder } from './RelativeReorder'
 import { TaskActionDisclosure } from './TaskActionDisclosure'
@@ -59,7 +59,8 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
   return (
     <li
       draggable={viewMode === 'board'}
-      onDragStart={viewMode === 'board' ? event => startBoardDrag(event, task.id) : undefined}
+      onDragStart={viewMode === 'board' ? event => props.board.startDrag(event, task) : undefined}
+      onDragEnd={viewMode === 'board' ? props.board.endDrag : undefined}
       className={viewMode === 'board' ? 'task-work-item task-board-card' : 'task-work-item'}
       aria-label={viewMode === 'board' ? `${boardStatusLabel(task.status)} board task ${task.title}` : undefined}
     >

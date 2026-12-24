@@ -241,6 +241,19 @@ textarea {
   background: #f5f7fa;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .task-board-column {
+    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+  }
+}
+
+.task-board-column.is-drop-target {
+  border-color: var(--workspace-accent);
+  outline: 2px dashed var(--workspace-accent);
+  outline-offset: -4px;
+  background: #e6f1ff;
+}
+
 .task-board-heading {
   padding: 4px 6px;
   overflow-wrap: anywhere;

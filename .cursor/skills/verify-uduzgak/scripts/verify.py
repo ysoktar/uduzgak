@@ -2,6 +2,7 @@
 """Run isolated real-browser journeys against uduzgak, retaining evidence."""
 import argparse
 import base64
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -57,6 +58,22 @@ def create_workspace(page):
 def snapshot(page, evidence, label):
     page.screenshot(path=evidence / f'{label}.png', full_page=True)
     (evidence / f'{label}.aria.txt').write_text(page.locator('body').aria_snapshot(), encoding='utf-8')
+
+
+@contextmanager
+def reject_workspace_writes(page):
+    page.evaluate("""() => {
+        const original = Storage.prototype.setItem;
+        window.verifyRestoreStorage = () => {Storage.prototype.setItem = original};
+        Storage.prototype.setItem = function(key, value) {
+            if (key === 'workspace-app.workspace') throw new Error('Synthetic storage unavailable');
+            return original.call(this, key, value);
+        };
+    }""")
+    try:
+        yield
+    finally:
+        page.evaluate("() => {window.verifyRestoreStorage(); delete window.verifyRestoreStorage}")
 
 
 def stored_workspace(page):
@@ -252,15 +269,7 @@ def run_feature(feature, browser, url, evidence):
             page.get_by_role('button', name=f'Open details for {TASK}', exact=True).click()
             title = page.get_by_label(f'Title for {TASK}', exact=True)
             save = page.get_by_role('button', name=f'Save title for {TASK}', exact=True)
-            page.evaluate("""() => {
-                const original = Storage.prototype.setItem;
-                window.verifyRestoreStorage = () => {Storage.prototype.setItem = original};
-                Storage.prototype.setItem = function(key, value) {
-                    if (key === 'workspace-app.workspace') throw new Error('Synthetic storage unavailable');
-                    return original.call(this, key, value);
-                };
-            }""")
-            try:
+            with reject_workspace_writes(page):
                 title.fill('Retained verification draft')
                 save.click()
                 expect(page.get_by_role('alert').filter(has_text='Synthetic storage unavailable')).to_be_visible()
@@ -273,8 +282,6 @@ def run_feature(feature, browser, url, evidence):
                 expect(page.get_by_role('alert').filter(has_text='Synthetic storage unavailable')).to_be_visible()
                 assert stored_workspace(page) == before
                 snapshot(page, evidence, 'workspace-rejected-edit')
-            finally:
-                page.evaluate("() => {window.verifyRestoreStorage(); delete window.verifyRestoreStorage}")
             save.click()
             page.get_by_role('button', name=f'Save project description for {PROJECT}', exact=True).click()
             expect(page.get_by_label('Status for Retained verification draft', exact=True)).to_have_value('doing')
@@ -340,7 +347,14 @@ def run_feature(feature, browser, url, evidence):
             page.get_by_role('button', name=f'Move {TASK} to Doing', exact=True).click()
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('doing')
             snapshot(page, evidence, 'board-moved')
-            page.get_by_role('button', name='Undo Board status change', exact=True).click()
+            undo = page.get_by_role('button', name='Undo Board status change', exact=True)
+            before = stored_workspace(page)
+            with reject_workspace_writes(page):
+                undo.click()
+                expect(page.get_by_role('status', name='Board drag result')).to_contain_text('Synthetic storage unavailable')
+                expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('doing')
+                assert stored_workspace(page) == before
+            undo.click()
             expect(page.get_by_label(f'Status for {TASK}', exact=True)).to_have_value('todo')
             page.get_by_label(f'To do board task {TASK}', exact=True).get_by_text(TASK, exact=True).drag_to(
                 page.get_by_label('Drop task into Doing', exact=True)
