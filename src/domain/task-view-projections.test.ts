@@ -71,5 +71,13 @@ it('carries a group across pages and counts only tasks across project boundaries
     groups: [{ label: 'To do', tasks: [open[100]] }, { label: 'Done', tasks: [done] }],
   })
   expect(createTaskPage({ ...input, matches: [] }).sections.every(section => !section.onOtherPage)).toBe(true)
-  expect(createTaskPage({ ...input, mode: 'board' }).visibleTasks).toEqual(input.matches)
+  const board = createTaskPage({ ...input, mode: 'board' })
+  expect(board.visibleTasks).toEqual([done, ...open.slice(0, 99)])
+  expect(board.sections[1].onOtherPage).toBe(true)
+  const boardEnd = createTaskPage({ ...input, mode: 'board', requestedPage: 2 })
+  expect(boardEnd.visibleTasks).toEqual([open[99], open[100], last])
+  expect(boardEnd.sections[1].projection).toMatchObject({
+    columns: [{ tasks: [last] }, { tasks: [] }, { tasks: [] }],
+  })
+  expect(createTaskPage({ ...input, mode: 'calendar' }).visibleTasks).toEqual(input.matches)
 })
