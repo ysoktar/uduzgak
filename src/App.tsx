@@ -32,7 +32,7 @@ import { GanttViewControls } from './GanttViewControls'
 import { WorkspaceProjectNavigation } from './WorkspaceProjectNavigation'
 import { useGanttInteraction } from './GanttInteraction'
 import { GanttProjectOverview } from './GanttProjectOverview'
-import { createTaskPage, listPageSize } from './domain/task-view-projections'
+import { createTaskPage, taskPageSize } from './domain/task-view-projections'
 import { selectVisibleTasks } from './domain/visible-task-selection'
 import { deriveWorkspaceTaskIndex } from './domain/workspace-task-view-index'
 import { summarizeTasks } from './domain/task-summary'
@@ -237,11 +237,12 @@ export function App({
     customFields,
     effectiveCustomFieldSort,
   )
-  const [listPage, setListPage] = useState({ preferences: viewPreferences, number: 1 })
+  const pageLabel = taskViewMode === 'board' ? 'Board page' : 'Task list page'
+  const [requestedPage, setRequestedPage] = useState({ preferences: viewPreferences, number: 1 })
   const { page, pageCount, sections, visibleTasks } = createTaskPage({
     mode: taskViewMode, group: taskGroup, matches, projects: visibleProjects,
     listsByProject: index.listsByProject,
-    requestedPage: listPage.preferences === viewPreferences ? listPage.number : 1,
+    requestedPage: requestedPage.preferences === viewPreferences ? requestedPage.number : 1,
   })
   const detailTask = detailTaskId === null ? undefined : index.activeTasksById.get(detailTaskId)
   const selectedTask = detailTask && visibleProjectIds.has(detailTask.projectId) ? detailTask : undefined
@@ -369,15 +370,15 @@ export function App({
       </div>
       {pageCount > 1 ? (
         <label>
-          Task list page
-          <select aria-label="Task list page" value={page}
+          {pageLabel}
+          <select aria-label={pageLabel} value={page}
             onChange={event => {
               setDetailTaskId(null)
-              setListPage({ preferences: viewPreferences, number: Number(event.target.value) })
+              setRequestedPage({ preferences: viewPreferences, number: Number(event.target.value) })
             }}>
             {Array.from({ length: pageCount }, (_, i) => (
               <option key={i} value={i + 1}>
-                {i + 1} ({i * listPageSize + 1} to {Math.min((i + 1) * listPageSize, matches.length)} of {matches.length})
+                {i + 1} ({i * taskPageSize + 1} to {Math.min((i + 1) * taskPageSize, matches.length)} of {matches.length})
               </option>
             ))}
           </select>
@@ -531,6 +532,7 @@ export function App({
                       <p role="status" aria-label="Board visible summary">
                         {tasks.length} of {projectTasks.length} tasks visible
                       </p>
+                      {onOtherPage ? <p>Matching tasks are on another page.</p> : null}
                       <p id={`board-keyboard-help-${project.id}`}>Use status buttons or the status selector to move tasks without dragging.</p>
                     </>
                   ) : null}
