@@ -118,6 +118,7 @@ body { background: var(--workspace-page); color: var(--workspace-ink); }
 .workspace-toolbar :is(input,select,button) { min-height: 40px; }
 .workspace-toolbar button:disabled { display: none; }
 .workspace-feedback { overflow-wrap: anywhere; }
+.task-detail-panel { overflow-x: auto; }
 .workspace-selection { margin: 8px 0; gap: 6px 14px; font-size: .8125rem; }
 .workspace-projects > form { max-width: 420px; margin-block: 10px; }
 .workspace-projects .workspace-project {
