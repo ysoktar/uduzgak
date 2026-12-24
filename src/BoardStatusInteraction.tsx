@@ -11,6 +11,10 @@ const labels: Record<TaskStatus, string> = { todo: 'To do', doing: 'Doing', done
 
 export const boardStatusLabel = (status: TaskStatus) => labels[status]
 
+function isNode(target: EventTarget | null): target is Node {
+  return target !== null && 'nodeType' in target
+}
+
 type ChangeStatus = (taskId: string, status: TaskStatus) => TaskStatusTransition | undefined
 
 interface PendingUndo {
@@ -60,8 +64,43 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
     if (keyboard) {pendingFocus.current = task.id}
   }
 
+  const dragged = useRef<Task | null>(null)
+  const highlighted = useRef<HTMLElement | null>(null)
+
+  function startDrag(event: DragEvent, task: Task) {
+    dragged.current = task
+    event.dataTransfer.setData(dragType, task.id)
+    event.dataTransfer.effectAllowed = 'move'
+  }
+
+  function highlight(target: HTMLElement | null) {
+    if (highlighted.current === target) {return}
+    highlighted.current?.classList.remove('is-drop-target')
+    target?.classList.add('is-drop-target')
+    highlighted.current = target
+  }
+
+  function dragOver(event: DragEvent<HTMLLIElement>, projectId: string, status: TaskStatus) {
+    event.preventDefault()
+    const task = dragged.current
+    highlight(task?.projectId === projectId && task.status !== status ? event.currentTarget : null)
+  }
+
+  function dragLeave(event: DragEvent<HTMLLIElement>) {
+    if (highlighted.current !== event.currentTarget) {return}
+    const next = event.relatedTarget
+    if (isNode(next) && event.currentTarget.contains(next)) {return}
+    highlight(null)
+  }
+
+  function endDrag() {
+    highlight(null)
+    dragged.current = null
+  }
+
   function drop(event: DragEvent, projectId: string, status: TaskStatus) {
     event.preventDefault()
+    endDrag()
     const id = event.dataTransfer.getData(dragType)
     if (!id) {
       setMessage('No task selected for Board drop')
@@ -81,26 +120,30 @@ export function useBoardStatusInteraction(tasks: Array<Task>, changeStatus?: Cha
 
   function restore(keyboard: boolean) {
     if (!undo) {return}
-    setPendingUndo(null)
     try {
-      if (!undo.reversal.restore()) {
+      const restored = undo.reversal.restore()
+      setPendingUndo(null)
+      if (!restored) {
         setMessage('Board status change is no longer available to undo')
         return
       }
       setMessage(`Restored ${undo.title} to ${labels[undo.previousStatus]}`)
       if (keyboard) {pendingFocus.current = undo.taskId}
     } catch (error) {
-      setMessage(errorMessage(error))
+      setMessage(`Could not undo the move of ${undo.title}. ${errorMessage(error)}`)
     }
   }
 
   function select(taskId: string, status: TaskStatus, restoreFocus = false) {
     const result = changeStatus?.(taskId, status)
     if (restoreFocus && result) {pendingFocus.current = taskId}
-    setPendingUndo(null)
+    if (result) {
+      setMessage('')
+      setPendingUndo(null)
+    }
   }
 
-  return { message, setMessage, undo, move, drop, restore, select }
+  return { message, setMessage, undo, move, startDrag, dragOver, dragLeave, endDrag, drop, restore, select }
 }
 
 type Interaction = ReturnType<typeof useBoardStatusInteraction>
@@ -161,7 +204,8 @@ export function BoardColumn({ projectId, status, count, interaction, children }:
       className="task-board-column"
       aria-describedby={`board-keyboard-help-${projectId}`}
       aria-label={`Drop task into ${label}`}
-      onDragOver={event => event.preventDefault()}
+      onDragOver={event => interaction.dragOver(event, projectId, status)}
+      onDragLeave={interaction.dragLeave}
       onDrop={event => interaction.drop(event, projectId, status)}
     >
       <div className="task-board-heading" role="group" aria-label={`${label} Board column`}>
@@ -172,9 +216,4 @@ export function BoardColumn({ projectId, status, count, interaction, children }:
       <ul className="task-board-stack" aria-label={`${label} tasks`}>{children}</ul>
     </li>
   )
-}
-
-export function startBoardDrag(event: DragEvent, taskId: string) {
-  event.dataTransfer.setData(dragType, taskId)
-  event.dataTransfer.effectAllowed = 'move'
 }
