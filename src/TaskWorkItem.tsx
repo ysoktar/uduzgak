@@ -58,6 +58,7 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
   const { task, viewMode, detailsOpen, selected, onOpenDetails, onSelect } = props
   return (
     <li
+      data-priority={task.priority}
       draggable={viewMode === 'board'}
       onDragStart={viewMode === 'board' ? event => props.board.startDrag(event, task) : undefined}
       onDragEnd={viewMode === 'board' ? props.board.endDrag : undefined}
@@ -88,12 +89,52 @@ export function TaskWorkItemControls({
   onChangeTaskPriority, onChangeTaskStartDate, onChangeTaskDueDate,
   onDuplicateTask, onSaveTaskTemplate, onArchiveTask, onDeleteTask,
 }: Omit<TaskWorkItemProps, 'detailsOpen' | 'selected' | 'onOpenDetails' | 'onSelect'>) {
+  const dates = (
+    <>
+      {onChangeTaskStartDate ? (
+        <div className="task-quick-field">
+          <label htmlFor={`task-start-date-${task.id}`}>
+            Start date
+          </label>
+          <input
+            id={`task-start-date-${task.id}`}
+            aria-label={`Start date for ${task.title}`}
+            type="date"
+            value={task.startDate ?? ''}
+            onChange={(event) =>
+              onChangeTaskStartDate(
+                task.id,
+                event.target.value || null,
+              )
+            }
+          />
+        </div>
+      ) : null}
+
+      {onChangeTaskDueDate ? (
+        <div className="task-quick-field">
+          <label htmlFor={`task-due-date-${task.id}`}>
+            Due date
+          </label>
+          <input
+            id={`task-due-date-${task.id}`}
+            aria-label={`Due date for ${task.title}`}
+            type="date"
+            value={task.dueDate ?? ''}
+            onChange={(event) =>
+              onChangeTaskDueDate(
+                task.id,
+                event.target.value || null,
+              )
+            }
+          />
+        </div>
+      ) : null}
+    </>
+  )
   return (
     <>
-      {viewMode === 'board' && canChangeStatus ? (
-        <BoardStatusActions task={task} interaction={board} />
-      ) : null}
-      <span
+      <span hidden={viewMode === 'board' && immediateSubtaskCount === 0}
         aria-label={`Subtask count for ${task.title}`}
       >
         {immediateSubtaskCount}{' '}
@@ -203,47 +244,19 @@ export function TaskWorkItemControls({
           </div>
         ) : null}
 
-        {onChangeTaskStartDate ? (
-          <div className="task-quick-field">
-            <label htmlFor={`task-start-date-${task.id}`}>
-              Start date
-            </label>
-            <input
-              id={`task-start-date-${task.id}`}
-              aria-label={`Start date for ${task.title}`}
-              type="date"
-              value={task.startDate ?? ''}
-              onChange={(event) =>
-                onChangeTaskStartDate(
-                  task.id,
-                  event.target.value || null,
-                )
-              }
-            />
-          </div>
-        ) : null}
-
-        {onChangeTaskDueDate ? (
-          <div className="task-quick-field">
-            <label htmlFor={`task-due-date-${task.id}`}>
-              Due date
-            </label>
-            <input
-              id={`task-due-date-${task.id}`}
-              aria-label={`Due date for ${task.title}`}
-              type="date"
-              value={task.dueDate ?? ''}
-              onChange={(event) =>
-                onChangeTaskDueDate(
-                  task.id,
-                  event.target.value || null,
-                )
-              }
-            />
-          </div>
-        ) : null}
+        {viewMode === 'board' && (onChangeTaskStartDate || onChangeTaskDueDate) ? (
+          <details className="board-dates">
+            <summary aria-label={`Dates for ${task.title}`}>
+              {task.dueDate ? `Due ${task.dueDate}` : task.startDate ? `Starts ${task.startDate}` : 'Set dates'}
+            </summary>
+            {dates}
+          </details>
+        ) : dates}
       </div>
 
+      {viewMode === 'board' && canChangeStatus ? (
+        <BoardStatusActions task={task} interaction={board} />
+      ) : null}
       <TaskActionDisclosure task={task} onDuplicateTask={onDuplicateTask}
         onSaveTaskTemplate={onSaveTaskTemplate} onArchiveTask={onArchiveTask}
         onDeleteTask={onDeleteTask} reportError={reportError}

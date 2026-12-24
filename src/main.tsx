@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 
 import { BrowserApp } from './BrowserApp'
 import './styles.css'
+import './workspace-theme.css'
 
 const rootElement = document.getElementById('root')
 
