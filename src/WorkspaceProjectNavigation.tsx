@@ -2,6 +2,7 @@ import type { Area } from './domain/area'
 import type { Project } from './domain/project'
 
 interface ProjectNavigationProps {
+  creator?: React.ReactNode
   areas: ReadonlyArray<Area>
   projects: ReadonlyArray<Project>
   selected: string
@@ -14,7 +15,7 @@ function projectLabel(project: Project, count: number) {
 }
 
 /** The desktop project tree and narrow-screen picker use the same selection. */
-export function WorkspaceProjectNavigation({ areas, projects, selected, countTasks, onSelect }: ProjectNavigationProps) {
+export function WorkspaceProjectNavigation({ creator, areas, projects, selected, countTasks, onSelect }: ProjectNavigationProps) {
   const knownAreas = new Set(areas.map(area => area.id))
   const groups = new Map<string | undefined, Array<Project>>()
   for (const project of projects) {
@@ -62,6 +63,7 @@ export function WorkspaceProjectNavigation({ areas, projects, selected, countTas
           })}
         </select>
       </div>
+      <div id="project-create">{creator}</div>
     </aside>
   )
 }

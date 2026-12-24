@@ -75,6 +75,7 @@ describe('WorkspaceRoot saved Task views', () => {
       />,
     )
 
+    await user.click(screen.getByRole('button', { name: 'Show task filters' }))
     await user.click(
       screen.getByRole('button', {
         name: 'Apply saved view Camera review',

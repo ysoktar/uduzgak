@@ -42,6 +42,7 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
           {dashboard.taskStatus.map((item) => (
             <p key={item.key}>
               {item.label}: {item.count} ({formatPercent(item.percent)})
+              <progress aria-label={item.label} max={100} value={item.percent} />
             </p>
           ))}
         </div>
@@ -53,6 +54,7 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
           {dashboard.taskPriority.map((item) => (
             <p key={item.key}>
               {item.label}: {item.count} ({formatPercent(item.percent)})
+              <progress aria-label={item.label} max={100} value={item.percent} />
             </p>
           ))}
         </div>
@@ -77,6 +79,7 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
           {dashboard.projects.map((project) => (
             <p key={project.projectId}>
               {project.projectName}: {project.doneTasks} / {project.totalTasks} ({formatPercent(project.completionPercent)})
+              <progress aria-label={project.projectName} max={100} value={project.completionPercent} />
             </p>
           ))}
         </div>
@@ -89,6 +92,7 @@ export function DashboardPanel({ dashboard }: DashboardPanelProps) {
           {dashboard.goals.map((goal) => (
             <p key={goal.goalId}>
               {goal.goalName}: {goal.currentValue} / {goal.targetValue} ({formatPercent(goal.percent)})
+              <progress aria-label={goal.goalName} max={100} value={goal.percent} />
             </p>
           ))}
         </div>

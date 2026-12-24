@@ -38,8 +38,8 @@ export function WorkspaceProjectManagement({
   onMoveProjectAfter, onArchiveProject, onDeleteProject, onSaveProjectTemplate,
 }: WorkspaceProjectManagementProps) {
   return (
-    <div className="project-management" tabIndex={-1} id={`project-management-${project.id}`}>
-      <h3>Project management</h3>
+    <details className="project-management" tabIndex={-1} id={`project-management-${project.id}`}>
+      <summary><h3>Project management</h3></summary>
       {onMoveProjectBefore ? (
         <div className="workspace-native-drag">
           <button type="button" draggable aria-label={`Drag project ${project.name}`}
@@ -235,6 +235,6 @@ export function WorkspaceProjectManagement({
           Delete project {project.name}
         </button>
       ) : null}
-    </div>
+    </details>
   )
 }
