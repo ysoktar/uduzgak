@@ -14,7 +14,7 @@ import type { TaskTimelineItem } from './task-timeline'
 import type { TaskViewMode } from './view-preferences'
 import { groupByProject } from './workspace-task-view-index'
 
-export const listPageSize = 100
+export const taskPageSize = 100
 
 interface TaskPageInput {
   mode: TaskViewMode
@@ -50,21 +50,25 @@ function projectView(mode: Exclude<TaskViewMode, 'list'>, tasks: Array<Task>, li
 
 /** Count tasks across projects. A heading never consumes a page slot. */
 export function createTaskPage({ mode, group, matches, projects, listsByProject, requestedPage }: TaskPageInput) {
-  const pageCount = mode === 'list' ? Math.max(1, Math.ceil(matches.length / listPageSize)) : 1
+  const paged = mode === 'list' || mode === 'board'
+  const pageCount = paged ? Math.max(1, Math.ceil(matches.length / taskPageSize)) : 1
   const page = Math.min(Math.max(1, requestedPage), pageCount)
-  const start = (page - 1) * listPageSize
-  const end = start + listPageSize
+  const start = (page - 1) * taskPageSize
+  const end = start + taskPageSize
   const byProject = groupByProject(matches)
   let offset = 0
   const sections = projects.map(project => {
     const projectLists = listsByProject.get(project.id) ?? []
     const matched = byProject.get(project.id) ?? []
-    if (mode !== 'list') {
-      return { project, projectLists, tasks: matched, onOtherPage: false, projection: projectView(mode, matched, projectLists) }
-    }
-
     const first = offset
     offset += matched.length
+    if (mode !== 'list') {
+      const tasks = pageCount > 1
+        ? matched.slice(Math.max(0, start - first), Math.max(0, end - first))
+        : matched
+      return { project, projectLists, tasks, onOtherPage: matched.length > 0 && tasks.length === 0, projection: projectView(mode, tasks, projectLists) }
+    }
+
     const groups: Array<TaskGroupBucket> = []
     if (first < end && offset > start) {
       let position = first

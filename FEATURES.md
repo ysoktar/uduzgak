@@ -27,7 +27,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 | Capability | Implemented behavior |
 | --- | --- |
 | List | Flat or grouped by status, priority or List. Pages show up to 100 tasks. Search covers all matches and bulk edits apply to the current page. |
-| Board | Independent To do/Doing/Done task stacks with full-column drop targets; pointer and keyboard moves, filter reset and safe one-step Undo |
+| Board | Pages of up to 100 tasks split into To do, Doing and Done. Search covers all pages and bulk edits apply to visible cards. Full-column drop targets, pointer and keyboard moves, filter reset and safe one-step Undo |
 | Calendar | Month grids with due-date entries, a narrow-screen agenda, undated Tasks last |
 | Table | Single selectable row per Task with status, priority, due date and list; edit in the shared details panel |
 | Timeline | Single selectable entry per Task in due-date order, undated Tasks last; edit in the shared details panel |
