@@ -157,7 +157,7 @@ export function App({
 }: AppProps) {
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null)
   const [activityHistoryOpen, setActivityHistoryOpen] = useState(false)
-  const [filtersOpen, setShowTaskFilters] = useState<boolean>()
+  const [showTaskFilters, setShowTaskFilters] = useState(false)
   const taskSearchRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     function handleTaskSearchShortcut(event: KeyboardEvent) {
@@ -186,7 +186,6 @@ export function App({
   const [error, setError] = useState<string | null>(null)
   const customFields = state.customFields ?? []
   const view = useTaskViewPreferences(initialViewPreferences, customFields, onViewPreferencesChange, setError)
-  const showTaskFilters = filtersOpen ?? (view.mode !== 'board')
   const { preferences: viewPreferences, update: updatePreferences, group: taskGroup, mode: taskViewMode } = view
   const { projectView, query: searchQuery, status: statusFilter, priority: priorityFilter, dueDate: dueDateFilter, sort: taskSort } = viewPreferences
   const { effectiveFilter: effectiveCustomFieldFilter, effectiveSort: effectiveCustomFieldSort } = view.custom
@@ -322,11 +321,12 @@ export function App({
         <h1>uduzgak</h1>
       </header>
       <main data-view={taskViewMode} id="workspace-content" tabIndex={-1} className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
-      <WorkspaceProjectNavigation areas={areas} projects={activeProjects} selected={effectiveProjectView}
+      <WorkspaceProjectNavigation creator={<ProjectCreator editing={hierarchy.project} />} areas={areas} projects={activeProjects} selected={effectiveProjectView}
         countTasks={projectId => index.tasksByProject.get(projectId)?.length ?? 0}
         onSelect={projectId => {setDetailTaskId(null); updatePreferences({ projectView: projectId })}} />
       <div className="workspace-main-content">
       <div className="workspace-overview">
+        <div className="view-heading">{activeProjects.find(project => project.id === effectiveProjectView)?.name ?? 'All projects'}</div>
         <nav aria-label="Workspace navigation" className="workspace-navigation">
           <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
           <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
@@ -458,11 +458,10 @@ export function App({
           <a href="#project-create">Go to project creation</a>
         </div>
       ) : null}
-      <span id="project-create" />
-      <ProjectCreator editing={hierarchy.project} />
+
 
       {taskViewMode === 'gantt' && activeProjects.length > 0 ? (
-        <GanttViewControls {...gantt.controls} />
+        <div className="schedule-tools"><GanttViewControls {...gantt.controls} /></div>
       ) : null}
 
       {activeProjects.length === 0 ? (
@@ -512,7 +511,10 @@ export function App({
                 <p className="project-visible-count">
                   Showing {tasks.length} of {projectTasks.length} tasks
                 </p>
-                <a className="project-management-link" href={`#project-management-${encodeURIComponent(project.id)}`}>
+                <a className="project-management-link" onClick={() => {
+                  const panel = document.getElementById(`project-management-${project.id}`)
+                  panel?.setAttribute('open', '')
+                }} href={`#project-management-${encodeURIComponent(project.id)}`}>
                   Manage project
                 </a>
               </div>
@@ -584,35 +586,36 @@ export function App({
         })
       )}
 
-
-      <WorkspaceMetadataPanels
-        areas={areas}
-        activeProjects={activeProjects}
-        customFields={customFields}
-        people={people}
-        tags={tags}
-        setError={setError}
-        clearTaskFieldDrafts={customFieldEditing.clearField}
-        onAddCustomFieldOption={onAddCustomFieldOption}
-        onChangeCustomFieldType={onChangeCustomFieldType}
-        onConfigureCustomFieldFormula={onConfigureCustomFieldFormula}
-        onCreateArea={onCreateArea}
-        onCreateCustomField={onCreateCustomField}
-        onCreatePerson={onCreatePerson}
-        onCreateTag={onCreateTag}
-        onDeleteArea={onDeleteArea}
-        onDeleteCustomField={onDeleteCustomField}
-        onDeleteCustomFieldOption={onDeleteCustomFieldOption}
-        onDeletePerson={onDeletePerson}
-        onDeleteTag={onDeleteTag}
-        onMoveArea={onMoveArea}
-        onRenameArea={onRenameArea}
-        onRenameCustomField={onRenameCustomField}
-        onRenameCustomFieldOption={onRenameCustomFieldOption}
-        onRenamePerson={onRenamePerson}
-        onRenameTag={onRenameTag}
-      />
-
+      <details className="workspace-setup">
+        <summary>Areas, custom fields, people and tags</summary>
+        <WorkspaceMetadataPanels
+          areas={areas}
+          activeProjects={activeProjects}
+          customFields={customFields}
+          people={people}
+          tags={tags}
+          setError={setError}
+          clearTaskFieldDrafts={customFieldEditing.clearField}
+          onAddCustomFieldOption={onAddCustomFieldOption}
+          onChangeCustomFieldType={onChangeCustomFieldType}
+          onConfigureCustomFieldFormula={onConfigureCustomFieldFormula}
+          onCreateArea={onCreateArea}
+          onCreateCustomField={onCreateCustomField}
+          onCreatePerson={onCreatePerson}
+          onCreateTag={onCreateTag}
+          onDeleteArea={onDeleteArea}
+          onDeleteCustomField={onDeleteCustomField}
+          onDeleteCustomFieldOption={onDeleteCustomFieldOption}
+          onDeletePerson={onDeletePerson}
+          onDeleteTag={onDeleteTag}
+          onMoveArea={onMoveArea}
+          onRenameArea={onRenameArea}
+          onRenameCustomField={onRenameCustomField}
+          onRenameCustomFieldOption={onRenameCustomFieldOption}
+          onRenamePerson={onRenamePerson}
+          onRenameTag={onRenameTag}
+        />
+      </details>
       <WorkspaceTemplates
         taskTemplates={state.taskTemplates ?? []}
         projectTemplates={state.projectTemplates ?? []}

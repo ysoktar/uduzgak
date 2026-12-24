@@ -325,6 +325,7 @@ describe('WorkspaceRoot clear task filters', () => {
 
     render(<WorkspaceRoot store={store} commands={commands} />)
 
+    await user.click(screen.getByRole('button', { name: 'Show task filters' }))
     await user.type(screen.getByLabelText('Search tasks'), 'safety')
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'done')
     await user.selectOptions(

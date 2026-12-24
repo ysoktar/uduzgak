@@ -57,6 +57,7 @@ function GoalEditor({
   return (
     <article>
       <h3>{goal.name}</h3>
+      <progress aria-label={goal.name} max={100} value={progress.percent} />
 
       <form
         onSubmit={(event) => {
@@ -200,7 +201,7 @@ export function GoalPanel({
   return (
     <section id="workspace-goals" tabIndex={-1} aria-label="Goals">
       <h2>Goals</h2>
-      <form onSubmit={addGoal}>
+      <form className="creation-form" onSubmit={addGoal}>
         <label htmlFor="new-goal-name">New Goal name</label>
         <input
           id="new-goal-name"
@@ -235,6 +236,7 @@ export function GoalPanel({
         <button type="submit">Add Goal</button>
       </form>
 
+      {!state.goals?.length ? <p>Add a goal to track a number or the tasks you complete.</p> : null}
       {(state.goals ?? []).map((goal) => (
         <GoalEditor
           key={goal.id}

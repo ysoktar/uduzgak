@@ -19,7 +19,7 @@ export function TaskCalendarView({ sections, interaction }: {
     return (
       <ul className="calendar-tasks">
         {section.tasks.map(task => (
-          <li key={task.id} aria-label={`${section.label} calendar task ${task.title}`}>
+          <li key={task.id} data-status={task.status} aria-label={`${section.label} calendar task ${task.title}`}>
             <TaskRowHeading taskId={task.id} title={task.title} interaction={interaction} />
           </li>
         ))}

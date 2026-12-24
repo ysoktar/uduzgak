@@ -24,6 +24,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for engineering rules and
 
 ## Views and productivity
 
+Switch views with the toolbar buttons or the compact selector on narrow screens.
+Use **Show task filters** to sort, filter or save a view. Create projects in the
+project sidebar or below the mobile picker. Open **Manage project** for lists
+and project settings. Expand **Areas, custom fields, people and tags** below
+the projects to manage shared fields.
+
 | Capability | Implemented behavior |
 | --- | --- |
 | List | Flat or grouped by status, priority or List. Pages show up to 100 tasks. Search covers all matches and bulk edits apply to the current page. |

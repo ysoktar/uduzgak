@@ -130,6 +130,7 @@ export function GanttProjectOverview({ projectName, tasks, relationships, gantt,
           return (
             <li
               key={item.task.id}
+              data-status={item.task.status}
               className={criticalRow?.isCritical ? 'task-gantt-critical' : undefined}
               aria-label={
                 item.isScheduled

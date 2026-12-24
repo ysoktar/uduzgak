@@ -58,6 +58,7 @@ export function TaskWorkItem(props: TaskWorkItemProps) {
   const { task, viewMode, detailsOpen, selected, onOpenDetails, onSelect } = props
   return (
     <li
+      data-status={task.status}
       data-priority={task.priority}
       draggable={viewMode === 'board'}
       onDragStart={viewMode === 'board' ? event => props.board.startDrag(event, task) : undefined}
@@ -99,6 +100,7 @@ export function TaskWorkItemControls({
           <input
             id={`task-start-date-${task.id}`}
             aria-label={`Start date for ${task.title}`}
+            title="Start date"
             type="date"
             value={task.startDate ?? ''}
             onChange={(event) =>
@@ -119,6 +121,7 @@ export function TaskWorkItemControls({
           <input
             id={`task-due-date-${task.id}`}
             aria-label={`Due date for ${task.title}`}
+            title="Due date"
             type="date"
             value={task.dueDate ?? ''}
             onChange={(event) =>
@@ -134,7 +137,7 @@ export function TaskWorkItemControls({
   )
   return (
     <>
-      <span hidden={viewMode === 'board' && immediateSubtaskCount === 0}
+      <span hidden={immediateSubtaskCount === 0}
         aria-label={`Subtask count for ${task.title}`}
       >
         {immediateSubtaskCount}{' '}

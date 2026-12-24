@@ -4,6 +4,10 @@ import type { useTaskViewPreferences } from './useTaskViewPreferences'
 import { isTaskViewMode } from './domain/view-preferences'
 import { selectValue, taskStatuses, taskPriorities } from './select-value'
 
+import { WorkspaceIcon } from './WorkspaceIcon'
+
+const views = ['list', 'board', 'calendar', 'table', 'timeline', 'gantt'] as const
+
 interface TaskViewToolbarProps {
   view: ReturnType<typeof useTaskViewPreferences>
   taskSearchRef: RefObject<HTMLInputElement | null>
@@ -24,12 +28,21 @@ export function TaskViewToolbar({ view, taskSearchRef, showTaskFilters, onToggle
 
   return (
     <>
+      <div role="group" aria-label="Task views" className="view-switcher">
+        {views.map(mode => (
+          <button type="button" key={mode} aria-pressed={taskViewMode === mode}
+            onClick={() => changeTaskViewMode(mode)}>
+            <WorkspaceIcon name={mode} />{mode[0]?.toUpperCase()}{mode.slice(1)}
+          </button>
+        ))}
+      </div>
       <div className="workspace-toolbar" role="region" aria-label="Task toolbar">
         <div className="workspace-search-field">
           <label htmlFor="task-search">Search tasks</label>
           <small className="task-search-shortcut-hint">Press / to search tasks</small>
           <small className="task-search-shortcut-hint">Or use Ctrl+K / Cmd+K</small>
           <div className="workspace-search-input">
+            <WorkspaceIcon name="search" />
             <input
               aria-keyshortcuts="/ Control+K Meta+K"
               id="task-search"
@@ -69,17 +82,13 @@ export function TaskViewToolbar({ view, taskSearchRef, showTaskFilters, onToggle
               if (isTaskViewMode(event.target.value)) {changeTaskViewMode(event.target.value)}
             }}
           >
-            <option value="list">List</option>
-            <option value="board">Board</option>
-            <option value="calendar">Calendar</option>
-            <option value="table">Table</option>
-            <option value="timeline">Timeline</option>
-            <option value="gantt">Gantt</option>
+            {views.map(mode => <option key={mode} value={mode}>{mode[0]?.toUpperCase()}{mode.slice(1)}</option>)}
           </select>
         </div>
         <div className="workspace-filter-field">
           <button type="button" className="workspace-disclosure-button" aria-controls="workspace-filters"
             aria-expanded={showTaskFilters} onClick={onToggleFilters}>
+            <WorkspaceIcon name="filters" />
             {showTaskFilters ? "Hide task filters" : "Show task filters"}
           </button>
           {activeFilterCount > 0 ? (

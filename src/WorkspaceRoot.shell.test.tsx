@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { expect,it } from 'vitest'
 import { App } from './App'
 
@@ -13,6 +13,7 @@ it('exposes a top-level application banner and a separate main content landmark'
 
 it('keeps search and view selection in a toolbar separate from filters',()=>{
  render(<App />)
+ fireEvent.click(screen.getByRole('button',{name:'Show task filters'}))
  const region=screen.getByRole('region',{name:'Task filters and sorting'})
  expect(region.id).toBe('workspace-filters')
  const toolbar=screen.getByRole('region',{name:'Task toolbar'})
@@ -23,6 +24,7 @@ it('keeps search and view selection in a toolbar separate from filters',()=>{
 
 it('labels the Projects and Tasks region separately from Task filters',()=>{
  render(<App />)
+ fireEvent.click(screen.getByRole('button',{name:'Show task filters'}))
  const region=screen.getByRole('region',{name:'Projects and tasks'})
  expect(region.id).toBe('workspace-projects')
  expect(region.contains(screen.getByRole('region',{name:'Task filters and sorting'}))).toBe(false)

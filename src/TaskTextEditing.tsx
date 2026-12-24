@@ -56,24 +56,26 @@ export function TaskTextEditor({ task, editing }: { task: Task; editing: TextEdi
     <>
       {editing.canDescribe ? (
         <form onSubmit={event => {event.preventDefault(); editing.save(task, 'description')}}>
-          <label htmlFor={`task-description-${task.id}`}>Description for {task.title}</label>
+          <label htmlFor={`task-description-${task.id}`}>Description</label>
           <textarea
+            aria-label={`Description for ${task.title}`}
             id={`task-description-${task.id}`}
             value={editing.value(task, 'description')}
             onChange={event => editing.change(task.id, 'description', event.target.value)}
           />
-          <button type="submit">Save description for {task.title}</button>
+          <button type="submit" aria-label={`Save description for ${task.title}`}>Save description</button>
         </form>
       ) : null}
       {editing.canRename ? (
         <form onSubmit={event => {event.preventDefault(); editing.save(task, 'title')}}>
-          <label htmlFor={`task-edit-${task.id}`}>Title for {task.title}</label>
+          <label htmlFor={`task-edit-${task.id}`}>Title</label>
           <input
+            aria-label={`Title for ${task.title}`}
             id={`task-edit-${task.id}`}
             value={editing.value(task, 'title')}
             onChange={event => editing.change(task.id, 'title', event.target.value)}
           />
-          <button type="submit">Save title for {task.title}</button>
+          <button type="submit" aria-label={`Save title for ${task.title}`}>Save title</button>
         </form>
       ) : null}
     </>

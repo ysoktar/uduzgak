@@ -49,8 +49,8 @@ export function TaskTableView({ projectName, rows, interaction }: {
           {rows.map(row => (
             <tr key={row.taskId}>
               <td><TaskRowHeading taskId={row.taskId} title={row.title} interaction={interaction} /></td>
-              <td>{row.status}</td>
-              <td>{row.priority}</td>
+              <td><span className="task-tag" data-status={row.status}>{row.status}</span></td>
+              <td><span className="task-tag" data-priority={row.priority}>{row.priority}</span></td>
               <td>{row.dueDate}</td>
               <td>{row.list}</td>
             </tr>
@@ -69,9 +69,10 @@ export function TaskTimelineView({ projectName, items, interaction }: {
   return (
     <ol className="task-timeline" aria-label={`Task timeline for ${projectName}`}>
       {items.map(({ task, dueDateLabel }) => (
-        <li key={task.id} aria-label={`${dueDateLabel} timeline item ${task.title}`}>
+        <li key={task.id} data-status={task.status} aria-label={`${dueDateLabel} timeline item ${task.title}`}>
           {task.dueDate ? <time dateTime={task.dueDate}>{dueDateLabel}</time> : <span>{dueDateLabel}</span>}
           <TaskRowHeading taskId={task.id} title={task.title} interaction={interaction} />
+          <span className="task-tag" data-status={task.status}>{task.status === 'todo' ? 'To do' : task.status === 'doing' ? 'Doing' : 'Done'}</span>
         </li>
       ))}
     </ol>

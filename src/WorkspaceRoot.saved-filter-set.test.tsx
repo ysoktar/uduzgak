@@ -71,6 +71,7 @@ describe('WorkspaceRoot saved Task filter sets', () => {
       />,
     )
 
+    await user.click(screen.getByRole('button', { name: 'Show task filters' }))
     await user.click(
       screen.getByRole('button', {
         name: 'Apply saved filter set Lab review',

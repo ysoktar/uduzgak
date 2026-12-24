@@ -1,0 +1,24 @@
+const paths = {
+  list: 'M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5',
+  board: 'M3 4h4v15H3zM10 4h4v9h-4zM17 4h4v12h-4z',
+  calendar: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15h1M14 15h1',
+  table: 'M3 4h18v16H3zM3 10h18M3 15h18M10 4v16',
+  timeline: 'M6 3v18M3 6h6M3 16h6M13 6h8M13 16h5',
+  gantt: 'M3 3v18h18M7 6h7M11 11h9M8 16h8',
+  'workspace-content': 'M5 4h14v16H5zM8 11l3 3 5-6',
+  'workspace-dashboard': 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  'workspace-goals': 'M21 12a9 9 0 1 1-9-9M16 12a4 4 0 1 1-4-4M12 12l8-8m-4 0h4v4',
+  'workspace-automations': 'M14 2 4 14h7l-1 8 10-12h-7z',
+  'workspace-data-sync': 'M4 11a8 8 0 0 1 14-4l2 2m0-5v5h-5M20 13a8 8 0 0 1-14 4l-2-2m0 5v-5h5',
+  filters: 'M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6',
+}
+
+export function WorkspaceIcon({ name }: { name: keyof typeof paths }) {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={paths[name]} />
+    </svg>
+  )
+}

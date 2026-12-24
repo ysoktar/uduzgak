@@ -1,5 +1,7 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react'
 
+import { WorkspaceIcon } from './WorkspaceIcon'
+
 const sections = [
   ['workspace-content', 'Tasks'],
   ['workspace-dashboard', 'Dashboard'],
@@ -30,7 +32,7 @@ export function WorkspaceSectionNavigation({ hasDataSettings = false }: { hasDat
       <a className="skip-link" href={`#${active}`}>Skip to workspace content</a>
       <nav data-section={active} aria-label="Workspace sections" className="workspace-section-nav">
         {links.map(([id, label]) => (
-          <a key={id} href={`#${id}`} aria-current={active === id ? 'page' : undefined}>{label}</a>
+          <a key={id} href={`#${id}`} aria-current={active === id ? 'page' : undefined}><WorkspaceIcon name={id} />{label}</a>
         ))}
       </nav>
     </>
