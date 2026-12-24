@@ -60,7 +60,7 @@ export function TaskDetailPanel({
   return (
     <aside id="task-detail-panel" className="task-detail-panel" aria-label="Task details">
       <div className="task-detail-heading">
-        <h2 tabIndex={-1} ref={headingRef}><span className="sr">Task details: </span>{task.title}</h2>
+        <h2 tabIndex={-1} ref={headingRef}>Task details: {task.title}</h2>
         <button type="button" onClick={onClose} aria-label="Close task details">Close</button>
       </div>
       {children}
@@ -71,7 +71,7 @@ export function TaskDetailPanel({
       {people.length > 0 &&
       onChangeTaskAssignee ? (
         <fieldset>
-          <legend>Assignees<span className="sr"> for {task.title}</span></legend>
+          <legend>Assignees <span className="sr">for {task.title}</span></legend>
           {people.map((person) => (
             <label key={person.id}>
               <input
@@ -94,7 +94,7 @@ export function TaskDetailPanel({
       ) : null}
       {tags.length > 0 && onChangeTaskTag ? (
         <fieldset>
-          <legend>Tags<span className="sr"> for {task.title}</span></legend>
+          <legend>Tags <span className="sr">for {task.title}</span></legend>
           {tags.map((tag) => (
             <label key={tag.id}>
               <input
@@ -127,7 +127,7 @@ export function TaskDetailPanel({
       {onChangeTaskList ? (
         <>
           <label htmlFor={`task-list-${task.id}`}>
-            List<span className="sr"> for {task.title}</span>
+            List <span className="sr">for {task.title}</span>
           </label>
           <select
             id={`task-list-${task.id}`}
@@ -152,7 +152,7 @@ export function TaskDetailPanel({
       {onChangeTaskProject ? (
         <>
           <label htmlFor={`task-project-${task.id}`}>
-            Project<span className="sr"> for {task.title}</span>
+            Project <span className="sr">for {task.title}</span>
           </label>
           <select
             id={`task-project-${task.id}`}

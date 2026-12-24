@@ -237,14 +237,14 @@ function AutomationEditor({
       <h3>{automation.name}</h3>
       <form onSubmit={submitRename}>
         <label htmlFor={`automation-name-${automation.id}`}>
-          Name<span className="sr"> for {automation.name}</span>
+          Name <span className="sr">for {automation.name}</span>
         </label>
         <input
           id={`automation-name-${automation.id}`}
           value={nameDraft}
           onChange={(event) => setNameDraft(event.target.value)}
         />
-        <button type="submit">Save name<span className="sr"> for {automation.name}</span></button>
+        <button type="submit">Save name <span className="sr">for {automation.name}</span></button>
       </form>
 
       <label>
@@ -253,11 +253,11 @@ function AutomationEditor({
           checked={automation.enabled}
           onChange={(event) => onEnabledChange(event.target.checked)}
         />
-        Enabled<span className="sr"> for {automation.name}</span>
+        Enabled <span className="sr">for {automation.name}</span>
       </label>
 
       <label htmlFor={`automation-trigger-${automation.id}`}>
-        Trigger<span className="sr"> for {automation.name}</span>
+        Trigger <span className="sr">for {automation.name}</span>
       </label>
       <select
         id={`automation-trigger-${automation.id}`}
@@ -295,7 +295,7 @@ function AutomationEditor({
       </ul>
       <div className="rule-fields">
         <label htmlFor={`automation-condition-kind-${automation.id}`}>
-          Condition type<span className="sr"> for {automation.name}</span>
+          Condition type <span className="sr">for {automation.name}</span>
         </label>
         <select
           id={`automation-condition-kind-${automation.id}`}
@@ -329,7 +329,7 @@ function AutomationEditor({
             }
           }}
         >
-          Add condition<span className="sr"> to {automation.name}</span>
+          Add condition <span className="sr">to {automation.name}</span>
         </button>
       </div>
 
@@ -354,7 +354,7 @@ function AutomationEditor({
       </ul>
       <div className="rule-fields">
         <label htmlFor={`automation-action-kind-${automation.id}`}>
-          Action type<span className="sr"> for {automation.name}</span>
+          Action type <span className="sr">for {automation.name}</span>
         </label>
         <select
           id={`automation-action-kind-${automation.id}`}
@@ -386,7 +386,7 @@ function AutomationEditor({
             if (pendingAction) {onActionsChange([...automation.actions, pendingAction])}
           }}
         >
-          Add action<span className="sr"> to {automation.name}</span>
+          Add action <span className="sr">to {automation.name}</span>
         </button>
       </div>
 

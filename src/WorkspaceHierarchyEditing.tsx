@@ -180,9 +180,9 @@ export function SubtaskCreator({ task, editing }: { task: Task; editing: Editing
   if (!editing.canCreateSubtask) {return null}
   return (
     <form onSubmit={event => {event.preventDefault(); editing.createSubtask(task.id)}}>
-      <label htmlFor={`subtask-title-${task.id}`}>Subtask title<span className="sr"> for {task.title}</span></label>
+      <label htmlFor={`subtask-title-${task.id}`}>Subtask title <span className="sr">for {task.title}</span></label>
       <input id={`subtask-title-${task.id}`} value={editing.subtaskTitle(task.id)} onChange={event => editing.changeSubtaskTitle(task.id, event.target.value)} />
-      <button type="submit">Add subtask<span className="sr"> to {task.title}</span></button>
+      <button type="submit">Add subtask <span className="sr">to {task.title}</span></button>
     </form>
   )
 }
