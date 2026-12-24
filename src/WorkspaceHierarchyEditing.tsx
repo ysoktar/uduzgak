@@ -103,7 +103,7 @@ export function ProjectCreator({ editing }: { editing: Editing['project'] }) {
   return (
     <form onSubmit={event => {event.preventDefault(); editing.create()}}>
       <label htmlFor="project-name">Project name</label>
-      <input id="project-name" value={editing.newName} onChange={event => editing.changeNew(event.target.value)} />
+      <input placeholder="New project" id="project-name" value={editing.newName} onChange={event => editing.changeNew(event.target.value)} />
       <button type="submit">Add project</button>
     </form>
   )
@@ -166,7 +166,7 @@ export function TaskCreator({ project, lists, editing }: { project: Project; lis
         </>
       ) : null}
       <label htmlFor={`task-title-${project.id}`}>Task title for {project.name}</label>
-      <input id={`task-title-${project.id}`} value={editing.title(project.id)} onChange={event => editing.changeTitle(project.id, event.target.value)} />
+      <input placeholder="Add a task…" id={`task-title-${project.id}`} value={editing.title(project.id)} onChange={event => editing.changeTitle(project.id, event.target.value)} />
       <button type="submit">Add task</button>
     </form>
   )

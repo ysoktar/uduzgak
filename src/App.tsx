@@ -157,7 +157,7 @@ export function App({
 }: AppProps) {
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null)
   const [activityHistoryOpen, setActivityHistoryOpen] = useState(false)
-  const [showTaskFilters, setShowTaskFilters] = useState(true)
+  const [filtersOpen, setShowTaskFilters] = useState<boolean>()
   const taskSearchRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
     function handleTaskSearchShortcut(event: KeyboardEvent) {
@@ -186,6 +186,7 @@ export function App({
   const [error, setError] = useState<string | null>(null)
   const customFields = state.customFields ?? []
   const view = useTaskViewPreferences(initialViewPreferences, customFields, onViewPreferencesChange, setError)
+  const showTaskFilters = filtersOpen ?? (view.mode !== 'board')
   const { preferences: viewPreferences, update: updatePreferences, group: taskGroup, mode: taskViewMode } = view
   const { projectView, query: searchQuery, status: statusFilter, priority: priorityFilter, dueDate: dueDateFilter, sort: taskSort } = viewPreferences
   const { effectiveFilter: effectiveCustomFieldFilter, effectiveSort: effectiveCustomFieldSort } = view.custom
@@ -319,29 +320,30 @@ export function App({
       <header className="workspace-app-header">
         <h1>uduzgak</h1>
       </header>
-      <main id="workspace-content" tabIndex={-1} className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
+      <main data-view={taskViewMode} id="workspace-content" tabIndex={-1} className={`workspace-shell${selectedTask ? ' workspace-shell-with-detail' : ''}`}>
       <WorkspaceProjectNavigation areas={areas} projects={activeProjects} selected={effectiveProjectView}
         countTasks={projectId => index.tasksByProject.get(projectId)?.length ?? 0}
         onSelect={projectId => {setDetailTaskId(null); updatePreferences({ projectView: projectId })}} />
       <div className="workspace-main-content">
-      <nav aria-label="Workspace navigation" className="workspace-navigation">
-        <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
-        <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
-      </nav>
-      <p className="workspace-summary">
-        {activeProjects.length} {projectLabel} · {workspaceSummary.total}{' '}
-        {taskLabel} · {workspaceSummary.done} done
-      </p>
+      <div className="workspace-overview">
+        <nav aria-label="Workspace navigation" className="workspace-navigation">
+          <a href="#workspace-filters" onClick={() => setShowTaskFilters(true)}>Task filters</a>
+          <a href="#workspace-projects" onClick={() => setShowProjects(true)}>Projects</a>
+        </nav>
+        <p className="workspace-summary">
+          {activeProjects.length} {projectLabel} · {workspaceSummary.total}{' '}
+          {taskLabel} · {workspaceSummary.done} done
+        </p>
 
-      <button
-        type="button"
-        onClick={() => setActivityHistoryOpen((current) => !current)}
-      >
-        {activityHistoryOpen
-          ? 'Hide activity history'
-          : `Show activity history (${state.activity?.length ?? 0})`}
-      </button>
-
+        <button
+          type="button"
+          onClick={() => setActivityHistoryOpen((current) => !current)}
+        >
+          {activityHistoryOpen
+            ? 'Hide activity history'
+            : `Show activity history (${state.activity?.length ?? 0})`}
+        </button>
+      </div>
       {activityHistoryOpen ? (
         <section>
           <h2>Activity history</h2>
@@ -361,7 +363,7 @@ export function App({
       ) : null}
 
       <TaskViewToolbar view={view} taskSearchRef={taskSearchRef} showTaskFilters={showTaskFilters}
-        onToggleFilters={() => setShowTaskFilters(value => !value)} />
+        onToggleFilters={() => setShowTaskFilters(!showTaskFilters)} />
       <div className="workspace-feedback">
         {error ? <p role="alert">{error}</p> : null}
         <p role="status" aria-label="Task reorder result" aria-live="polite">{taskReorderResult}</p>
@@ -500,18 +502,19 @@ export function App({
 
           return (
             <section key={project.id} className="workspace-project">
-              <h2>{project.name}</h2>
-              <p className="project-summary">
-                {projectSummary.done} of {projectSummary.total} tasks done
-              </p>
+              <div className="project-headline">
+                <h2>{project.name}</h2>
+                <p className="project-summary">
+                  {projectSummary.done} of {projectSummary.total} tasks done
+                </p>
 
-              <p className="project-visible-count">
-                Showing {tasks.length} of {projectTasks.length} tasks
-              </p>
-              <a className="project-management-link" href={`#project-management-${encodeURIComponent(project.id)}`}>
-                Manage project
-              </a>
-
+                <p className="project-visible-count">
+                  Showing {tasks.length} of {projectTasks.length} tasks
+                </p>
+                <a className="project-management-link" href={`#project-management-${encodeURIComponent(project.id)}`}>
+                  Manage project
+                </a>
+              </div>
               <TaskCreator project={project} lists={projectLists} editing={hierarchy.task} />
 
               {tasks.length === 0 && taskViewMode !== 'board' ? (

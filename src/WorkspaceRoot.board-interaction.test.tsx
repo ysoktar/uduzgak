@@ -135,6 +135,7 @@ it('clears all Board filters without losing sort or view and restores keyboard f
     commands.addCustomField('Reviewed', 'checkbox')
   })
   const search = screen.getByLabelText<HTMLInputElement>('Search tasks')
+  await user.click(action('Show task filters'))
   const sort = screen.getByLabelText<HTMLSelectElement>('Sort tasks')
   const view = screen.getByLabelText<HTMLSelectElement>('Task view')
   const status = screen.getByLabelText<HTMLSelectElement>('Filter by status')

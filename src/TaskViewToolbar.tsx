@@ -33,6 +33,7 @@ export function TaskViewToolbar({ view, taskSearchRef, showTaskFilters, onToggle
             <input
               aria-keyshortcuts="/ Control+K Meta+K"
               id="task-search"
+              placeholder="Search tasks"
               type="search"
               enterKeyHint="search"
               ref={taskSearchRef}
