@@ -564,11 +564,14 @@ def run_feature(feature, browser, url, evidence):
             nav.get_by_role('button', name=f'{long_name} (0 tasks)', exact=True).click()
             expect(page.get_by_role('heading', name=long_name, exact=True)).to_be_visible()
             expect(page.locator('#workspace-dashboard')).to_be_hidden()
-            nav.get_by_role('link', name='Dashboard').click()
-            expect(page.locator('#workspace-dashboard')).to_be_visible()
             for width in (390, 320):
-                page.set_viewport_size({'width': width, 'height': 900})
+                page.set_viewport_size({'width': width, 'height': 480})
+                page.evaluate('window.scrollTo(0, document.body.scrollHeight)')
+                nav.get_by_role('link', name='Dashboard').click()
+                expect(page.get_by_role('heading', name='Dashboard', exact=True)).to_be_in_viewport(ratio=1)
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'), width
+                page.get_by_role('link', name='View tasks').click()
+                expect(page.get_by_role('heading', name=long_name, exact=True)).to_be_visible()
 
         elif feature == 'board':
             page.get_by_role('button', name='Board', exact=True).click()

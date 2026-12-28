@@ -58,7 +58,9 @@ export function WorkspaceSectionNavigation({ children, hasDataSettings = false, 
   const tasks = active === 'workspace-content'
   const toggleLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
   useLayoutEffect(() => {
-    if (fragment === active) {document.getElementById(active)?.focus()}
+    if (fragment !== active) {return}
+    document.getElementById(active)?.focus({ preventScroll: true })
+    document.documentElement.scrollTop = 0
   }, [active, fragment])
   return (
     <>
