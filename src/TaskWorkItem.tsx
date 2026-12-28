@@ -217,7 +217,7 @@ export function TaskWorkItemControls({
         <span>Subtask of {parentTask.title}</span>
       ) : null}
 
-      {listName && <span className="task-list-name" aria-label={`List for ${task.title}`} title={listName}>{listName}</span>}
+      {listName && <span className="task-list-name" title={listName}><span className="sr">List </span>{listName}</span>}
       <TaskQuickFields task={task} viewMode={viewMode} board={board} canChangeStatus={canChangeStatus}
         onChangeTaskPriority={onChangeTaskPriority} onChangeTaskStartDate={onChangeTaskStartDate}
         onChangeTaskDueDate={onChangeTaskDueDate} />
