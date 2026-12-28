@@ -37,10 +37,12 @@ async function transact<T>(mode: IDBTransactionMode, start: (tx: IDBTransaction)
 
 export async function addFile(file: File) {
   const id = crypto.randomUUID()
+  // Store bytes, since private WebKit contexts reject File and Blob records.
+  const bytes = new Uint8Array(await file.arrayBuffer())
   const entry: LocalFile = { id, name: file.name, size: file.size, type: file.type, added: Date.now() }
   await transact('readwrite', tx => {
     tx.objectStore('catalog').add(entry)
-    return tx.objectStore('content').add(file, id)
+    return tx.objectStore('content').add({ bytes, name: file.name, type: file.type, lastModified: file.lastModified }, id)
   })
   return id
 }
@@ -61,10 +63,6 @@ function isEntry(value: unknown): value is LocalFile {
     'size' in value && typeof value.size === 'number'
 }
 
-function isFile(value: unknown): value is File {
-  return !!value && typeof value === 'object' && Object.prototype.isPrototypeOf.call(File.prototype, value)
-}
-
 export async function listFiles() {
   const entries: Array<unknown> = await transact('readonly', tx => tx.objectStore('catalog').getAll())
   return entries.filter(isEntry).sort((a, b) => b.added - a.added)
@@ -72,8 +70,15 @@ export async function listFiles() {
 
 export async function readFile(id: string) {
   const file: unknown = await transact('readonly', tx => tx.objectStore('content').get(id))
-  if (!isFile(file)) {throw new Error('This file is unavailable on this device.')}
-  return file
+  if (!file || typeof file !== 'object' ||
+    !('name' in file) || typeof file.name !== 'string' ||
+    !('type' in file) || typeof file.type !== 'string' ||
+    !('lastModified' in file) || typeof file.lastModified !== 'number' ||
+    !('bytes' in file) || !ArrayBuffer.isView(file.bytes)) {
+    throw new Error('This file is unavailable on this device.')
+  }
+  const bytes = new Uint8Array(file.bytes.buffer, file.bytes.byteOffset, file.bytes.byteLength)
+  return new File([bytes.slice()], file.name, { type: file.type, lastModified: file.lastModified })
 }
 
 export function download(blob: Blob, name: string) {
