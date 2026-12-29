@@ -5,6 +5,7 @@ import { request, readPosts, explain, upload } from './team-api'
 import type { Session, Post } from './team-api'
 
 interface Todo { id: number; title: string; done: boolean }
+type TaskChange = { action: 'set'; id: number; done: boolean } | { action: 'add'; title: string } | { action: 'delete'; id: number }
 
 async function readTasks(response: Response): Promise<Array<Todo>> {
   const rows: unknown = await response.json()
@@ -21,6 +22,7 @@ export function TeamCollection({ session, view }: { session: Session; view: 'tas
   const [tasks, setTasks] = useState<Array<Todo>>([])
   const [files, setFiles] = useState<Array<Post>>([])
   const [error, setError] = useState('')
+  const [pendingTask, setPendingTask] = useState<number>()
   const [busy, setBusy] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [offline, setOffline] = useState(false)
@@ -49,14 +51,22 @@ export function TeamCollection({ session, view }: { session: Session; view: 'tas
   async function run(action: () => Promise<void>) {
     setBusy(true)
     setError('')
-    try {await action()} catch (error_) {setError(explain(error_))} finally {setBusy(false)}
+    try {await action()} catch (error_) {setError(explain(error_))} finally {
+      setBusy(false)
+      setPendingTask(undefined)
+    }
   }
 
-  function change(data: { action: 'set'; id: number; done: boolean } | { action: 'add'; title: string } | { action: 'delete'; id: number }, form?: HTMLFormElement) {
+  function change(data: TaskChange, form?: HTMLFormElement) {
+    if (data.action === 'set') {setPendingTask(data.id)}
     void run(async () => {
       setTasks(await readTasks(await request(session, 'tasks', JSON.stringify(data))))
       form?.reset()
     })
+  }
+
+  function isDone(item: Todo) {
+    return pendingTask === item.id ? !item.done : item.done
   }
 
   return <>
@@ -72,9 +82,9 @@ export function TeamCollection({ session, view }: { session: Session; view: 'tas
         <button type="submit" disabled={busy} className="primary">Add task</button>
       </form>
       <ul className="hub-list">{tasks.map(item => <li key={item.id}>
-        <label className="grow"><input type="checkbox" disabled={busy} checked={item.done}
+        <label className="grow"><input type="checkbox" disabled={busy} checked={isDone(item)}
           onChange={() => change({ action: 'set', id: item.id, done: !item.done })} />
-          {item.done ? <s>{item.title}</s> : item.title}
+          {isDone(item) ? <s>{item.title}</s> : item.title}
         </label>
         <button type="button" disabled={busy} aria-label={'Delete ' + item.title} onClick={() => {
           if (window.confirm('Delete this task for everyone in ' + session.name + '?')) {change({ action: 'delete', id: item.id })}
