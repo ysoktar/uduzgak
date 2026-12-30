@@ -25,16 +25,11 @@ export function AddSharedItem({ session }: { session: Session }) {
     setError('')
     try {
       const kind = choice[0]
-      let path
-      if (kind === 'chat') {
-        await request(session, 'channels', name.toLowerCase())
-        path = 'chat/' + name.toLowerCase()
-      } else {
-        const response = await request(session, 'items', JSON.stringify({ kind, name }))
-        const row: unknown = await response.json()
-        if (!row || typeof row !== 'object' || !('id' in row) || !Number.isSafeInteger(row.id)) {throw new Error('Invalid item.')}
-        path = (kind === 'list' ? 'tasks/' : 'page/') + Number(row.id)
-      }
+      const response = await request(session, 'items', JSON.stringify({ kind, name }))
+      const row: unknown = await response.json()
+      if (!row || typeof row !== 'object' || !('path' in row) || typeof row.path !== 'string' ||
+        !/^(chat\/[a-z0-9_-]+|(tasks|page)\/\d+)$/.test(row.path)) {throw new Error('Invalid item.')}
+      const path = row.path
       refreshFiles(session)
       if (anchor?.isConnected) {
         window.location.hash = 'workspace-team/' + session.id + '/' + path
@@ -52,9 +47,7 @@ export function AddSharedItem({ session }: { session: Session }) {
         void create(String(new FormData(event.currentTarget).get('name')).trim())
       }}>
         <input required name="name" autoComplete="off" aria-label={choice[1] + ' name'} placeholder={choice[1] + ' name'}
-          maxLength={choice[0] === 'chat' ? 40 : 120}
-          pattern={choice[0] === "chat" ? String.raw`[a-zA-Z0-9][a-zA-Z0-9_\-]*` : String.raw`[^\/]+`} />
-        {choice[0] === 'chat' && <small>Use letters a–z, numbers, hyphens or underscores.</small>}
+          maxLength={120} pattern={String.raw`[^\/]+`} />
         {error && <p role="alert">{error}</p>}
         <button type="submit" disabled={busy}>Create {choice[1].toLowerCase()}</button>
       </form> : <div className="item-choices">

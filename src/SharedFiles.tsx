@@ -2,24 +2,36 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { download, fileSize } from './file-store'
 import { explain, parsePost, request, upload } from './team-api'
 import type { Post, Session } from './team-api'
+import { createPortal } from 'react-dom'
+import { ItemPopover } from './ItemPopover'
 import { WorkspaceIcon } from './WorkspaceIcon'
 
 type Entry = Post & { filename: string }
-interface Item { id: number; kind: 'list' | 'note' | 'doc'; name: string }
-type Directory = { defaultTasks?: boolean; files: Array<Entry>; items: Array<Item>; chats: Array<string>; error?: string }
+const types = {
+  people: { icon: 'people', label: 'People', route: /^people$/ },
+  list: { icon: 'list', label: 'List', route: /^tasks(?:\/\d+)?$/ },
+  chat: { icon: 'chat', label: 'Chat', route: /^chat\/[a-z0-9_-]+$/ },
+  note: { icon: 'pencil', label: 'Note', route: /^page\/\d+$/ },
+  doc: { icon: 'page', label: 'Document', route: /^page\/\d+$/ },
+} as const
+interface Item { path: string; kind: keyof typeof types; name: string }
+type Directory = { files: Array<Entry>; entries: Array<Item>; error?: string }
+
+function isKind(value: unknown): value is keyof typeof types {
+  return typeof value === 'string' && Object.hasOwn(types, value)
+}
 
 function isItem(value: unknown): value is Item {
-  return !!value && typeof value === 'object' && 'id' in value && Number.isSafeInteger(value.id) &&
+  return !!value && typeof value === 'object' && 'path' in value && typeof value.path === 'string' &&
     'name' in value && typeof value.name === 'string' && 'kind' in value &&
-    (value.kind === 'list' || value.kind === 'note' || value.kind === 'doc')
+    isKind(value.kind) && types[value.kind].route.test(value.path)
 }
 
 async function readDirectory(session: Session): Promise<Directory> {
   const row: unknown = await (await request(session, 'directory')).json()
   if (!row || typeof row !== 'object' || !('files' in row) || !Array.isArray(row.files) ||
-      !('chats' in row) || !Array.isArray(row.chats) || !row.chats.every(name => typeof name === 'string') ||
-      !('items' in row) || !Array.isArray(row.items) || !row.items.every(isItem)) {throw new Error('Invalid folder contents.')}
-  return { defaultTasks: 'defaultTasks' in row && row.defaultTasks === true, files: row.files.map(parsePost).filter((item): item is Entry => Boolean(item.filename)), items: row.items, chats: row.chats }
+      !('entries' in row) || !Array.isArray(row.entries) || !row.entries.every(isItem)) {throw new Error('Invalid folder contents.')}
+  return { files: row.files.map(parsePost).filter((item): item is Entry => Boolean(item.filename)), entries: row.entries }
 }
 
 // One metadata request per expanded folder, shared by the sidebar and main view.
@@ -38,7 +50,7 @@ function directory(session: Session) {
       data = result
     } catch (error) {
       if (current !== revision) {return}
-      data = { files: [], items: [], chats: [], error: explain(error) }
+      data = { files: [], entries: [], error: explain(error) }
     }
     for (const listener of listeners) {listener()}
     timer = window.setTimeout(refresh, 15_000)
@@ -56,13 +68,15 @@ function directory(session: Session) {
 
 const directories = new WeakMap<Session, ReturnType<typeof directory>>()
 
-export function useSharedFiles(session: Session) {
+function inactive() {return () => {}}
+
+export function useSharedFiles(session: Session, active = true) {
   let store = directories.get(session)
   if (!store) {
     store = directory(session)
     directories.set(session, store)
   }
-  return useSyncExternalStore(store.subscribe, store.snapshot)
+  return useSyncExternalStore(active ? store.subscribe : inactive, store.snapshot)
 }
 
 export function refreshFiles(session: Session) {
@@ -95,6 +109,51 @@ export function UploadFiles({ session }: { session: Session }) {
   </>
 }
 
+function ItemLink({ item, session, active }: { item: Item; session: Session; active: boolean }) {
+  const [anchor, setAnchor] = useState<HTMLButtonElement>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const type = types[item.kind]
+  const label = 'Rename ' + type.label.toLowerCase() + ' ' + item.name
+  function close() {setAnchor(undefined); setError('')}
+  async function rename(name: string) {
+    if (!name || busy) {return}
+    setBusy(true)
+    try {
+      await request(session, 'rename', JSON.stringify({ path: item.path, name }))
+      refreshFiles(session)
+      close()
+      anchor?.focus({ preventScroll: true })
+    } catch (error_) {setError(explain(error_))} finally {setBusy(false)}
+  }
+  return <div className="item-row typed-file">
+    <a href={'#workspace-team/' + session.id + '/' + item.path} aria-current={active ? 'page' : undefined}
+      aria-description={type.label} title={type.label + ' · ' + item.name}>
+      <WorkspaceIcon name={type.icon} /><span>{item.name}</span>
+    </a>
+    <button type="button" className="item-actions" title={label} aria-label={label} aria-haspopup="dialog"
+      onClick={event => setAnchor(event.currentTarget)}><WorkspaceIcon name="pencil" /></button>
+    {anchor && createPortal(<ItemPopover anchor={anchor} close={close} label={label} title={'Rename ' + type.label.toLowerCase()}>
+      <form onSubmit={event => {
+        event.preventDefault()
+        void rename(String(new FormData(event.currentTarget).get('name')).trim())
+      }}>
+        <input name="name" aria-label="New name" required defaultValue={item.name} maxLength={120}
+          pattern={String.raw`[^\/]+`} autoComplete="off" />
+        {error && <p role="alert">{error}</p>}
+        <button type="submit" disabled={busy}>Save</button>
+      </form>
+    </ItemPopover>, document.body)}
+  </div>
+}
+
+export function ItemTitle({ session, path }: { session: Session; path: string }) {
+  const item = useSharedFiles(session)?.entries.find(entry => entry.path === path)
+  if (!item) {return null}
+  const type = types[item.kind]
+  return <strong title={type.label}><WorkspaceIcon name="chevron" /><WorkspaceIcon name={type.icon} />{item.name}</strong>
+}
+
 export function SharedFileLinks({ session, active, expanded }: { session: Session; active: string; expanded?: boolean }) {
   const data = useSharedFiles(session)
   if (!data) {return null}
@@ -117,26 +176,15 @@ export function SharedFileLinks({ session, active, expanded }: { session: Sessio
       </a>
     </div>
   }
-  function link(path: string, name: string, icon: 'chat' | 'list' | 'people' | 'page' | 'pencil') {
-    return <div className="item-row" key={path}>
-      <a href={'#' + base + path} aria-current={active === base + path ? 'page' : undefined}>
-        <WorkspaceIcon name={icon} /><span>{name}</span>
-      </a>
-    </div>
-  }
   return <>
-    {link('people', 'People', 'people')}
-    {data.defaultTasks && link('tasks', 'Tasks', 'list')}
-    {data.items.map(item => link((item.kind === 'list' ? 'tasks/' : 'page/') + item.id, item.name,
-      item.kind === 'doc' ? 'page' : item.kind === 'note' ? 'pencil' : 'list'))}
-    {data.chats.map(channel => {
-      const files = byChannel.get(channel)
-      const chat = link('chat/' + channel, channel === 'general' && !session.owner ? 'Chat' : '#' + channel, 'chat')
-      if (!files) {return chat}
-      return <div className="tree-node chat-branch" key={channel}>
-        {chat}
-        <details open={expanded || files.some(file => active === base + 'file/' + file.id) || undefined}>
-          <summary aria-label={'Attachments in #' + channel}><WorkspaceIcon name="chevron" /></summary>
+    {data.entries.map(item => {
+      const file = <ItemLink key={item.path} session={session} item={item} active={active === base + item.path} />
+      const files = item.kind === 'chat' && byChannel.get(item.path.slice(5))
+      if (!files) {return file}
+      return <div className="tree-node chat-branch" key={item.path}>
+        {file}
+        <details open={expanded || files.some(entry => active === base + 'file/' + entry.id) || undefined}>
+          <summary aria-label={'Attachments in ' + item.name}><WorkspaceIcon name="chevron" /></summary>
           <div className="page-tree">{files.map(fileLink)}</div>
         </details>
       </div>
@@ -195,7 +243,7 @@ export function SharedFile({ session, id }: { session: Session; id: string }) {
   const entry = data.files.find(item => String(item.id) === id)
   if (!entry) {return <p role="alert">{data.error ?? 'This file is unavailable.'}</p>}
   return <>
-    {entry.channel && <a href={'#workspace-team/' + session.id + '/chat/' + entry.channel}>Chat / #{entry.channel}</a>}
+    {entry.channel && <a href={'#workspace-team/' + session.id + '/chat/' + entry.channel}>Chat / {data.entries.find(item => item.path === 'chat/' + entry.channel)?.name}</a>}
     <FileContent key={entry.id} session={session} entry={entry} />
   </>
 }

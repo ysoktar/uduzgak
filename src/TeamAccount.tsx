@@ -213,13 +213,13 @@ export function JoinTeam({ teams }: { teams: ReturnType<typeof useTeams> }) {
           {register && <small>At least 12 characters.</small>}
         </label>
       </>}
-      {action !== 'login' && <label>Team key<input aria-label="Team key"  name="key" type="password" required={!register} placeholder={register ? local ? 'Optional invitation' : 'Required on invite-only servers' : undefined} autoComplete="off" disabled={pending} /></label>}
+      {action !== 'login' && <label>Team key<input aria-label="Team key" name="key" type="password" required={action === 'join'} placeholder={action === 'register' ? local ? 'Optional invitation' : 'Required on invite-only servers' : undefined} autoComplete="off" disabled={pending} /></label>}
       <button type="submit" className="primary" disabled={pending}>{pending ? 'Connecting…' : submit}</button>
       {!username && <button className="account-switch" type="button" disabled={pending}
         onClick={() => {teams.clearError(); setRegister(!register)}}>
         {register ? 'Already registered? Sign in' : 'Create account'}
       </button>}
-      {local && !register && <div className="demo-choice">
+      {local && action === 'login' && <div className="demo-choice">
         <button type="button" disabled={pending} onClick={event => {
           const data = new FormData(event.currentTarget.form ?? undefined)
           void teams.tryDemo(username ?? String(data.get('username') ?? '').trim())

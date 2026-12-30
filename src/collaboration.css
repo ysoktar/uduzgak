@@ -277,3 +277,11 @@ button[aria-haspopup=dialog][aria-expanded=true]:not(.primary) { color: var(--ac
 .join:has(.account-tools) { width: min(860px, 100%) }
 .join:has(.account-tools) > .hub-box { flex: 1 1 310px; max-width: 420px; min-width: 0 }
 .join .account-tools h3 { margin: 0 }
+.typed-file > a { min-width: 0 }
+.typed-file > .item-actions { flex: none; color: var(--muted); background: transparent; border: 0; padding: 6px }
+.typed-file > .item-actions svg { width: 14px; height: 14px }
+.team-contents .typed-file > .item-actions:hover { background: var(--tint); color: var(--accent) }
+@media (hover: hover) {
+  .typed-file:not(:hover,:focus-within) > .item-actions:not([aria-expanded]) { opacity: 0 }
+}
+.conversation > header > span { overflow-wrap: anywhere; min-width: 0 }

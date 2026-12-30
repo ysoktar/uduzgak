@@ -48,6 +48,7 @@ export function teamService(path, key, teamName = 'My team', identity = randomUU
       name TEXT NOT NULL, content TEXT NOT NULL DEFAULT '', revision INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, done INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS display_names (path TEXT PRIMARY KEY, name TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS channels (name TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS posts (
       id INTEGER PRIMARY KEY, channel TEXT REFERENCES channels(name), author TEXT NOT NULL,
@@ -65,6 +66,28 @@ export function teamService(path, key, teamName = 'My team', identity = randomUU
   const { id } = db.prepare('SELECT id FROM identity').get()
   let uploading = false
 
+  function directory() {
+    const names = new Map(db.prepare('SELECT path,name FROM display_names').all().map(row => [row.path, row.name]))
+    const entries = [{ path: 'people', kind: 'people', name: names.get('people') ?? 'People' }]
+    if (!empty || db.prepare('SELECT 1 FROM tasks WHERE list_id IS NULL LIMIT 1').get()) {
+      entries.push({ path: 'tasks', kind: 'list', name: names.get('tasks') ?? 'Tasks' })
+    }
+    for (const row of db.prepare('SELECT id,kind,name FROM items ORDER BY id').iterate()) {
+      const path = (row.kind === 'list' ? 'tasks/' : 'page/') + row.id
+      entries.push({ path, kind: row.kind, name: row.name })
+    }
+    for (const row of db.prepare('SELECT name FROM channels ORDER BY rowid').iterate()) {
+      const path = 'chat/' + row.name
+      const name = names.get(path) ?? (row.name === 'general' && !empty ? 'Chat' : row.name)
+      entries.push({ path, kind: 'chat', name })
+    }
+    return entries
+  }
+
+  function setName(path, name) {
+    db.prepare('INSERT OR REPLACE INTO display_names VALUES (?,?)').run(path, name)
+  }
+
   async function handle(req, res, member) {
     res.setHeader('Cache-Control', 'no-store')
     res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -80,21 +103,43 @@ export function teamService(path, key, teamName = 'My team', identity = randomUU
     }
     if (pathname === '/team/directory' && req.method === 'GET') {
       return json({
-        defaultTasks: !empty || Boolean(db.prepare('SELECT 1 FROM tasks WHERE list_id IS NULL LIMIT 1').get()),
-        items: db.prepare('SELECT id,kind,name FROM items ORDER BY id').all(),
-        chats: db.prepare('SELECT name FROM channels ORDER BY rowid').all().map(row => row.name),
+        entries: directory(),
         files: db.prepare('SELECT channel, ' + columns + ' FROM posts WHERE filename IS NOT NULL ORDER BY id DESC').all(),
       })
     }
-    if (pathname === '/team/items' && req.method === 'POST') {
+    if ((pathname === '/team/items' || pathname === '/team/rename') && req.method === 'POST') {
       const data = await read(req, 4096)
       let item
       try {item = JSON.parse(data.toString())} catch {reject(400)}
-      if (!['list','note','doc'].includes(item?.kind)) {reject(400)}
-      const name = field(item.name, 120)
+      const name = field(item?.name, 120)
       if (/[\p{C}/]/u.test(name)) {reject(400)}
+      const entries = directory()
+      const target = pathname === '/team/rename' ? entries.find(entry => entry.path === item.path) : undefined
+      if (pathname === '/team/rename' && !target) {reject(404)}
+      const kind = target?.kind ?? item.kind
+      if (entries.some(entry => entry !== target && entry.kind === kind && entry.name === name)) {reject(409)}
+      if (target) {
+        const id = target.path.match(/^(?:page|tasks)\/(\d+)$/)?.[1]
+        if (id) {db.prepare('UPDATE items SET name=? WHERE id=?').run(name, Number(id))}
+        else {setName(target.path, name)}
+        return json({ ...target, name })
+      }
+      if (kind === 'chat') {
+        const channel = randomUUID()
+        db.exec('BEGIN IMMEDIATE')
+        try {
+          db.prepare('INSERT INTO channels VALUES (?)').run(channel)
+          setName('chat/' + channel, name)
+          db.exec('COMMIT')
+        } catch (error) {
+          db.exec('ROLLBACK')
+          throw error
+        }
+        return json({ path: 'chat/' + channel })
+      }
+      if (!['list','note','doc'].includes(kind)) {reject(400)}
       const result = db.prepare('INSERT INTO items(kind,name) VALUES (?,?)').run(item.kind, name)
-      return json({ id: result.lastInsertRowid })
+      return json({ id: result.lastInsertRowid, path: (kind === 'list' ? 'tasks/' : 'page/') + result.lastInsertRowid })
     }
     const page = pathname.match(/^\/team\/pages\/(\d+)$/)
     if (page) {
