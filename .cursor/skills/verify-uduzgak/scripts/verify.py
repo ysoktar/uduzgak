@@ -308,14 +308,21 @@ def verify_task_menu_scroll(page):
         switch.click()
 
 
-def verify_personal_tree(page, nav, evidence):
-    directory = page.get_by_role('navigation', name='Browse personal items')
+def verify_root_tree(page, nav, evidence):
+    directory = page.get_by_role('navigation', name='Browse folders')
     dialog = page.get_by_role('dialog')
 
     def click(container, name):
         container.get_by_role('button', name=name, exact=True).click()
 
-    nav.get_by_role('link', name='Personal', exact=True).click()
+    nav.get_by_role('link', name='Root folder', exact=True).click()
+    click(directory, f'Project menu for {PROJECT}')
+    project = directory.get_by_role('button', name=f'Project menu for {PROJECT}').locator('..')
+    menu = project.locator('.project-menu')
+    expect(menu).to_be_visible()
+    row = project.locator(':scope > .workspace-project-choice').bounding_box()
+    assert abs(menu.bounding_box()['y'] - row['y'] - row['height']) <= 2
+    click(directory, f'Project menu for {PROJECT}')
     click(directory, f'Add to {PROJECT}')
     click(dialog, 'Folder')
     dialog.get_by_label('Folder name', exact=True).fill('Design')
@@ -327,8 +334,8 @@ def verify_personal_tree(page, nav, evidence):
     dialog.get_by_label('List name', exact=True).fill('Prototype')
     click(dialog, 'Create list')
     create_task(page, 'Choose sensors')
-    nav.get_by_role('link', name='Personal', exact=True).click()
-    snapshot(page, evidence, 'workspace-personal-tree')
+    nav.get_by_role('link', name='Root folder', exact=True).click()
+    snapshot(page, evidence, 'workspace-root-tree')
     for choice in ('Cancel', 'Delete list'):
         click(directory, 'Actions for Prototype')
         click(dialog, 'Delete list')
@@ -363,9 +370,15 @@ def run_feature(feature, browser, url, evidence):
             nav = page.get_by_role('navigation', name='Workspace sections')
             sidebar = page.locator('.workspace-sidebar')
             expect(nav.get_by_role('link', name='Goals', exact=True)).to_have_count(0)
-            expect(nav.get_by_role('navigation', name='Personal items')).to_be_visible()
+            expect(nav.get_by_role('navigation', name='Folder tree')).to_be_visible()
+            logo = sidebar.get_by_role('link', name='Tasks').locator('svg')
+            toggle = sidebar.locator('.collapse-tree')
+            before_toggle = [item.bounding_box() for item in (logo, toggle.locator('svg'))]
             sidebar.get_by_role('button', name='Collapse sidebar').click()
-            expect(nav.get_by_role('navigation', name='Personal items')).to_be_hidden()
+            for item, before in zip((logo, toggle.locator('svg')), before_toggle):
+                after = item.bounding_box()
+                assert abs(after['x'] - before['x']) <= 1 and abs(after['y'] - before['y']) <= 1, (before, after)
+            expect(nav.get_by_role('navigation', name='Folder tree')).to_be_hidden()
             expect(page.get_by_label('View project', exact=True)).to_be_visible()
             expect(nav.get_by_role('link', name='Join team')).to_be_visible()
             sidebar.get_by_role('button', name='Expand sidebar').click()
@@ -414,7 +427,7 @@ def run_feature(feature, browser, url, evidence):
             page.locator(".task-tools summary").filter(has_text="Time tracking").click()
             tracked.fill('15')
             expect(nav.get_by_role('link', name='Automations')).to_have_count(0)
-            for name in ('Join team', 'Personal', 'Files'):
+            for name in ('Join team', 'Root folder'):
                 link = nav.get_by_role('link', name=name, exact=True)
                 link.click()
                 expect(link).to_have_attribute('aria-current', 'page')
@@ -422,9 +435,9 @@ def run_feature(feature, browser, url, evidence):
                 expect(skip).to_have_attribute('href', link.get_attribute('href'))
                 expect(page.locator('#workspace-content')).to_be_hidden()
             page.go_back()
-            expect(page.get_by_role('heading', name='Personal', exact=True)).to_be_visible()
+            expect(page.get_by_role('heading', name='Join team', exact=True)).to_be_visible()
             page.go_forward()
-            expect(page.get_by_role('heading', name='Files', exact=True)).to_be_visible()
+            expect(page.get_by_role('heading', name='/', exact=True)).to_be_visible()
             page.get_by_role('button', name='Workspace settings').click()
             expect(page.get_by_role('dialog', name='Workspace settings')).to_be_visible()
             page.keyboard.press('Escape')
@@ -606,7 +619,7 @@ def run_feature(feature, browser, url, evidence):
                 page.get_by_role('link', name='View tasks').click()
                 expect(page.get_by_role('heading', name=long_name, exact=True)).to_be_visible()
 
-            verify_personal_tree(page, nav, evidence)
+            verify_root_tree(page, nav, evidence)
 
         elif feature == 'board':
             page.get_by_role('button', name='Board', exact=True).click()
