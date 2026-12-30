@@ -53,6 +53,21 @@ it('round trips binary content without including it in the timeline', async () =
   expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes)
 })
 
+it('stores direct uploads in the folder and keeps attachments in their own channel', async () => {
+  const meta = { 'Content-Type': 'application/octet-stream', 'X-Author': 'Ada', 'X-Filename': 'plan.txt' }
+  expect((await post('text', 'files')).status).toBe(415)
+  const direct = await (await post('private to folder', 'files', meta)).json()
+  await post('design', 'channels')
+  const chat = await (await post('in design', 'channels/design', meta)).json()
+  expect(await (await fetch(url + 'channels/general', { headers })).json()).toEqual([])
+  expect(await (await fetch(url + 'channels/design', { headers })).json()).toEqual([chat])
+  expect(await (await fetch(url + 'files', { headers })).json()).toEqual([
+    { ...chat, channel: 'design' }, { ...direct, channel: null },
+  ])
+  expect(await (await fetch(url + 'files/' + direct.id, { headers })).text()).toBe('private to folder')
+  expect(await (await fetch(url + 'files/' + chat.id, { headers })).text()).toBe('in design')
+})
+
 function change(data) {return post(JSON.stringify(data), 'tasks')}
 it('shares task changes by id and rejects invalid or stale edits', async () => {
   const first = await (await change({ action: 'add', title: ' Review ' })).json()
@@ -152,4 +167,33 @@ it('shares an ephemeral local demo across tabs without exposing the configured t
   expect((await fetch(url + 'info', { headers: demo })).status).toBe(401)
   const renewed = await (await open()).json()
   expect(await (await fetch(url + 'channels', { headers: { Authorization: 'Bearer ' + renewed.token } })).json()).toEqual(['general'])
+})
+
+function get(path) {return fetch(url + path, { headers })}
+
+it('isolates list tasks and protects shared pages from stale edits', async () => {
+  const add = async (kind, name) => (await (await post(JSON.stringify({ kind, name }), 'items')).json()).id
+  const a = await add('list', 'Ideas')
+  const b = await add('list', 'Decisions')
+  const note = await add('note', 'Notes')
+  const doc = await add('doc', 'Strategy')
+  const path = 'tasks/' + a
+  const [task] = await (await post(JSON.stringify({ action: 'add', title: 'First' }), path)).json()
+  expect((await get('tasks/' + note)).status).toBe(404)
+  expect((await get('pages/' + a)).status).toBe(404)
+  for (const other of ['tasks', 'tasks/' + b]) {
+    expect(await (await get(other)).json()).toEqual([])
+    for (const action of ['set', 'delete']) {
+      expect((await post(JSON.stringify({ action, id: task.id, done: true }), other)).status).toBe(404)
+    }
+  }
+  expect(await (await get(path)).json()).toEqual([task])
+  const save = content => post(JSON.stringify({ content, revision: 0 }), 'pages/' + doc)
+  expect(await (await save('One')).json()).toMatchObject({ content: 'One', revision: 1 })
+  expect((await save('Two')).status).toBe(409)
+  expect(await (await get('pages/' + doc)).json()).toMatchObject({ content: 'One' })
+  const directory = await (await get('directory')).json()
+  expect(directory.items.map(row => row.kind)).toEqual(['list', 'list', 'note', 'doc'])
+  expect(directory.items[3]).not.toHaveProperty('content')
+  expect((await post(JSON.stringify({ kind: 'project', name: 'Test' }), 'items')).status).toBe(400)
 })
