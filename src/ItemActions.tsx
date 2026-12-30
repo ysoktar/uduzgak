@@ -25,16 +25,20 @@ export function Actions({ item, organize }: { item: Item; organize?: Organize })
 }
 
 export function FolderPicker({ folders, projectId, folder, exclude }: Destination & { folders: Folders; exclude?: string }) {
+  const [selection, setSelection] = useState(folder ?? '')
   const paths = Array.from(folders.get(projectId) ?? []).filter(path =>
     !exclude || (path !== exclude && !path.startsWith(exclude + '/')))
   if (!paths.length) {return null}
-  return <label>Folder
-    <select name="folder" defaultValue={folder ?? ''}>
-      <option value="">Top level</option>
-      {paths.sort((a,b) => a.localeCompare(b)).map(path =>
-        <option key={path} value={path}>{path.split('/').join(' / ')}</option>)}
-    </select>
-  </label>
+  return <div className="folder-picker">
+    <label>Folder
+      <select name="folder" value={selection} onChange={event => setSelection(event.target.value)}>
+        <option value="">Top level</option>
+        {paths.sort((a,b) => a.localeCompare(b)).map(path =>
+          <option key={path} value={path}>{path.split('/').join(' / ')}</option>)}
+      </select>
+    </label>
+    {selection.includes('/') && <small>{selection.split('/').join(' / ')}</small>}
+  </div>
 }
 
 export function folderName(parent: string | undefined, value: string) {

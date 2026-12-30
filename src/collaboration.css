@@ -151,7 +151,10 @@
 .personal-directory .folder-row > details > summary { padding-right: 36px }
 .workspace-setup.new-item label { display: grid; gap: 6px }
 .workspace-setup.organizer { width: min(360px,92vw) }
-.organizer .settings-heading { border-bottom: 1px solid var(--line); padding-bottom: 10px; gap: 12px }
+.folder-picker { min-width: 0 }
+.folder-picker small { display: block; margin-top: 6px; color: var(--muted); line-height: 1.5 }
+.organizer .settings-heading button { flex: none }
+.organizer .settings-heading { flex-wrap: nowrap; align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 10px; gap: 12px }
 .organize-menu { display: grid; gap: 2px; padding-top: 8px }
 .organize-menu button { background: transparent; justify-content: flex-start; padding: 10px; border: 0 }
 .organize-menu button.remove-item { color: #c12443 }
