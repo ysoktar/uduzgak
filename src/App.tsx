@@ -364,7 +364,7 @@ export function App({
   return (
     <>
       <WorkspaceSectionNavigation create={pageCommands ? () => setEditor({ kind: 'new' }) : undefined} hasDataSettings={hasDataSettings} onSettings={() => settings.current?.showModal()}
-        onAllProjects={() => selectProject('all')}>
+        onAllProjects={() => {setShowProjects(true); updatePreferences({ projectView: 'all', listView: undefined })}}>
         <WorkspaceProjectNavigation {...tree} />
         <TeamLinks sessions={teams.sessions} />
       </WorkspaceSectionNavigation>

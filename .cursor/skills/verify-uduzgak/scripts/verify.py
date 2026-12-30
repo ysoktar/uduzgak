@@ -17,7 +17,8 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[4]
 PROJECT = 'Verification project'
 TASK = 'Verification task'
-FEATURES = ('workspace', 'board', 'gantt', 'search', 'backup', 'staging', 'remote-preview')
+FEATURES = ('workspace', 'board', 'gantt', 'search', 'backup', 'staging', 'remote-preview', 'accounts')
+TEAM_KEYS = {'Design': 'design-test-key-local-only', 'Research': 'research-test-key-local-only'}
 
 
 def free_port():
@@ -578,14 +579,14 @@ def run_feature(feature, browser, url, evidence):
             attachment = page.get_by_label(f'Add attachment for {source}', exact=True)
             page.locator(".task-tools summary").filter(has_text="Attachments").click()
             attachment.set_input_files({'name': 'verification.txt', 'mimeType': 'text/plain', 'buffer': b'verify'})
-            expect(page.get_by_text('verification.txt', exact=True)).to_be_visible()
+            expect(page.locator('.task-detail-panel').get_by_text('verification.txt', exact=True)).to_be_visible()
             page.reload(wait_until='domcontentloaded')
             page.get_by_role('button', name=f'Open details for {target}', exact=True).click()
             page.locator(".task-tools summary").filter(has_text="Relationships").click()
             expect(page.get_by_text(f'Blocked by {source}', exact=True)).to_be_visible()
             page.get_by_role('button', name=f'Open details for {source}', exact=True).click()
             page.locator(".task-tools summary").filter(has_text="Attachments").click()
-            expect(page.get_by_text('verification.txt', exact=True)).to_be_visible()
+            expect(page.locator('.task-detail-panel').get_by_text('verification.txt', exact=True)).to_be_visible()
             data = json.loads(stored_workspace(page))['workspace']
             saved_task = next(task for task in data['tasks'] if task['title'] == source)
             saved_attachment = saved_task['attachments'][0]
@@ -595,7 +596,8 @@ def run_feature(feature, browser, url, evidence):
                 page.get_by_role('button', name='Download verification.txt', exact=True).click()
             assert received.value.path().read_bytes() == b'verify'
             page.get_by_role('button', name=f'Delete attachment verification.txt from {source}', exact=True).click()
-            expect(page.get_by_text('verification.txt', exact=True)).to_have_count(0)
+            expect(page.locator('.task-detail-panel').get_by_text('verification.txt', exact=True)).to_have_count(0)
+            expect(nav.get_by_role('button', name='verification.txt')).to_be_visible()
             snapshot(page, evidence, 'workspace-relationship-reload')
 
             long_name = 'YörüngeHesaplamalarıİçinÖlçümSonuçları_2026_Revizyon_23'
@@ -620,6 +622,40 @@ def run_feature(feature, browser, url, evidence):
                 expect(page.get_by_role('heading', name=long_name, exact=True)).to_be_visible()
 
             verify_root_tree(page, nav, evidence)
+
+        elif feature == 'accounts':
+            nav = page.get_by_role('navigation', name='Workspace sections')
+            def click(name):
+                page.get_by_role('button', name=name, exact=True).click()
+
+            def credentials():
+                page.get_by_role('textbox', name='Username').fill('test-member')
+                page.locator('input[name=password]').fill('disposable browser test')
+
+            nav.get_by_role('link', name='Join team').click()
+            click('Create account')
+            credentials()
+            page.get_by_label('Team key', exact=True).fill(TEAM_KEYS['Design'])
+            click('Create account')
+            expect(page.get_by_role('heading', name='Design')).to_be_visible()
+            nav.get_by_role('link', name='Join team').click()
+            page.get_by_label('Team key', exact=True).fill(TEAM_KEYS['Research'])
+            click('Join team')
+            expect(page.get_by_role('heading', name='Research')).to_be_visible()
+            page.reload()
+            expect(page.get_by_role('heading', name='Research')).to_be_visible()
+            expect(nav.get_by_role('link', name='Design')).to_be_visible()
+            snapshot(page, evidence, 'accounts-restored')
+            other = context.new_page()
+            other.goto(url)
+            expect(other.get_by_role('link', name='Research')).to_be_visible()
+            click('Sign out · @test-member')
+            expect(other.get_by_role('link', name='Research')).to_have_count(0)
+            other.close()
+            credentials()
+            click('Sign in')
+            expect(page.get_by_role('heading', name='Design')).to_be_visible()
+            expect(nav.get_by_role('link', name='Research')).to_be_visible()
 
         elif feature == 'board':
             page.get_by_role('button', name='Board', exact=True).click()
@@ -787,8 +823,9 @@ def main():
     url = f'http://127.0.0.1:{port}/'
     command = ['node', str(ROOT / 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', str(port), '--strictPort']
     report = {'browser': args.browser, 'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(), 'url': url, 'features': {}}
-    with (evidence / 'vite.log').open('w', encoding='utf-8') as log:
-        process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+    with tempfile.TemporaryDirectory() as team_dir, (evidence / 'vite.log').open('w', encoding='utf-8') as log:
+        env = dict(os.environ, TEAM_DIR=team_dir, TEAM_KEYS=json.dumps(TEAM_KEYS))
+        process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, env=env)
         try:
             doctor(process, url)
             with sync_playwright() as playwright:

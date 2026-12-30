@@ -62,7 +62,6 @@ form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
 }
 .skip-link:focus { position: fixed; z-index: 20; background: var(--surface); padding: 12px }
 .workspace-sidebar:not([data-section="workspace-team"]) ~ #workspace-team,
-.workspace-sidebar:not([data-section="workspace-files"]) ~ #workspace-files,
 .workspace-sidebar:not([data-section="workspace-pages"]) ~ #workspace-pages,
 .workspace-sidebar:not([data-section="workspace-content"]) ~ #workspace-content,
 .workspace-sidebar:not([data-section="workspace-data-sync"]) ~ #workspace-data-sync {
