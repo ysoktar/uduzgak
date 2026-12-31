@@ -1,22 +1,4 @@
-/** A chat is a folder: one JSON message per line in this file, attachments beside it. */
-export const messagesFile = 'messages.jsonl'
-const pageSize = 60
-
-function parseMessages(text) {
-  const posts = []
-  for (const line of text.split('\n')) {
-    if (!line) {continue}
-    try {
-      const post = JSON.parse(line)
-      if (Number.isSafeInteger(post.id)) {posts.push(post)}
-    } catch { /* A crash can leave one partial line. */ }
-  }
-  return posts
-}
-
-export function serializeMessages(posts) {
-  return posts.map(post => JSON.stringify(post) + '\n').join('')
-}
+import { messagesFile, nextMessage, pageOf, parseMessages } from '../shared/chat-log.mjs'
 
 export function createChats(disk) {
   const cache = new Map()
@@ -38,14 +20,10 @@ export function createChats(disk) {
       disk.makeFolder(path)
       disk.write([...path, messagesFile], '')
     },
-    page(path, before = Number.MAX_SAFE_INTEGER) {
-      const older = messages(path).filter(post => post.id < before)
-      return { messages: older.slice(-pageSize), more: older.length > pageSize }
-    },
+    page: (path, before) => pageOf(messages(path), before),
     post(path, author, content) {
-      const post = { id: (messages(path).at(-1)?.id ?? 0) + 1, author, created: Date.now(), ...content }
-      // Starting a new line keeps a partial write from swallowing this message.
-      disk.append([...path, messagesFile], '\n' + JSON.stringify(post))
+      const { post, line } = nextMessage(messages(path), author, content)
+      disk.append([...path, messagesFile], line)
       return post
     },
   }

@@ -1,7 +1,6 @@
-/** Stops a request. The message is shown to the person, so say what to do next. */
-export function reject(status, message) {
-  throw Object.assign(new Error(message), { status })
-}
+import { reject } from '../shared/rules.mjs'
+
+export { reject }
 
 export async function readBody(req, limit) {
   const tooLarge = () => reject(413, 'That is too large. The limit is ' + Math.floor(limit / 1024 / 1024) + ' MB.')

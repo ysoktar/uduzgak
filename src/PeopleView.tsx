@@ -6,9 +6,10 @@ import { useLive } from './hooks'
 import { Icon, KindIcon } from './icons'
 import { changeServer, serverName } from './items'
 import { accessNames } from './kinds'
+import { localPlace } from './local'
 import { parentOf } from './paths'
 import { Name, Notice } from './ui'
-import { findNode, open, useWorkspace } from './workspace'
+import { open, trailTo, useWorkspace } from './workspace'
 
 const levels: Array<Access> = ['edit', 'view', 'none']
 const itemNames: Record<Access, string> = { edit: 'Can edit', view: 'Can view', none: 'Private' }
@@ -95,7 +96,8 @@ function PasswordForm({ invite, save }: { invite: Invite; save: (password: strin
 
 function InviteSection({ folder, invite, set }: { folder: Node; invite?: Invite; set: (people: People) => void }) {
   const workspace = useWorkspace()
-  const { perform, notify, servers } = workspace
+  const { perform, notify } = workspace
+  const servers = workspace.servers.filter(({ id }) => id !== localPlace)
   if (!invite) {
     return <section aria-labelledby="invite-title">
       <h2 id="invite-title">This folder is not shared right now</h2>
@@ -119,7 +121,7 @@ function InviteSection({ folder, invite, set }: { folder: Node; invite?: Invite;
     <PasswordForm key={String(invite.password) + invite.gives} invite={invite} save={(password, gives) => perform(async () => set(await change('password', folder.path, { password, gives })))} />
     <p className="hint">{invite.password ? 'Someone with the ID and the password adds themselves to the list below. Changing the password does not affect who is in already.'
       : 'With a password, people can let themselves in. Without one, add them below.'}</p>
-    {servers.length > 1 && <label className="server-choice">Shared through
+    {servers.length > 1 && parentOf(folder.path) === serverOf(folder.path) && <label className="server-choice">Shared through
       <select value={serverOf(folder.path)} onChange={event => {void changeServer(folder, event.target.value, workspace)}}>
         {servers.map(({ id }) => <option key={id} value={id}>{serverName(id, workspace)}</option>)}
       </select>
@@ -141,13 +143,16 @@ export function PeopleView({ node }: { node: Node }) {
       set(await change('people', folder, { ...body, person: username }))
     } else {set(await change('people', folder, body))}
   })
-  const top = root.children?.find(child => child.path === folder)
+  const trail = trailTo(root, folder)
+  const here = trail.at(-1)
+  // A folder inside a shared one follows it, unless it is shared by itself too.
+  const around = trail.slice(1, -1).findLast(({ id }) => id !== undefined)
   if (people.invalid) {
     return <Notice alert>This file has a mistake in it, so the folder is not shared with anyone. Correct it on the server, or use the menu above to stop sharing and start again.</Notice>
   }
   const mine = people.members.find(member => member.username === me)
   return <div className="people">
-    {owns && top && <InviteSection folder={top} invite={people.invite} set={set} />}
+    {owns && here && (people.invite || !around) && <InviteSection folder={here} invite={people.invite} set={set} />}
     <section aria-labelledby="people-title">
       <h2 id="people-title">Who can open this folder</h2>
       <ul className="settings">
@@ -164,7 +169,7 @@ export function PeopleView({ node }: { node: Node }) {
       }}>Leave this folder</button>}
     </section>
     {owns && <Shares people={people} save={save} />}
-    {owns && !top && <p className="hint">This is an exception inside {findNode(root, folder.split('/').slice(0, 2).join('/'))?.name ?? 'a shared folder'}. Only people who can open that folder get here.</p>}
+    {owns && !people.invite && around && <p className="hint">This is an exception inside {around.name}. Only people who can open that folder get here.</p>}
     {owns && <p className="hint">Folders inside follow these settings. Add a People file to one of them to make an exception.</p>}
   </div>
 }

@@ -1,9 +1,12 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { readAccount, setAccount as setRequestAccount } from './api'
+import { isUnreachable, readAccount, setAccount as setRequestAccount } from './api'
 import type { Account } from './api'
 import { Desk } from './Desk'
 import { messageOf } from './hooks'
+import { usesFolder } from './local'
 import { SignIn } from './SignIn'
+
+const lastPerson = 'uduzgak.person'
 
 export function App() {
   const [account, setAccount] = useState<Account>()
@@ -11,12 +14,19 @@ export function App() {
 
   function enter(next: Account) {
     setRequestAccount(next.username ?? '', load)
+    // Your own files open even when the account service cannot be reached.
+    if (next.username) {localStorage.setItem(lastPerson, next.username)}
+    else {localStorage.removeItem(lastPerson)}
     setAccount(next)
     setError(undefined)
   }
 
   function load() {
-    readAccount('account').then(enter, (error_: unknown) => setError(messageOf(error_)))
+    readAccount('account').then(enter, (error_: unknown) => {
+      const last = localStorage.getItem(lastPerson)
+      if (last && isUnreachable(error_) && usesFolder(last)) {enter({ username: last, embed: false, demo: false })}
+      else {setError(messageOf(error_))}
+    })
   }
   const start = useEffectEvent(load)
   useEffect(() => start(), [])

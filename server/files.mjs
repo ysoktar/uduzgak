@@ -1,22 +1,23 @@
 import { createHash } from 'node:crypto'
+import { messagesFile } from '../shared/chat-log.mjs'
 import { freeName, kindOf, peopleFile, portableUploadName, validName } from '../shared/file-kinds.mjs'
 import { readId } from '../shared/ids.mjs'
 import { serverVersion } from '../shared/version.mjs'
-import { editTasks, maxNote, maxTitle, parseTasks, readTitle, validDate } from '../shared/task-list.mjs'
-import { createChats, messagesFile } from './chats.mjs'
+import { checkPlace, insideChat, reject, taskFields } from '../shared/rules.mjs'
+import { editTasks, parseTasks } from '../shared/task-list.mjs'
+import { createChats } from './chats.mjs'
 import { openDisk } from './disk.mjs'
-import { readBody, readJson, reject, sendJson } from './http.mjs'
+import { readBody, readJson, sendJson } from './http.mjs'
 import { createMeetings } from './meet.mjs'
 import { createLimiter, matchesPassword, sealPassword } from './passwords.mjs'
 import { allows, createPeople, everythingElse, isLevel, serializeRules } from './people.mjs'
-import { isServerFile, openServed } from './served.mjs'
+import { isServerFile, openServed, placeOf } from './served.mjs'
 
 const MiB = 1024 * 1024
 const maxFile = 20 * MiB
 const maxText = MiB
 const maxRaw = 200 * MiB
 const minFree = 500 * MiB
-const maxDepth = 12
 const maxUndo = 1000
 
 function revisionOf(data) {
@@ -28,54 +29,16 @@ function parsePath(text) {
   return path.length && path.every(validName) ? path : reject(400, 'That is not a valid path.')
 }
 
-function insideChat(path) {
-  return path.slice(1, -1).some(name => kindOf(name) === 'chat')
-}
-
-/** Rules for a new or moved item's path. */
-function checkPlace(path, kind) {
-  const name = path.at(-1)
-  if (path.length < 2 || insideChat(path)) {reject(400, 'Choose a folder.')}
-  if (path.length > maxDepth) {reject(400, 'Folders can be nested up to ' + (maxDepth - 1) + ' levels.')}
-  if (name.toLowerCase() === peopleFile.toLowerCase() ? name !== peopleFile : kindOf(name) === 'people') {
-    reject(400, 'The access file is always called ' + peopleFile + '.')
-  }
-  if (name === peopleFile && path.length < 3) {reject(400, 'Share a folder inside the root folder instead.')}
-  if (kind === 'folder' && kindOf(name) !== 'file') {reject(400, 'A folder name cannot end in a file type like .list.')}
-}
-
 function checkOwner(path, user) {
   if (path[0] !== user) {reject(403, 'Only ' + path[0] + ' can change who has access.')}
 }
 
-function checkTopFolder(path) {
-  if (path.length !== 2) {reject(400, 'Only folders directly in the root folder can be shared by ID.')}
+function checkFolder(path) {
+  if (path.length < 2) {reject(400, 'The root folder itself cannot be shared. Choose a folder in it.')}
 }
 
 function isObject(value) {
   return Boolean(value) && typeof value === 'object'
-}
-
-function taskFields(input, base = {}) {
-  const fields = { ...base }
-  if (input.title !== undefined) {
-    const title = typeof input.title === 'string' ? input.title.replaceAll(/\s+/g, ' ').trim() : ''
-    if (!title || title.length > maxTitle) {reject(400, 'A task needs a title of up to ' + maxTitle + ' characters.')}
-    Object.assign(fields, readTitle(title))
-  }
-  const checks = {
-    status: value => ['todo', 'doing', 'done'].includes(value),
-    priority: value => value === null || value === 'high' || value === 'low',
-    assignee: value => value === null || (typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{2,31}$/.test(value)),
-    due: value => value === null || validDate(value),
-    note: value => typeof value === 'string' && value.length <= maxNote,
-  }
-  for (const [name, valid] of Object.entries(checks)) {
-    if (input[name] === undefined) {continue}
-    if (!valid(input[name])) {reject(400, 'That is not a valid task.')}
-    fields[name] = name === 'note' ? input.note.replaceAll('\r\n', '\n').trimEnd() : input[name] ?? undefined
-  }
-  return fields
 }
 
 /**
@@ -101,12 +64,19 @@ export function openFiles(root, { owner, id }) {
       if (access === 'none') {return []}
       const { size, modified } = disk.stat(kind === 'chat' ? [...path, messagesFile] : path)
       const node = { name, kind, access, modified, limit: shares?.get(name) }
-      if (path.length === 2 && served.offers(name)) {node.id = served.entryOf(name).id}
+      if (owns && served.offers(placeOf(path))) {node.id = served.entryOf(placeOf(path)).id}
       if (kind !== 'folder') {return [{ ...node, size: kind === 'chat' ? undefined : size }]}
       const rules = owns ? people.rulesOf(path) : undefined
       const sharedWith = rules?.people ? [...rules.people].filter(([, level]) => level !== 'none').length : undefined
       return [{ ...node, sharedWith, children: tree(path, user) }]
     })
+  }
+
+  /** Others use the ID of a folder that is inside folders of yours. */
+  function resolve(text, user) {
+    const path = parsePath(text)
+    const entry = path[0] === owner && user !== owner ? served.find(path[1]) : undefined
+    return entry ? [owner, ...entry.name.split('/'), ...path.slice(2)] : path
   }
 
   /** Every operation starts here: resolve the path, then prove the caller may use it. */
@@ -174,11 +144,13 @@ export function openFiles(root, { owner, id }) {
   /** What a folder looks like to someone who knows its ID. */
   function connect(folder, user) {
     const entry = served.find(folder)
-    const path = entry && [owner, entry.name]
+    const path = entry && [owner, ...entry.name.split('/')]
     if (!entry || disk.kind(path) !== 'folder') {return { id: folder, state: 'missing' }}
     const access = people.access(path, user)
     if (access !== 'none') {
-      return { id: folder, state: 'open', node: { id: folder, name: entry.name, kind: 'folder', access, modified: disk.stat(path).modified, children: tree(path, user) } }
+      // The names of the folders around it are nobody else's business, so its ID stands for them.
+      const place = path.length === 2 ? entry.name : folder
+      return { id: folder, state: 'open', place, node: { id: folder, name: path.at(-1), kind: 'folder', access, modified: disk.stat(path).modified, children: tree(path, user) } }
     }
     const blocked = people.rulesOf(path)?.people?.get(user) === 'none'
     return { id: folder, state: entry.password && !blocked ? 'password' : 'closed' }
@@ -193,8 +165,8 @@ export function openFiles(root, { owner, id }) {
   }
 
   function describePeople(path, user) {
-    const entry = path.length === 2 ? served.entryOf(path[1]) : undefined
-    const invite = entry && served.offers(path[1]) ? { id: entry.id, password: Boolean(entry.password), gives: entry.gives ?? 'view' } : undefined
+    const entry = served.entryOf(placeOf(path))
+    const invite = entry && served.offers(placeOf(path)) ? { id: entry.id, password: Boolean(entry.password), gives: entry.gives ?? 'view' } : undefined
     return { ...people.describe(path, user), invite }
   }
 
@@ -211,7 +183,7 @@ export function openFiles(root, { owner, id }) {
       return {}
     },
     async move({ req, path, user }) {
-      const to = parsePath((await readJson(req)).to)
+      const to = resolve((await readJson(req)).to, user)
       const kind = open(path, user, { level: 'edit' })
       if (path.at(-1) === peopleFile) {reject(400, 'The People file stays with its folder.')}
       if (path.length < 2 || insideChat(path)) {reject(400, 'This cannot be moved.')}
@@ -224,8 +196,7 @@ export function openFiles(root, { owner, id }) {
       checkBranch(path, user)
       disk.move(path, to)
       people.invalidate()
-      if (path.length === 2 && to.length === 2) {served.renamed(path[1], to[1])}
-      else if (path.length === 2) {served.withdraw(path[1])}
+      served.renamed(placeOf(path), placeOf(to))
       people.moveShare(path, to)
       return {}
     },
@@ -236,9 +207,12 @@ export function openFiles(root, { owner, id }) {
       if (path.at(-1) === peopleFile) {checkOwner(path, user)}
       checkBranch(path, user)
       const place = disk.trash(path)
-      const shared = path.length === 2 || (path.length === 3 && path[2] === peopleFile) ? served.entryOf(path[1]) : undefined
-      if (path.length === 2 && shared) {served.remove(path[1])}
-      else if (shared) {served.withdraw(path[1])}
+      let shared
+      if (path.at(-1) === peopleFile) {
+        const folder = placeOf(path.slice(0, -1))
+        shared = served.offers(folder) ? [served.entryOf(folder)] : []
+        served.withdraw(folder)
+      } else {shared = served.remove(placeOf(path))}
       people.invalidate()
       const id = place.at(-1).split('-').slice(1, 6).join('-')
       undo.set(id, { place, path, user, shared, limit: people.moveShare(path) })
@@ -253,7 +227,7 @@ export function openFiles(root, { owner, id }) {
       disk.move(entry.place, path)
       undo.delete(id)
       people.invalidate()
-      if (entry.shared && !entry.shared.off) {served.offer(path[1], entry.shared.id, { password: entry.shared.password, gives: entry.shared.gives })}
+      served.restore(entry.shared)
       if (entry.limit) {people.restoreShare(path, entry.limit)}
       return {}
     },
@@ -305,33 +279,33 @@ export function openFiles(root, { owner, id }) {
       openPlace([...path, name], user)
       return { name: put(path, name, bytes) }
     },
-    /** Gives a folder of the root an ID, or takes it back. The account service makes the IDs. */
+    /** Gives a folder an ID, or takes it back. The account service makes the IDs. */
     async share({ req, path, user }) {
       const input = await readJson(req)
       checkOwner(path, user)
-      checkTopFolder(path)
+      checkFolder(path)
       if (input.off === true) {
-        if (disk.kind(path)) {served.withdraw(path[1])}
-        else {served.remove(path[1])}
+        if (disk.kind(path)) {served.withdraw(placeOf(path))}
+        else {served.remove(placeOf(path))}
         return {}
       }
       open(path, user, { kinds: ['folder'] })
-      const folder = input.id ?? served.entryOf(path[1])?.id
+      const folder = input.id ?? served.entryOf(placeOf(path))?.id
       if (!folder) {return { needsId: true }}
       if (readId(folder) !== folder) {reject(400, 'That is not a folder ID.')}
       if (input.password !== undefined && !/^[\w-]{22}\.[\w-]{86}$/.test(input.password)) {reject(400, 'That is not a password line.')}
       if (!disk.exists([...path, peopleFile])) {make([...path, peopleFile], {})}
-      served.offer(path[1], folder, input.password ? { password: input.password, gives: input.gives === 'edit' ? 'edit' : 'view' } : {})
+      served.offer(placeOf(path), folder, input.password ? { password: input.password, gives: input.gives === 'edit' ? 'edit' : 'view' } : {})
       return {}
     },
     /** The settings of a shared folder, for the server it moves to. Nobody else can open it from now on. */
     async handover({ req, path, user }) {
       await readJson(req)
       checkOwner(path, user)
-      checkTopFolder(path)
-      const { id: folder, password, gives, off } = served.entryOf(path[1]) ?? {}
+      checkFolder(path)
+      const { id: folder, password, gives, off } = served.entryOf(placeOf(path)) ?? {}
       if (!folder || off) {return {}}
-      served.withdraw(path[1])
+      served.withdraw(placeOf(path))
       return { id: folder, password, gives }
     },
     /** Writes one file of an item that moves here from another server of the same owner, exactly as it was. */
@@ -349,14 +323,14 @@ export function openFiles(root, { owner, id }) {
     async password({ req, path, user }) {
       const { password, gives } = await readJson(req)
       checkOwner(path, user)
-      checkTopFolder(path)
-      if (!served.offers(path[1])) {reject(409, 'Share this folder first.')}
+      checkFolder(path)
+      if (!served.offers(placeOf(path))) {reject(409, 'Share this folder first.')}
       if (password !== null && (typeof password !== 'string' || password.length < 8 || password.length > 256)) {
         reject(400, 'A folder password needs at least 8 characters.')
       }
       if (password && !['view', 'edit'].includes(gives)) {reject(400, 'Choose what the password gives.')}
       const sealed = password ? await sealPassword(password) : undefined
-      served.change(path[1], { password: sealed, gives: password ? gives : undefined })
+      served.change(placeOf(path), { password: sealed, gives: password ? gives : undefined })
       return describePeople(path, user)
     },
     async people({ req, path, user }) {
@@ -374,7 +348,7 @@ export function openFiles(root, { owner, id }) {
         if (typeof person !== 'string' || (input.access !== null && !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(person))) {reject(400, 'That is not a username.')}
         if (person === user) {reject(400, 'This is your folder. You always have access.')}
         // Someone who knows the password could come straight back, so they are blocked first.
-        const returns = input.access === null && path.length === 2 && served.entryOf(path[1])?.password &&
+        const returns = input.access === null && served.entryOf(placeOf(path))?.password &&
           people.rulesOf(path)?.people?.get(person) !== 'none'
         people.setPerson(path, person, returns ? 'none' : input.access)
       } else {people.setShare(path, input.item ?? everythingElse, input.access)}
@@ -439,7 +413,7 @@ export function openFiles(root, { owner, id }) {
     // The owner may have closed it, or blocked this person, while the password was checked.
     if (connect(folder, user).state !== 'password') {reject(403, 'Ask the owner to add you to this folder.')}
     const { name, gives } = served.find(folder)
-    people.setPerson([owner, name], user, gives ?? 'view')
+    people.setPerson([owner, ...name.split('/')], user, gives ?? 'view')
   }
 
   return {
@@ -460,7 +434,7 @@ export function openFiles(root, { owner, id }) {
       }
       const operations = get ? views : actions
       if (!Object.hasOwn(operations, name)) {reject(404, 'Unknown request.')}
-      const result = await operations[name]({ req, res, query, user, path: parsePath(query.get('path')) })
+      const result = await operations[name]({ req, res, query, user, path: resolve(query.get('path'), user) })
       if (result) {sendJson(res, result)}
     },
   }

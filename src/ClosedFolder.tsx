@@ -5,7 +5,7 @@ import { wake } from './connections'
 import { useWorkspace } from './workspace'
 
 export const problemNames: Record<Problem, string> = {
-  offline: 'Offline', missing: 'Not shared', closed: 'No access', password: 'Password', outdated: 'Update',
+  setup: 'Not set up', offline: 'Offline', missing: 'Not shared', closed: 'No access', password: 'Password', outdated: 'Update',
 }
 
 /** A folder you connected to, and what it takes to open it. */

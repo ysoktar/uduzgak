@@ -9,8 +9,9 @@ import { kindNames } from './kinds'
 import type { NewKind } from './kinds'
 import { hrefOf } from './paths'
 import { Name } from './ui'
-import { isConnected, useWorkspace } from './workspace'
+import { isConnected, isLocal, useWorkspace } from './workspace'
 import type { Workspace } from './workspace'
+import { FolderNotice } from './ThisComputer'
 import { problemNames } from './ClosedFolder'
 
 const limits = { none: 'Private', view: 'View only', edit: 'Can edit' }
@@ -19,6 +20,7 @@ const limits = { none: 'Private', view: 'View only', edit: 'Can edit' }
 function sharingOf(node: Node, folder: Node, workspace: Workspace) {
   if (node.problem) {return problemNames[node.problem]}
   if (ownerOf(node.path) !== workspace.me) {return isConnected(node, workspace) ? 'From ' + ownerOf(node.path) : node.access === folder.access ? '' : 'View only'}
+  if (isLocal(node) && workspace.servers.length > 1 && folder.name === '/') {return 'This computer'}
   if (node.limit) {return limits[node.limit]}
   if (node.sharedWith) {return node.sharedWith === 1 ? '1 person' : node.sharedWith + ' people'}
   return ''
@@ -41,12 +43,14 @@ function Row({ node, folder }: { node: Node; folder: Node }) {
 }
 
 function Empty({ folder, choose }: { folder: Node; choose: (kind: NewKind) => void }) {
-  const { home } = useWorkspace()
+  const { home, folder: local } = useWorkspace()
   const atRoot = folder.name === '/'
   return <div className="empty">
     <h2>{atRoot ? 'This is your root folder' : 'This folder is empty'}</h2>
     <p>{atRoot ? 'Only you can see it. Folders that others share with you appear here too.' : 'Create a file, or drop one here.'}</p>
-    {atRoot && !home && <p>Files of your own need a server to keep them. That can be this computer, one you rent, or one at home.</p>}
+    {atRoot && !home && (local.state === 'unsupported'
+      ? <p>Files of your own need a server here, because this browser cannot keep them in a folder. Chrome and Edge on a computer can.</p>
+      : <p>Your files are ordinary files on this computer. The first one asks which folder to keep them in.</p>)}
     <div className="kind-grid"><KindButtons hints folder={folder} choose={choose} /></div>
   </div>
 }
@@ -59,7 +63,7 @@ export function FolderView({ node }: { node: Node }) {
   const children = node.children ?? []
   const editable = node.access === 'edit'
   // The files that every root folder has do not count as something in it.
-  const empty = children.every(child => child.kind === 'server') && !children.some(child => child.problem)
+  const empty = children.every(child => child.kind === 'server') && !children.some(child => child.problem) && !['locked', 'missing'].includes(workspace.folder.state)
   const people = children.find(child => child.name === peopleFile)
   const mayShare = !people && ownerOf(node.path) === me && node.name !== '/'
   return <section className="folder" {...dropTarget(node, workspace)}>
@@ -75,6 +79,7 @@ export function FolderView({ node }: { node: Node }) {
       {people && <a className="button" href={hrefOf(people.path, home)}><Icon name="people" />People</a>}
       {mayShare && <button type="button" onClick={() => {void createPeople(node, workspace)}}><Icon name="people" />Share</button>}
     </div>
+    {node.name === '/' && <FolderNotice />}
     {empty && !field && editable && <Empty folder={node} choose={choose} />}
     {children.length === 0 && !editable && <p className="empty">Nothing here is shared with you.</p>}
     {(children.length > 0 || field) && <table className="files">

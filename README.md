@@ -1,6 +1,6 @@
 # uduzgak
 
-Tasks, notes, documents and chats as files in folders you can share. The files stay on servers that you and the people you work with run, as ordinary files on a disk.
+Tasks, notes, documents and chats as files in folders you can share. The files are ordinary files in a folder on your computer. To share some of them, connect a server that you or someone you work with runs.
 
 ## Try it
 
@@ -22,7 +22,7 @@ Open the address it prints and choose a demo user:
 
 The password for all four is `uduzgak-demo`. Open a second one in a private window and watch changes arrive on both sides. Demo users only work on the computer that runs the app. Their files come from [accounts/demo](accounts/demo).
 
-A new account starts without a place for files. On your own computer, “Keep files here” makes one.
+A new account needs no server. The first file asks which folder on your computer to keep it in.
 
 ## How it fits together
 
@@ -35,7 +35,7 @@ You only deal with folders. Each shared folder has an ID like `R4T8-K2M9`. Someo
 
 ## One root folder
 
-Everyone has one root folder, `/`. It holds what is on your servers, and the folders of others that you connected to. The extension decides what a file is:
+Everyone has one root folder, `/`. It holds what is on your computer and on your servers, and the folders of others that you connected to. The extension decides what a file is:
 
 | File | Type | On disk |
 | --- | --- | --- |
@@ -44,13 +44,21 @@ Everyone has one root folder, `/`. It holds what is on your servers, and the fol
 | `Name.note` | Note | Plain text |
 | `Name.md` | Document | Markdown |
 | `People.people` | Who can open the folder it is in, and what it shares | JSON |
-| `Name.server` | One of your servers, and the folders it shares. Only in your root folder | JSON |
+| `Name.server` | A server of yours, and the folders it shares. Only in your root folder | JSON |
 | `Connected.folders` | The folders of others in your root folder | Kept by your browser, JSON when you download it |
 | anything else | Upload, with a preview for images, sound, video and text | The file itself |
 
 Press “+” on a folder to add something to it. Type a name, or click elsewhere to keep the gray one.
 
 You can change these files with any editor while the server runs.
+
+### On your computer
+
+Everything starts in an ordinary folder that you choose. It works without a server and without the internet, once the app has been open there before. This needs Chrome or Edge on a computer, because other browsers cannot keep files in a folder. The browser may ask for permission again after a restart.
+
+A server gets a copy of the folders you share through it, and of nothing else. From then on everyone works on the version on the server, and your folder keeps a copy of it in the same place. The server does not learn about the folders around it. Folders of others are copied to “From <username>”. While a server is off, you can open the copies but not change them. Copying happens while the app is open.
+
+“This computer” at the bottom left says which folder it is, and what could not be copied. If you change a copy with another program, your version stays next to it as “(changed on this computer)” and is not sent to the others.
 
 ### Task lists
 
@@ -65,7 +73,7 @@ You can change these files with any editor while the server runs.
 
 ### Sharing
 
-Nobody else can open anything in your root folder until you share a folder in it. Sharing gives it an ID and creates its `People.people`:
+Nobody else can open anything in your root folder until you share a folder. It can be anywhere: open your `Name.server` and add it by its path, like `/Work/Robot project`, or press “People” in the folder. People you let in never see the names of the folders around it. Sharing gives it an ID and creates its `People.people`:
 
 ```json
 {
@@ -76,7 +84,7 @@ Nobody else can open anything in your root folder until you share a folder in it
 
 - `people` says what each person can do: `edit`, `view` or `none`.
 - `shares` limits each item for everyone but you. `*` is the default for the rest. Nobody gets more than their own access.
-- Folders inside follow the same rules. Give one its own `People.people` to make an exception for someone who can open the shared folder. `none` keeps a person out of the whole branch.
+- Folders inside follow the same rules. Give one its own `People.people` to make an exception for someone who can open the shared folder. Or share it by itself too, for people who cannot open the one around it. `none` keeps a person out of the whole branch.
 - Only the owner can change these files. Deleting one stops the sharing it describes.
 - A file with a mistake in it shares nothing.
 
@@ -93,11 +101,11 @@ Someone you remove from a folder with a password is set to `none`, so they canno
 
 ### Several servers
 
-With more than one server, “People” in a folder has “Shared through”, which moves the folder to the server you choose. It keeps its ID, people and password, and nobody has to connect again. “Move…” does the same for other items in the root folder.
+With more than one server, “People” in a folder has “Shared through”, which moves the folder to the server you choose. It keeps its ID, people and password, and nobody has to connect again. “Move…” does the same for other items in the root folder, and can take something off a server so only your computer has it.
 
 ### Another device
 
-Your own files are there as soon as you sign in. The list of folders you connected to is in your browser: download `Connected.folders`, then load it on the other device.
+What is on your servers is there as soon as you sign in. What is only on your computer stays there. The list of folders you connected to is in your browser: download `Connected.folders`, then load it on the other device.
 
 ## Run a file server
 
@@ -122,7 +130,7 @@ docker compose up -d --build
 docker compose logs files
 ```
 
-The last command shows a link. Open it, sign in and give the server a name. `Name.server` in your root folder has its settings, and can check whether others can reach it.
+The last command shows a link. If you created a `Name.server` file before, its page shows these steps too. Open the link, sign in and give the server a name. `Name.server` in your root folder has its settings, and can check whether others can reach it.
 
 Without Docker, `npm run server` does the same with Node.js alone. It takes these variables, and needs an HTTPS proxy in front to let others in:
 
@@ -137,7 +145,7 @@ Without Docker, `npm run server` does the same with Node.js alone. It takes thes
 
 To update, get the newest version of the repository and run `docker compose up -d --build` again. The app says when a server is too old.
 
-**Back it up yourself.** Nobody else has a copy. These stop the server, write `backup/file-server.tgz` and start it again:
+**Back it up yourself.** Copies on people's computers only have what they could open. These stop the server, write `backup/file-server.tgz` and start it again:
 
 ```bash
 docker compose stop
@@ -212,7 +220,7 @@ Back up `accounts.sqlite` and `pass-key.pem`. Servers recognize people by that k
 - Files are not encrypted on disk. Whoever runs a server can read what is on it.
 - Whoever runs the account service could sign in to servers as anyone, so people have to trust it.
 - While the account service is down, nobody can sign in. Pages that are open keep working for a few minutes.
-- A folder is only there while its server is on.
+- While its server is off, a folder can only be read, from the copy on your computer.
 - Changes arrive by asking the server every few seconds. Two people cannot type in one text file at the same time: the second one chooses which version to keep.
 - A file can be 20 MB, and a call six people.
 - There is no way to reset a forgotten password.

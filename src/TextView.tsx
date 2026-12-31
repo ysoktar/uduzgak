@@ -23,7 +23,8 @@ export function TextView({ node }: { node: Node }) {
       void document.save()
     }
   }, [document])
-  const editable = node.access === 'edit'
+  // Text that was typed before the server went away is not taken from under the cursor.
+  const editable = node.access === 'edit' || (node.copy === true && document.changed())
   const formatted = node.kind === 'doc'
   const [reading, setReading] = useState<boolean>()
   if (text === undefined) {return error ? <Notice alert>{error}</Notice> : null}

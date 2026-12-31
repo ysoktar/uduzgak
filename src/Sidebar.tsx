@@ -7,7 +7,7 @@ import { Icon, KindIcon } from './icons'
 import { dragSource, dropTarget, ItemMenu, mayRename, NewItem, RenameField, useCreate } from './items'
 import { hrefOf } from './paths'
 import { Name } from './ui'
-import { flatten, isConnected, useWorkspace } from './workspace'
+import { flatten, isConnected, trailTo, useWorkspace } from './workspace'
 
 /** Who shares a folder with you, how many people you share it with, or that an item is kept private. */
 function ShareStatus({ node, from }: { node: Node; from?: string }) {
@@ -23,6 +23,8 @@ function ShareStatus({ node, from }: { node: Node; from?: string }) {
   if (node.limit !== 'none') {return null}
   return <span className="tree-shared" role="img" aria-label="Private" title="Private: only you can open it"><Icon name="lock" /></span>
 }
+
+const folderStates = { unsupported: '', none: 'No folder yet', locked: 'Locked', missing: 'Not found', ready: '' }
 
 function Entry({ node, path, closed, toggle }: { node: Node; path: string; closed: Set<string>; toggle: (path: string) => void }) {
   const workspace = useWorkspace()
@@ -62,7 +64,7 @@ function Results({ query }: { query: string }) {
   if (!found.length) {return <p className="tree-empty" role="status">No names match “{query}”.</p>}
   return <ul className="tree">{found.slice(0, 50).map(node => <li key={node.path}>
     <div className="tree-row"><a href={hrefOf(node.path, home)} onDoubleClick={() => {if (mayRename(node, workspace)) {workspace.rename(node.path)}}}>
-      <KindIcon kind={node.kind} /><Name>{node.name}</Name><small>{node.path.split('/').slice(1, -1).join('/')}</small>
+      <KindIcon kind={node.kind} /><Name>{node.name}</Name><small>{trailTo(root, node.path).slice(1, -1).map(({ name }) => name).join('/')}</small>
     </a></div>
   </li>)}</ul>
 }
@@ -119,6 +121,7 @@ export function Sidebar({ path, open, close, signOut }: { path: string; open: bo
           </li>
         </ul>}
       </nav>
+      <a className="this-computer" href="#computer" aria-current={location.hash === '#computer' ? 'page' : undefined}><Icon name="server" /><span>This computer</span><small>{folderStates[workspace.folder.state]}</small></a>
       <footer><span title={me}>{me}</span><button type="button" className="quiet" onClick={signOut}>Sign out</button></footer>
     </aside>
   </>

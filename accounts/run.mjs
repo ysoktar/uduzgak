@@ -15,9 +15,10 @@ async function serve(req, res) {
   if (answer) {return answer}
   const path = req.url.split('?')[0]
   const asset = path === '/' ? '/index.html' : path
-  if (asset === '/index.html' || /^\/(assets\/[\w.-]+\.(js|css)|icon\.svg)$/.test(asset)) {
+  if (asset === '/index.html' || /^\/(assets\/[\w.-]+\.(js|css)|icon\.svg|sw\.js)$/.test(asset)) {
     try {
       const contents = await readFile(new URL('.' + asset, built))
+      if (asset === '/sw.js') {res.setHeader('Cache-Control', 'no-cache')}
       res.setHeader('Content-Type', types[asset.split('.').pop()])
       res.end(contents)
       return

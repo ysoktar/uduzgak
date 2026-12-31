@@ -1,5 +1,9 @@
+import type { Message } from '../shared/chat-log.mjs'
 import type { FileKind } from '../shared/file-kinds.mjs'
 import type { Task, TaskEdit } from '../shared/task-list.mjs'
+import { answerFromCopy, answerLocally, localPlace } from './local'
+
+export type { Message }
 
 export type Access = 'none' | 'view' | 'edit'
 
@@ -12,6 +16,8 @@ export interface Node {
   id?: string
   /** Why a connected folder, or one of your servers, cannot be opened right now. */
   problem?: Problem
+  /** The server does not answer, and this is the copy on this computer. */
+  copy?: boolean
   access: Access
   modified: number
   size?: number
@@ -22,7 +28,8 @@ export interface Node {
   sharedWith?: number
 }
 
-export type Problem = 'offline' | 'missing' | 'closed' | 'password' | 'outdated'
+/** "setup" is a server file that no server uses yet. */
+export type Problem = 'setup' | 'offline' | 'missing' | 'closed' | 'password' | 'outdated'
 
 /** "embed" is true on the computer that runs the app, which can keep files without a separate server. */
 export interface Account {
@@ -35,7 +42,8 @@ export interface Account {
 
 export interface Invite { id: string; password: boolean; gives: Access }
 
-export interface Served { name: string; id?: string; offered: boolean; password: boolean; missing?: boolean }
+/** The name is its place in the root folder of the server. */
+export interface Served { name: string; id: string; password: boolean; missing: boolean }
 
 export interface Member { username: string; access: Access; here: boolean }
 
@@ -49,11 +57,9 @@ export interface People {
   items: Array<{ name: string; kind: Node['kind']; access: Access | null }>
 }
 
-export interface Message { id: number; author: string; created: number; message?: string; filename?: string; size?: number }
-
 export interface Attendee { id: number; author: string; audio: boolean; video: boolean; sdp?: string }
 
-interface Connection { id: string; state: 'open' | 'missing' | 'closed' | 'password'; node?: Node }
+interface Connection { id: string; state: 'open' | 'missing' | 'closed' | 'password'; node?: Node; /** Its ID when it is inside other folders, whose names are not told. */ place?: string }
 
 /** What a server answers, by operation. */
 interface Answers {
@@ -124,6 +130,8 @@ let account = ''
 let onSignedOut = () => {}
 /** Where servers are and whose they are, as far as this page has heard. */
 const servers = new Map<string, { address: string; owner: string }>()
+/** Servers that did not answer lately. Until they do, the copies on this computer are shown. */
+const silent = new Set<string>()
 const passes = new Map<string, { answer: Promise<string>; until: number }>()
 
 /** Requests name the account this tab shows, so another tab cannot switch it unnoticed. */
@@ -132,10 +140,20 @@ export function setAccount(username: string, signedOut: () => void) {
   onSignedOut = signedOut
   servers.clear()
   passes.clear()
+  silent.clear()
 }
 
 export function setServer(id: string, address: string, owner: string) {
   servers.set(id, { address, owner })
+}
+
+export function setSilent(server: string, off: boolean) {
+  if (off) {silent.add(server)}
+  else {silent.delete(server)}
+}
+
+export function isUnreachable(error: unknown) {
+  return error instanceof ApiError && (!error.status || error.status >= 500)
 }
 
 export function serverOf(path: string) {
@@ -147,7 +165,7 @@ export function ownerOf(path: string) {
   return servers.get(serverOf(path))?.owner ?? account
 }
 
-interface Payload { body: BodyInit; type?: string; name?: string; keepalive?: boolean }
+export interface Payload { body: BodyInit; type?: string; name?: string; keepalive?: boolean }
 
 async function request(url: URL, headers: Record<string, string>, payload?: Payload, patience?: number): Promise<Response> {
   let response: Response
@@ -199,8 +217,33 @@ function toServer(path: string) {
   return [ownerOf(path), ...path.split('/').slice(1)].join('/')
 }
 
+async function sendLocally(operation: string, path: string, query: string, payload?: Payload) {
+  try {return await answerLocally(operation, path.split('/').slice(1), new URLSearchParams(query), payload)}
+  catch (error) {
+    if (error instanceof Error && 'status' in error) {throw new ApiError(Number(error.status), error.message)}
+    if (error instanceof DOMException) {throw new ApiError(500, 'The folder on this computer did not allow that: ' + error.message)}
+    throw error
+  }
+}
+
 async function send(operation: string, path: string, payload?: Payload, patience?: number): Promise<Response> {
   const [name, query = ''] = operation.split('?')
+  const server = serverOf(path)
+  if (server === localPlace) {return sendLocally(name, path, query, payload)}
+  const copy = async () => payload ? undefined : answerFromCopy(name, path, new URLSearchParams(query))
+  if (silent.has(server)) {
+    const answer = await copy()
+    if (answer) {return answer}
+  }
+  try {return await sendToServer(name, path, query, payload, patience)}
+  catch (error) {
+    const answer = isUnreachable(error) ? await copy() : undefined
+    if (answer) {return answer}
+    throw error
+  }
+}
+
+async function sendToServer(name: string, path: string, query: string, payload?: Payload, patience?: number): Promise<Response> {
   const server = serverOf(path)
   const known = servers.get(server)
   if (!known) {throw new ApiError(404, 'This is no longer here, or it is not shared with you.')}
@@ -229,6 +272,15 @@ export async function change<Name extends keyof Changes>(operation: Name, path: 
 /** Adds a file to a folder, or attaches it to a chat. */
 export async function upload(operation: 'file' | 'chat', path: string, file: File) {
   await send(operation, path, { body: file, type: 'application/octet-stream', name: file.name })
+}
+
+/** Reads from the server itself, never from a copy. Only the owner may use "raw", which includes every kind of file. */
+export async function readOriginal(operation: 'raw' | 'file', path: string): Promise<Blob> {
+  return (await sendToServer(operation, path, '')).blob()
+}
+
+export async function readMessages(path: string, before?: number): Promise<Answers['chat']> {
+  return answerOf(await sendToServer('chat', path, before ? 'before=' + before : ''))
 }
 
 /** Copies one file from one of your servers to another, exactly as it is. */
