@@ -34,6 +34,8 @@ Everyone has one root folder, `/`. It holds your own files, and the folders othe
 | `People.people` | Who can open the folder it is in, and what it shares | JSON |
 | anything else | Upload, with a preview for images, sound, video and text | The file itself |
 
+Press “+” on a folder to add something to it. Type a name, or click elsewhere to keep the gray one.
+
 You can change these files with any editor while the server runs.
 
 ### Task lists

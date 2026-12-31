@@ -123,7 +123,7 @@ input:not([type="checkbox"], [type="radio"]), select, textarea {
 }
 
 /* One line changes color and a soft halo appears. Fields show this for clicks too, so it stays calm. */
-input:not([type="checkbox"], [type="radio"]):focus, select:focus, textarea:focus, .box:focus-within, .name-input:focus-within {
+input:not([type="checkbox"], [type="radio"]):focus, select:focus, textarea:focus, .box:focus-within {
   border-color: var(--accent);
   outline: 2px solid transparent;
   outline-offset: 0;
@@ -143,8 +143,7 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; }
 
 /* A field together with its buttons */
 .box { display: flex; align-items: center; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--field); border-radius: calc(var(--radius) + 0.25rem); background: var(--raised); }
-.box > input:not([type="checkbox"], [type="radio"]), .box > textarea,
-.name-input > input:not([type="checkbox"], [type="radio"]) { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; outline: none; }
+.box > input:not([type="checkbox"], [type="radio"]), .box > textarea { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; outline: none; }
 
 textarea { resize: vertical; }
 ::placeholder { color: var(--quiet); opacity: 1; }
@@ -154,8 +153,6 @@ label { display: grid; gap: 0.25rem; font-weight: 500; }
 label > * { font-weight: 400; }
 .hint { color: var(--quiet); font-size: 0.875rem; text-wrap: pretty; }
 
-.name-input { display: flex; align-items: center; border: 1px solid var(--field); border-radius: var(--radius); background: var(--raised); }
-.name-input > span { padding-right: 0.75rem; color: var(--quiet); }
 
 .switch { display: flex; flex: none; padding: 2px; border-radius: calc(var(--radius) + 2px); background: var(--hover); }
 .switch label { display: block; padding: 0.25rem 0.75rem; border-radius: var(--radius); color: var(--quiet); cursor: pointer; }
@@ -203,7 +200,7 @@ label > * { font-weight: 400; }
 .sidebar footer span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .tree ul ul { margin-left: 0.85rem; padding-left: 0.35rem; border-left: 1px solid var(--line); }
-.tree-row { display: flex; align-items: center; border-radius: var(--radius); }
+.tree-row { position: relative; display: flex; align-items: center; border-radius: var(--radius); }
 .tree-row a { display: flex; flex: 1; align-items: center; gap: 0.45rem; min-width: 0; min-height: 2rem; padding-right: 0.4rem; border-radius: var(--radius); text-decoration: none; }
 .tree-row .name { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-row small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -219,6 +216,23 @@ label > * { font-weight: 400; }
 
 [data-drop="true"] { outline: 2px solid var(--accent); outline-offset: -1px; border-radius: var(--radius); background: var(--chosen); }
 .folder[data-drop="true"] { outline-offset: 6px; background: none; }
+
+/* A name typed in its place */
+
+.naming { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.name-field { display: inline-flex; align-items: baseline; min-width: 0; max-width: 100%; font: inherit; }
+.name-field > input:not([type="checkbox"], [type="radio"]) { field-sizing: content; width: auto; min-width: 1ch; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; font: inherit; letter-spacing: inherit; }
+.name-field { border-bottom: 1px solid var(--accent); }
+.name-field .extension { flex: none; }
+.files .naming { min-height: 2.75rem; font-weight: 500; }
+.tree-new { padding-left: 1.5rem; }
+.tree-new .naming { gap: 0.45rem; min-height: 2rem; }
+.tree-row > .square { width: 2rem; min-height: 2rem; padding: 0; flex: none; }
+@media (hover: hover) {
+  .tree-row:not(.root-row) > .square { position: absolute; right: 0; opacity: 0; background: inherit; }
+  .tree-row:not(.root-row):is(:hover, :focus-within) > .square, .tree-row:has(> .menu:popover-open) > .square { opacity: 1; }
+  .tree-row:is(:hover, :focus-within):has(> .square) .tree-shared { margin-right: 1.7rem; }
+}
 
 /* Menus, dialogs, messages */
 

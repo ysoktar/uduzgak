@@ -54,21 +54,23 @@ export function dropTarget(drop: (id: string) => void) {
   }
 }
 
-/** A button that turns into a field. Enter adds a task and, unless it is for one only, waits for the next. */
+/** A button that turns into a field. Enter adds a task and, unless it is for one only, waits for the next. Clicking elsewhere adds it too. */
 export function QuickAdd({ label, add, one = false, children }: { label: string; one?: boolean; add: (title: string) => Promise<string | undefined>; children?: ReactNode }) {
   const [title, setTitle] = useState<string>()
   if (title === undefined) {
     return <button type="button" className="quiet quick-add" aria-label={label} title={label} onClick={() => setTitle('')}><Icon name="plus" />{children}</button>
   }
+  function save(next?: string) {
+    const text = title?.trim()
+    setTitle(next)
+    if (text) {void add(text).then(added => {if (!added) {setTitle(text)}})}
+  }
   return <form onSubmit={event => {
     event.preventDefault()
-    const text = title.trim()
-    if (!text) {return}
-    setTitle(one ? undefined : '')
-    void add(text).then(added => {if (!added) {setTitle(text)}})
+    if (title.trim()) {save(one ? undefined : '')}
   }}>
     <input aria-label={label} placeholder="New task" autoFocus maxLength={maxTitle} autoComplete="off" value={title} onChange={event => setTitle(event.target.value)}
       onKeyDown={event => {if (event.key === 'Escape') {setTitle(undefined)}}}
-      onBlur={() => {if (!title.trim()) {setTitle(undefined)}}} />
+      onBlur={event => {if (document.activeElement !== event.target) {save()}}} />
   </form>
 }

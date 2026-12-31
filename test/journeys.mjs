@@ -54,9 +54,9 @@ async function create(page, type, name) {
   await button(page.getByRole('main'), 'New').click()
   await page.getByRole('main').getByRole('group', { name: 'New item' }).getByRole('button', { name: new RegExp('^' + type) }).click()
   if (!name) {return}
-  await page.getByRole('dialog').getByLabel('Name').fill(name)
-  await button(page.getByRole('dialog'), 'Create').click()
-  await page.getByRole('dialog').waitFor({ state: 'detached' })
+  await page.keyboard.type(name)
+  await page.keyboard.press('Enter')
+  await page.getByLabel(/^Name of the new/).waitFor({ state: 'detached' })
 }
 
 const journeys = {
@@ -71,9 +71,9 @@ const journeys = {
     await page.getByText('Saved', { exact: true }).waitFor()
     assert.equal(readFileSync(server.files('demo-cem', 'Trips', 'Pack- list.note'), 'utf8'), 'Socks')
 
-    await choose(page, 'Pack- list.note', 'Rename…')
-    await page.getByRole('dialog').getByRole('textbox').fill('Packing')
-    await button(page, 'Rename').click()
+    await choose(page, 'Pack- list.note', 'Rename')
+    await page.keyboard.type('Packing')
+    await page.keyboard.press('Enter')
     await page.getByRole('heading', { level: 1, name: /Packing/ }).waitFor()
     await choose(page, 'Packing.note', 'Move…')
     await page.getByLabel('/', { exact: true }).check()
@@ -98,6 +98,31 @@ const journeys = {
     await page.locator('input[type=file]').setInputFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b') })
     await main.getByRole('link', { name: 'data.csv' }).click()
     await main.getByText('a,b').waitFor()
+
+    // The gray name is kept when you click elsewhere, the next one gets a number, and Escape creates nothing.
+    await page.goto(server.url + '#/Trips')
+    const files = page.getByRole('navigation', { name: 'Files' })
+    const add = async type => {
+      await files.getByRole('link', { name: 'Trips' }).hover()
+      await button(files, 'New item in Trips').click()
+      await files.getByRole('button', { name: new RegExp('^' + type) }).locator('visible=true').click()
+    }
+    for (const name of ['New note', 'New note 2']) {
+      await add('Note')
+      const field = files.getByLabel('Name of the new note')
+      assert.equal(await field.getAttribute('placeholder'), name)
+      assert.ok(await field.evaluate(element => element === document.activeElement))
+      await main.getByRole('columnheader', { name: 'Name' }).click()
+      await main.getByRole('link', { name: name + '.note', exact: true }).waitFor()
+    }
+    await add('Chat')
+    await page.keyboard.type('Never')
+    await page.keyboard.press('Escape')
+    await choose(page, 'New note 2.note', 'Rename')
+    await page.keyboard.type('Second')
+    await main.getByRole('columnheader', { name: 'Name' }).click()
+    await main.getByRole('link', { name: 'Second.note' }).waitFor()
+    assert.deepEqual(readdirSync(server.files('demo-cem', 'Trips')).sort(), ['New note.note', 'Packing.note', 'Second.note', 'data.csv'])
     await page.goto(server.url + '#/Gone.md')
     await main.getByText('This was moved or deleted').waitFor()
   },
