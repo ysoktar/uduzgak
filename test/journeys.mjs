@@ -4,7 +4,9 @@
  *   npm run journeys                 every journey
  *   npm run journeys -- share chat   some of them
  *
- * Needs `npm run build` and Chrome. CHROME_PATH selects another browser.
+ *   npm run journeys -- --dev       with the development build, where React mounts everything twice
+ *
+ * Needs Chrome. CHROME_PATH selects another browser.
  * Screenshots go to SCREENSHOTS, when that is set.
  */
 import assert from 'node:assert/strict'
@@ -13,13 +15,16 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
+import { build } from 'vite'
 
+const development = process.argv.includes('--dev')
 const { CHROME_PATH, SCREENSHOTS } = process.env
+const app = mkdtempSync(join(tmpdir(), 'uduzgak-app-'))
 const project = '#/Robot%20project/'
 
 async function startServer(port) {
   const directory = mkdtempSync(join(tmpdir(), 'uduzgak-journey-'))
-  const server = spawn(process.execPath, ['server/run.mjs'], { env: { ...process.env, UDUZGAK_DIR: directory, PORT: port }, stdio: ['ignore', 'pipe', 'inherit'] })
+  const server = spawn(process.execPath, ['server/run.mjs', app], { env: { ...process.env, UDUZGAK_DIR: directory, PORT: port }, stdio: ['ignore', 'pipe', 'inherit'] })
   await new Promise((resolve, reject) => {
     server.stdout.once('data', resolve)
     server.once('exit', () => reject(new Error('The server did not start')))
@@ -159,7 +164,25 @@ const journeys = {
     await ada.getByLabel('Priority').selectOption('Normal')
     await button(ada, 'Save').click()
     await ada.getByRole('dialog').waitFor({ state: 'detached' })
+    await ada.getByRole('button', { name: 'Add to Doing' }).click()
+    await ada.keyboard.type('Sand the edges')
+    await ada.keyboard.press('Enter')
+    await ada.getByRole('region', { name: 'Doing' }).getByRole('button', { name: 'Sand the edges' }).waitFor()
+
+    await ada.getByText('Calendar', { exact: true }).click()
+    const day = ada.locator('.days > li[data-outside=false]').nth(9)
+    await day.getByRole('button', { name: /Add a task on/ }).click()
+    await ada.keyboard.type('Demo day')
+    await ada.keyboard.press('Enter')
+    await day.getByRole('button', { name: 'Demo day' }).waitFor()
+    await ada.getByRole('button', { name: 'Demo day' }).dragTo(ada.locator('.days > li[data-outside=false]').nth(11))
+    await ada.locator('.days > li[data-outside=false]').nth(11).getByRole('button', { name: 'Demo day' }).waitFor()
     await ada.getByText('List', { exact: true }).click()
+    await ada.getByLabel('Filter tasks').fill('@demo-bob paint')
+    assert.equal(await ada.getByRole('checkbox').count(), 1)
+    await ada.getByLabel('Filter tasks').fill('')
+    await choose(ada, 'Demo day', 'Delete')
+    await choose(ada, 'Sand the edges', 'Delete')
     await choose(ada, 'Print the wheels', 'Move up')
     await choose(ada, 'Test the battery', 'Delete')
     await button(ada, 'Undo').click()
@@ -295,14 +318,17 @@ async function run(name, browser, port) {
   }
 }
 
-const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(journeys)
+const chosen = process.argv.slice(2).filter(name => name !== '--dev')
+const names = chosen.length ? chosen : Object.keys(journeys)
 const unknown = names.find(name => !Object.hasOwn(journeys, name))
 if (unknown) {throw new Error('Unknown journey "' + unknown + '". Choose from: ' + Object.keys(journeys).join(', '))}
-if (!existsSync('dist/index.html')) {throw new Error('Run "npm run build" first')}
+process.env.NODE_ENV = development ? 'development' : 'production'
+await build({ mode: process.env.NODE_ENV, logLevel: 'warn', build: { outDir: app, emptyOutDir: true, minify: !development } })
 const browser = await chromium.launch({
   executablePath: CHROME_PATH, channel: CHROME_PATH ? undefined : 'chrome',
   args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
 })
-const results = await Promise.all(names.map((name, index) => run(name, browser, 4300 + index)))
+const results = await Promise.all(names.map((name, index) => run(name, browser, (development ? 4320 : 4300) + index)))
 await browser.close()
+rmSync(app, { recursive: true })
 process.exitCode = results.every(Boolean) ? 0 : 1
