@@ -1,5 +1,6 @@
 import { peopleFile } from '../shared/file-kinds.mjs'
 import { reject } from './http.mjs'
+import { placeOf } from './served.mjs'
 
 const levels = ['none', 'view', 'edit']
 /** In "shares", this name stands for everything without a setting of its own. */
@@ -36,7 +37,8 @@ export function serializeRules({ people = new Map(), shares = new Map() }) {
  * Decides who may do what from the People files along a path.
  *
  * The owner of the root folder may do everything in it. Anyone else starts with nothing, and only
- * gets into folders of the root that the server offers and whose own People file lists them.
+ * gets into folders that the server offers and whose own People file lists them. The folders around
+ * an offered one do not matter, and a folder inside it can be offered too, to people of its own.
  * Each folder on the way down can set a person's access, and its "shares" cap what
  * its items inherit. A person set to "none" is out of the whole branch.
  */
@@ -84,20 +86,27 @@ export function createPeople(disk, served, owner) {
   function access(path, user) {
     if (path[0] !== owner) {return 'none'}
     if (user === owner) {return 'edit'}
-    if (path.length < 2 || !served.offers(path[1])) {return 'none'}
     let level = 'none'
     let shares
-    for (const [index, name] of path.entries()) {
+    // Whether an offered folder lies around this one, and whether it let the person in.
+    let offered = false
+    let inside = false
+    for (let depth = 2; depth <= path.length; depth++) {
+      const folder = path.slice(0, depth)
+      const here = served.offers(placeOf(folder))
+      offered ||= here
+      if (!offered) {continue}
+      const name = path[depth - 1]
       level = lower(level, shares?.get(name) ?? shares?.get(everythingElse) ?? 'edit')
-      const found = rulesOf(path.slice(0, index + 1))
+      const found = rulesOf(folder)
       if (found?.invalid) {return 'none'}
       const own = found?.people.get(user)
       if (own === 'none') {return 'none'}
-      level = own ?? level
+      if (here && own) {inside = true}
+      if (inside) {level = own ?? level}
       shares = found?.shares
-      if (index === 1 && level === 'none') {return 'none'}
     }
-    return level
+    return inside ? level : 'none'
   }
 
   function editable(folder) {
@@ -113,7 +122,9 @@ export function createPeople(disk, served, owner) {
       const found = rulesOf(folder)
       const owns = owner === user
       const names = new Set()
-      for (let depth = 1; depth <= folder.length; depth++) {
+      const depths = folder.map((_, index) => index + 1)
+      const first = depths.find(depth => depth > 1 && served.offers(placeOf(folder.slice(0, depth)))) ?? 1
+      for (const depth of depths.slice(first - 1)) {
         for (const name of rulesOf(folder.slice(0, depth))?.people?.keys() ?? []) {names.add(name)}
       }
       names.delete(folder[0])

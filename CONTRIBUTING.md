@@ -14,7 +14,7 @@ npm run journeys
 
 | Path | Contents |
 | --- | --- |
-| `shared/` | File types, IDs and the task list format, used by the servers and the browser |
+| `shared/` | File types, IDs, the rules for where items can be, and the task list and chat formats, used by the servers and the browser |
 | `accounts/` | The account service: accounts, sessions, and the directory of servers and folders |
 | `accounts/demo/` | What the demo users start with, as real files. Raise `demoVersion` after changing them |
 | `website/` | Docker setup of the app and the accounts |
@@ -27,6 +27,10 @@ npm run journeys
 | `server/files.mjs` | Every request about files. Each one goes through `open` or `openPlace` |
 | `server/disk.mjs` | The only code that touches the files |
 | `src/connections.ts` | Builds the root folder from all servers, and connects, shares and moves folders |
+| `src/local.ts` | Answers what a server would, from the folder on this computer |
+| `src/copies.ts` | Copies what servers have into that folder. Never overwrites what someone changed there |
+| `src/folder.ts` | The only code that touches that folder |
+| `public/sw.js` | Keeps the app itself in the browser, so it opens without the internet |
 | `src/Desk.tsx` | Loads the tree and shows the view for the open item |
 | `src/items.tsx` | Create, rename, move, delete, upload and drag |
 | `src/*View.tsx` | One view per file type |
@@ -34,7 +38,7 @@ npm run journeys
 
 ## Rules
 
-- **The files are the data.** Do not add a second place that stores or caches what a file says, beyond what can be rebuilt from it.
+- **The files are the data.** Do not add a second place that stores or caches what a file says, beyond what can be rebuilt from it. The copies on someone's computer are for reading, and the server has the version that counts.
 - **Access is decided on the server**, in `people.mjs`. The browser hides what you cannot do, but never decides it. A new request needs a test that someone with `view` and someone without access are refused.
 - **Check access after reading the request body.** It can change while an upload is on its way.
 - **One tree, one set of actions.** Your own folders and shared ones use the same components.

@@ -87,7 +87,7 @@ it('follows renames, and keeps the ID while a folder is not shared', async () =>
   renameSync(app.files('ada', 'Machine'), app.files('ada', 'By hand'))
   await settle()
   expect(await state(bob)).toBe('missing')
-  expect((await ada.json('server')).folders).toContainEqual({ name: 'Machine', id: robot, offered: false, password: false, missing: true })
+  expect((await ada.json('server')).folders).toContainEqual({ name: 'Machine', id: robot, password: false, missing: true })
   await ada.call('share', 'ada/By hand', { id: robot })
   expect((await bob.connect('ada', robot)).node.name).toBe('By hand')
 })
@@ -192,4 +192,58 @@ it('connects a server of its own with the code it printed, and answers only the 
     })
     rmSync(directory, { recursive: true, force: true })
   }
+})
+
+it('shares a folder anywhere, without telling where it is', async () => {
+  const cem = await app.signUp('cem', { server: false })
+  await ada.call('create', 'ada/Private', { folder: true })
+  await ada.call('create', 'ada/Private/Plans', { folder: true })
+  await ada.call('create', 'ada/Private/Plans/Boat', { folder: true })
+  await ada.call('create', 'ada/Private/Plans/Boat/Sail.note', { content: 'Blue' })
+  await ada.call('create', 'ada/Private/Secret.note', { content: 'No' })
+  const boat = await ada.offer('Private/Plans/Boat')
+  expect((await bob.connect('ada', boat)).state).toBe('closed')
+  await ada.call('people', 'ada/Private/Plans/Boat', { person: 'bob', access: 'edit' })
+  const found = await bob.connect('ada', boat)
+  expect(found).toMatchObject({ state: 'open', place: boat, node: { name: 'Boat', children: [{ name: 'People.people' }, { name: 'Sail.note' }] } })
+  expect(JSON.stringify(found)).not.toMatch(/Private|Plans/)
+  // Its ID stands for the way to it.
+  expect((await bob.json('text', 'ada/' + boat + '/Sail.note')).content).toBe('Blue')
+  await bob.call('create', 'ada/' + boat + '/Rope.note', { content: 'Long' })
+  await bob.call('move', 'ada/' + boat + '/Rope.note', { to: 'ada/' + boat + '/Line.note' })
+  expect((await ada.json('text', 'ada/Private/Plans/Boat/Line.note')).content).toBe('Long')
+  for (const path of ['ada/Private/Secret.note', 'ada/' + boat + '/../Secret.note']) {
+    expect((await bob.call('text', path)).status).toBeGreaterThanOrEqual(400)
+  }
+  expect((await cem.call('text', 'ada/' + boat + '/Sail.note')).status).toBe(404)
+  expect((await bob.call('create', 'ada/Private/New.note', { content: '' })).status).toBe(404)
+  // It stays shared when a folder around it moves, and when it moves itself.
+  await ada.call('move', 'ada/Private', { to: 'ada/Hidden' })
+  await ada.call('move', 'ada/Hidden/Plans/Boat', { to: 'ada/Hidden/Boat' })
+  expect((await bob.connect('ada', boat)).state).toBe('open')
+  const { undo } = await ada.json('delete', 'ada/Hidden', {})
+  expect((await bob.connect('ada', boat)).state).toBe('missing')
+  await ada.call('restore', 'ada/Hidden', { id: undo })
+  expect((await bob.connect('ada', boat)).state).toBe('open')
+})
+
+it('keeps the people of a shared folder and of one inside it apart', async () => {
+  const cem = await app.signUp('cem', { server: false })
+  await ada.call('create', 'ada/Club', { folder: true })
+  await ada.call('create', 'ada/Club/Money', { folder: true })
+  await ada.call('create', 'ada/Club/Money/Bills.note', { content: '10' })
+  const club = await ada.offer('Club')
+  const money = await ada.offer('Club/Money')
+  await ada.call('people', 'ada/Club', { person: 'bob', access: 'view' })
+  await ada.call('people', 'ada/Club/Money', { person: 'cem', access: 'edit' })
+  expect((await cem.connect('ada', money)).state).toBe('open')
+  expect((await cem.connect('ada', club)).state).toBe('closed')
+  expect((await bob.connect('ada', club)).node.children.map(node => node.name)).toContain('Money')
+  // Kept out of the outer folder means out of everything in it.
+  await ada.call('people', 'ada/Club', { person: 'cem', access: 'none' })
+  expect((await cem.connect('ada', money)).state).toBe('closed')
+  // Without an offer of its own, the inner list only makes exceptions.
+  await ada.call('people', 'ada/Club', { person: 'cem', access: null })
+  await ada.call('share', 'ada/Club/Money', { off: true })
+  expect((await cem.call('text', 'ada/Club/Money/Bills.note')).status).toBe(404)
 })

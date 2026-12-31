@@ -58,7 +58,7 @@ it('offers demo users that share a folder, on this computer only', async () => {
   const [ada, bob, cem] = await Promise.all(['demo-ada', 'demo-bob', 'demo-cem']
     .map(username => app.enter('login', { username, password: demoPassword })))
   expect((await ada.json('tree')).children.map(node => node.name)).toEqual(['Diary.note', 'Groceries.list', 'Home', 'My files.server', 'Robot project'])
-  const { id } = (await ada.json('server')).folders.find(folder => folder.offered)
+  const { id } = (await ada.json('server')).folders[0]
   expect((await bob.connect('demo-ada', id)).node.children.map(node => node.name)).toEqual(['General.chat', 'Hardware', 'Meetings', 'People.people', 'Plan.md', 'Software', 'Tasks.list'])
   expect((await ada.json('list', 'demo-ada/Robot project/Tasks.list')).tasks[0].due).toMatch(/^\d{4}-\d\d-\d\d$/)
   const { messages } = await bob.json('chat', 'demo-ada/Robot project/General.chat')

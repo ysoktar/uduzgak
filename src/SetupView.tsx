@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { change, changeAccount, setServer } from './api'
 import { forgetPlaces, wake } from './connections'
-import { useWorkspace } from './workspace'
+import { splitName } from '../shared/file-kinds.mjs'
+import { isLocal, useWorkspace } from './workspace'
 
 /** Connects the server that printed this link to the account. */
 function Claim({ code, address }: { code: string; address: string }) {
-  const { me, perform, notify } = useWorkspace()
+  const { me, root, perform, notify } = useWorkspace()
+  const file = root.children?.find(node => node.kind === 'server' && isLocal(node))
   const [busy, setBusy] = useState(false)
   async function connect(name: string) {
     setBusy(true)
@@ -14,6 +16,8 @@ function Claim({ code, address }: { code: string; address: string }) {
       try {
         setServer(id, address, me)
         await change('claim', id, { code, name })
+        // The server has its own from now on.
+        if (file) {await change('delete', file.path, {})}
       } catch (error) {
         await changeAccount('server-remove', { id })
         throw error
@@ -26,12 +30,12 @@ function Claim({ code, address }: { code: string; address: string }) {
   }
   return <section aria-labelledby="claim-title">
     <h2 id="claim-title">Connect this server to {me}</h2>
-    <p>The server at <strong>{address}</strong> will keep your files. Only continue if you started it yourself: whoever runs a server can read what is on it.</p>
+    <p>The server at <strong>{address}</strong> will keep the folders you share through it. Only continue if you started it yourself: whoever runs a server can read what is on it.</p>
     <form className="add-person" onSubmit={event => {
       event.preventDefault()
       void connect(String(new FormData(event.currentTarget).get('name')))
     }}>
-      <input name="name" aria-label="Name of the server" defaultValue="My files" required maxLength={40} autoComplete="off" />
+      <input name="name" aria-label="Name of the server" defaultValue={file ? splitName(file.name).stem : 'My files'} required maxLength={40} autoComplete="off" />
       <button type="submit" className="primary" disabled={busy}>Connect</button>
     </form>
   </section>
@@ -58,13 +62,14 @@ function Embed() {
 }
 
 export function SetupView({ hash }: { hash: string }) {
-  const { embed } = useWorkspace()
+  const { embed, folder } = useWorkspace()
   const link = new URLSearchParams(hash.slice(1))
   const code = link.get('setup')
   const address = link.get('address')
   if (code && address) {return <div className="people"><Claim code={code} address={address} /></div>}
   return <div className="people">
-    <p>A server keeps your files and lets others open the folders you share. It can be a computer you rent, or one at home that stays on.</p>
+    <p>{folder.state === 'ready' ? 'You can work without a server. With one, others can open the folders you choose, and so can your other devices. It gets a copy of those folders and nothing else. It can be a computer you rent, or one at home that stays on.'
+      : 'A server keeps your files and lets others open the folders you share. It can be a computer you rent, or one at home that stays on.'}</p>
     {embed && <Embed />}
     <section aria-labelledby="docker-title">
       <h2 id="docker-title">With Docker</h2>

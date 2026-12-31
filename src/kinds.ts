@@ -22,7 +22,7 @@ export type CreatableKind = typeof creatable[number]['kind']
 /** What the root folder offers besides files. */
 export type NewKind = CreatableKind | 'connect' | 'server' | 'embed'
 
-export function fileName(kind: CreatableKind, title: string) {
+export function fileName(kind: CreatableKind | 'server', title: string) {
   if (kind === 'people') {return peopleFile}
   return kind === 'folder' ? portableFolderName(title) : portableName(title, extensions[kind])
 }

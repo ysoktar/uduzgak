@@ -400,7 +400,7 @@ const journeys = {
     await second.getByLabel('Username').fill('eve-new')
     await second.getByLabel('Password').fill('a long enough password')
     await button(second, 'Sign in').click()
-    await second.getByText('Files of your own need a server').waitFor()
+    await second.getByText('Your files are ordinary files on this computer').waitFor()
     await second.evaluate(text => {
       const data = new DataTransfer()
       data.items.add(new File([text], 'Connected.folders'))
@@ -448,9 +448,10 @@ const journeys = {
 
     await ada.goto(server.url + '#/')
     await main.getByRole('link', { name: 'Attic.server' }).click()
-    await main.getByRole('checkbox', { name: 'Robot project' }).click()
+    await button(main, 'Stop sharing /Robot project').click()
     await bob.getByText('not shared right now').waitFor()
-    await main.getByRole('checkbox', { name: 'Robot project' }).click()
+    await main.getByLabel('Folder to share').fill('robot project')
+    await button(main, 'Add').click()
     await bob.getByRole('checkbox', { name: 'Written by Bob' }).waitFor()
     await main.getByLabel(/Keep what I create/).click()
     await ada.goto(server.url + '#/')
@@ -482,7 +483,8 @@ const journeys = {
     await create(ada, 'Folder', 'Second')
     await ada.goto(server.url + '#/')
     await main.getByRole('link', { name: 'Attic.server' }).click()
-    await main.getByRole('checkbox', { name: 'Second' }).click()
+    await main.getByLabel('Folder to share').fill('/Second/')
+    await button(main, 'Add').click()
     await main.getByRole('listitem').filter({ hasText: 'Second' }).getByRole('link', { name: 'People' }).click()
     await ada.getByLabel('Folder ID', { exact: true }).waitFor()
   },
@@ -513,6 +515,196 @@ const journeys = {
     await ada.getByRole('img', { name: 'Frame sketch.png' }).waitFor()
   },
 
+  /** Files in a folder on this computer, first without a server, then with one that gets a copy of what is shared. */
+  async local({ visit, user, server, port }) {
+    const page = await visit()
+    // The dialog of the browser cannot be clicked here, so this folder of the browser stands in for one on the disk.
+    await page.addInitScript(() => {
+      window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('uduzgak', { create: true })
+      const query = FileSystemHandle.prototype.queryPermission
+      FileSystemHandle.prototype.queryPermission = function(options) {return window.locked ? Promise.resolve('prompt') : query.call(this, options)}
+      FileSystemHandle.prototype.requestPermission = () => {
+        window.locked = false
+        return Promise.resolve('granted')
+      }
+      window.locked = localStorage.getItem('locked') === 'yes'
+    })
+    /** What is really in the folder. */
+    const onDisk = (...path) => page.evaluate(async names => {
+      let folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('uduzgak')
+      try {
+        for (const name of names.slice(0, -1)) {folder = await folder.getDirectoryHandle(name)}
+        if (!names.length) {
+          const found = []
+          for await (const name of folder.keys()) {found.push(name)}
+          return found.filter(name => !name.startsWith('.')).sort()
+        }
+        return await (await (await folder.getFileHandle(names.at(-1))).getFile()).text()
+      } catch {return undefined}
+    }, path)
+    const until = async (check, what) => {
+      for (let tries = 0; tries < 60; tries++) {
+        if (await check()) {return}
+        await page.waitForTimeout(200)
+      }
+      throw new Error('Never happened: ' + what)
+    }
+    const main = page.getByRole('main')
+    const tree = page.getByRole('navigation', { name: 'Files' })
+    await page.reload()
+    await button(page, 'Create an account').click()
+    await page.getByLabel('Username').fill('eva')
+    await page.getByLabel('Password').fill('a long enough password')
+    await button(page, 'Create account').click()
+
+    // No server anywhere: the first file only asks for a folder.
+    await page.getByText('ordinary files on this computer').waitFor()
+    await main.getByRole('button', { name: /^Note/ }).last().click()
+    await main.getByLabel('Name of the new note').waitFor()
+    await page.keyboard.type('Diary')
+    await page.keyboard.press('Enter')
+    await page.getByRole('textbox', { name: 'Diary.note' }).fill('Only here')
+    await page.getByText('Saved', { exact: true }).waitFor()
+    assert.equal(await onDisk('Diary.note'), 'Only here')
+    await page.goto(server.url + '#/')
+    await create(page, 'Folder', 'Garden')
+    await create(page, 'Task list', 'Plants')
+    await button(page, 'Add a task').click()
+    await page.keyboard.type('Water the roses !high')
+    await page.keyboard.press('Enter')
+    await page.getByRole('checkbox', { name: 'Water the roses' }).waitFor()
+    assert.match(await onDisk('Garden', 'Plants.list'), /- \[ \] Water the roses !high/)
+    await tree.getByRole('link', { name: 'Garden' }).click()
+    await create(page, 'Chat', 'Talk')
+    await page.getByLabel('Message', { exact: true }).fill('Hello from here')
+    await button(page, 'Send').click()
+    await page.getByRole('log').getByText('Hello from here').waitFor()
+    // Renaming, deleting and undoing work without a server too.
+    await page.goto(server.url + '#/')
+    await choose(page, 'Garden', 'Rename')
+    await page.keyboard.type('garden')
+    await page.keyboard.press('Enter')
+    await tree.getByRole('link', { name: 'garden', exact: true }).waitFor()
+    assert.match(await onDisk('garden', 'Plants.list'), /roses/)
+    await choose(page, 'garden', 'Delete')
+    await tree.getByRole('link', { name: 'garden' }).waitFor({ state: 'detached' })
+    await button(page, 'Undo').click()
+    await tree.getByRole('link', { name: 'Plants.list' }).waitFor()
+
+    // After a restart the browser may ask before it opens the folder again.
+    await page.evaluate(() => localStorage.setItem('locked', 'yes'))
+    await page.reload()
+    await button(page, 'Open my files').click()
+    await tree.getByRole('link', { name: 'Diary.note' }).waitFor()
+    await page.evaluate(() => localStorage.removeItem('locked'))
+
+    // A server starts as a file, and connects with the link that the server prints.
+    await create(page, 'Server', 'Home')
+    await page.getByRole('heading', { name: 'With Docker' }).waitFor()
+    assert.deepEqual(await onDisk(), ['Diary.note', 'Home.server', 'garden'])
+    const home = await server.add('home', port + 50)
+    await page.goto(await home.prints(/http\S+#setup=\S+/))
+    assert.equal(await main.getByLabel('Name of the server').inputValue(), 'Home')
+    await button(main, 'Connect').click()
+    await main.getByRole('link', { name: 'Home.server' }).click()
+    const files = (...path) => join(server.directory, 'home', 'files', ...path)
+    assert.deepEqual(readdirSync(files()), ['Home.server'])
+    // Adding a folder copies it there, and nothing else.
+    await main.getByLabel('Folder to share').fill('/garden')
+    await button(main, 'Add').click()
+    await main.getByRole('link', { name: '/garden' }).waitFor()
+    assert.deepEqual(readdirSync(files()).sort(), ['Home.server', 'garden'])
+    assert.match(readFileSync(files('garden', 'Plants.list'), 'utf8'), /roses/)
+    await main.getByRole('link', { name: 'People', exact: true }).click()
+    await main.getByLabel('Username to add').fill('demo-bob')
+    await button(main, 'Add').click()
+    await main.getByLabel('Access for demo-bob').waitFor()
+    const id = await main.getByLabel('Folder ID', { exact: true }).textContent()
+
+    // What others change arrives in the folder.
+    const bob = await user('demo-bob', '#join=' + id)
+    await bob.getByRole('main').getByRole('link', { name: 'Plants.list' }).click()
+    await button(bob, 'Add a task').click()
+    await bob.keyboard.type('From Bob')
+    await bob.keyboard.press('Enter')
+    await until(async () => (await onDisk('garden', 'Plants.list'))?.includes('From Bob'), 'the copy of the list')
+    assert.match(await onDisk('garden', 'Talk.chat', 'messages.jsonl'), /Hello from here/)
+    assert.deepEqual(await onDisk(), ['Diary.note', 'garden'])
+
+    // Any folder can be shared. The server and the others never learn where it is, and here it stays there.
+    await page.goto(server.url + '#/')
+    await create(page, 'Folder', 'Work')
+    await create(page, 'Folder', 'Secret plans')
+    await create(page, 'Folder', 'Boat')
+    await create(page, 'Note', 'Sail')
+    await page.getByRole('textbox', { name: 'Sail.note' }).fill('Blue')
+    await page.getByText('Saved', { exact: true }).waitFor()
+    await tree.getByRole('link', { name: 'Home.server' }).click()
+    await main.getByLabel('Folder to share').fill('/work/secret plans/boat')
+    await button(main, 'Add').click()
+    await main.getByRole('link', { name: '/Work/Secret plans/Boat' }).waitFor()
+    assert.deepEqual(readdirSync(files()).sort(), ['Boat', 'Home.server', 'garden'])
+    assert.equal(readFileSync(files('Boat', 'Sail.note'), 'utf8'), 'Blue')
+    await main.getByRole('listitem').filter({ hasText: 'Boat' }).getByRole('link', { name: 'People', exact: true }).click()
+    await main.getByLabel('Username to add').fill('demo-bob')
+    await button(main, 'Add').click()
+    await main.getByLabel('Access for demo-bob').waitFor()
+    const boat = await main.getByLabel('Folder ID', { exact: true }).textContent()
+    await bob.goto(server.url + '#join=' + boat)
+    await bob.getByRole('main').getByRole('link', { name: 'Sail.note' }).click()
+    await bob.getByRole('textbox', { name: 'Sail.note' }).fill('Red')
+    await bob.getByText('Saved', { exact: true }).waitFor()
+    assert.equal(await bob.getByText('Secret plans').count(), 0)
+    await until(async () => await onDisk('Work', 'Secret plans', 'Boat', 'Sail.note') === 'Red', 'the copy inside other folders')
+    // Folders around it can be renamed, and it follows.
+    await page.goto(server.url + '#/')
+    await choose(page, 'Work', 'Rename')
+    await page.keyboard.type('Office')
+    await page.keyboard.press('Enter')
+    await tree.getByRole('link', { name: 'Office' }).waitFor()
+    await bob.getByRole('textbox', { name: 'Sail.note' }).fill('Green')
+    await until(async () => await onDisk('Office', 'Secret plans', 'Boat', 'Sail.note') === 'Green', 'the copy after a move')
+    assert.equal(await onDisk('Office', 'Secret plans', 'Boat', 'Sail (changed on this computer).note'), undefined)
+    // Deleting a folder around it would delete what others use, so it says no.
+    await choose(page, 'Office', 'Delete')
+    await page.getByText('inside it is on a server').waitFor()
+
+    // The server is off: the copy opens, and only what is on this computer can change.
+    await home.stop()
+    await tree.getByRole('link', { name: 'Plants.list' }).click()
+    await main.getByText('offline copy, view only').waitFor()
+    await page.getByRole('checkbox', { name: 'From Bob' }).waitFor()
+    assert.ok(await page.getByRole('checkbox', { name: 'From Bob' }).isDisabled())
+    await tree.getByRole('link', { name: 'Talk.chat' }).click()
+    await page.getByRole('log').getByText('Hello from here').waitFor()
+
+    if (!development) {
+      // Without the internet even the page itself comes from the browser.
+      await page.context().setOffline(true)
+      await page.reload()
+      await tree.getByRole('link', { name: 'Plants.list' }).click()
+      await page.getByRole('checkbox', { name: 'From Bob' }).waitFor()
+      await tree.getByRole('link', { name: 'Diary.note' }).click()
+      await page.getByRole('textbox', { name: 'Diary.note' }).fill('Written without the internet')
+      await page.getByText('Saved', { exact: true }).waitFor()
+      await page.context().setOffline(false)
+    }
+    // Back again, it is live, and nothing was lost.
+    await server.add('home', port + 50)
+    await tree.getByRole('link', { name: 'Plants.list' }).click()
+    await button(page, 'Add a task').waitFor({ timeout: 25_000 })
+    // Without the server the files are simply yours again.
+    await page.goto(server.url + '#/')
+    await main.getByRole('link', { name: 'Home.server' }).click()
+    await button(main, 'Disconnect this server…').click()
+    await button(main, 'Disconnect this server').click()
+    await until(async () => await main.getByRole('row', { name: /garden/ }).count() === 1 && !await main.getByRole('link', { name: 'Home.server' }).count(), 'the folder without its server')
+    await tree.getByRole('link', { name: 'Plants.list' }).click()
+    await button(page, 'Add a task').waitFor()
+    assert.match(await onDisk('garden', 'Plants.list'), /From Bob/)
+    assert.deepEqual(await onDisk(), ['Diary.note', 'Office', 'garden'])
+  },
+
   /** Signing up and out, and a page that works at 320 pixels with the keyboard. */
   async account({ user, server, visit }) {
     const page = await visit({ viewport: { width: 320, height: 640 } })
@@ -520,8 +712,9 @@ const journeys = {
     await page.getByLabel('Username').fill('new-person')
     await page.getByLabel('Password').fill('a long enough password')
     await button(page, 'Create account').click()
-    await page.getByText('Files of your own need a server').waitFor()
+    await page.getByText('Your files are ordinary files on this computer').waitFor()
     await page.getByRole('main').getByRole('button', { name: /^Keep files here/ }).last().click()
+    await page.getByRole('main').getByRole('button', { name: /^Keep files here/ }).waitFor({ state: 'detached' })
     await page.getByRole('main').getByRole('button', { name: /^Task list/ }).last().waitFor()
     await button(page, 'Files').click()
     await page.keyboard.press('Escape')
@@ -547,6 +740,13 @@ const journeys = {
       await ada.waitForTimeout(300)
       assert.ok(await ada.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('main').scrollWidth <= innerWidth), name + ' is wider than the screen')
     }
+    await ada.goto(server.url + '#/')
+    await ada.getByRole('main').getByRole('link', { name: /\.server$/ }).first().click()
+    await ada.getByLabel('Folder to share').waitFor()
+    assert.ok(await ada.evaluate(() => document.querySelector('main').scrollWidth <= innerWidth), 'The server page is wider than the screen')
+    await ada.goto(server.url + '#computer')
+    await ada.getByRole('heading', { name: 'This computer' }).waitFor()
+    assert.ok(await ada.evaluate(() => document.querySelector('main').scrollWidth <= innerWidth), 'The page of this computer is wider than the screen')
   },
 }
 

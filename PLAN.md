@@ -1,12 +1,12 @@
 # Plan: folders on anyone's server
 
-Steps 1 to 5 below are built, and the [README](README.md) describes how to use them. Going live and local copies are still to come.
+Steps 1 to 5 below are built, and the [README](README.md) describes how to use them. So are the files on your own computer. Password reset is still to come.
 
 ## The idea
 
 People only deal with folders. Each shared folder has an ID. You enter the ID, and the folder appears in your root folder `/` like any other. The app finds out by itself which server has it.
 
-The files live on servers that users run themselves. We run only the accounts, and a directory that says where each folder is.
+Your files start in a folder on your own computer. A server gets a copy of the folders you share through it, so others can open them while your computer is off. Users run these servers themselves. We run only the accounts, and a directory that says where each folder is.
 
 ## The three parts
 
@@ -36,6 +36,7 @@ We do not store files, folder names, folder passwords, or who has connected to w
 
 ### The app, for each person
 
+- The folder on their computer: their own files, and a copy of everything they can open on servers
 - `Connected.folders`: the IDs of the folders they connected to, with the last known name and owner of each. It is a file they can download and load on another device.
 
 ## What people see
@@ -69,11 +70,13 @@ It exists only in the root folder of someone who hosts, and only they can see it
 }
 ```
 
-- Opening it shows the settings: which folders to serve, their IDs and passwords, and whether the server can be reached.
+- Opening it shows the settings: the folders it serves, a field to add another by its path, their IDs and passwords, and whether the server can be reached.
 - One server can serve many folders. Someone with several servers has several of these files.
 - When someone has several, they choose which server each folder is shared through. The folder moves there and keeps its ID, people and password.
 - It cannot be created in, moved to or uploaded to any other folder.
-- Only folders directly in the root can be served.
+- Any folder can be served, wherever it is. You add it to the list by its path. `name` is that path on the server, such as `Work/Robot project`.
+- Whoever connects to a folder inside others sees its name, but never the names of those around it. Its ID stands for them.
+- A folder and one inside it can both be served, each with its own people. `none` in the outer one also closes the inner one.
 - Renaming a folder in the app updates the list. If a folder is renamed on the disk, the settings show it as missing and ask which folder it is now.
 - Serving a folder gives it an ID and tells our directory. Nobody does that by hand.
 
@@ -147,7 +150,7 @@ What this does not protect against:
 1. Start it. It prints a link.
 2. Open the link and sign in. That connects the server to your account.
 3. Name it. The `.server` file appears in your root.
-4. Tick the folders to serve, and choose who can open each one.
+4. Add the folders to serve, and choose who can open each one.
 
 The owner provides the address. The setup supports a domain with an automatic certificate, an existing web server in front, or a tunnel service for a home connection. It then checks that the server can be reached from outside, and says what to fix if not.
 
@@ -169,8 +172,26 @@ Each step works by itself and is checked in a real browser before the next one.
 4. **Several servers.** Built. Folders from different servers in one root, and what to show when one is offline.
 5. **Easy setup.** Built: a Docker setup for the file server and another for the website, setup link, address check, update notice, backup and moving. The image is built on the server for now, and not published anywhere.
 6. **Going live.** Our account service on a real server, with password reset by email.
-7. **Later.** Local copies, an installer, and servers that work without our account service.
+7. **Local from the start.** Built. A folder on your computer, no server needed, and copies of what servers have.
+8. **Later.** Changes made while a server is off, an installer, and servers that work without our account service.
 
-## Still to decide
+## Next: changes made while a server is off
 
-- Local copies: whether they only download, or also send changes back.
+For now copies are read-only while their server is off. This is how sending changes back should work.
+
+The app already remembers which version of the server each copy came from. That is enough to tell who changed a file since then:
+
+| Changed here | Changed on the server | What happens |
+| --- | --- | --- |
+| Yes | No | Send it |
+| No | Yes | Download it, as now |
+| Yes | Yes | Merge it if the type allows, otherwise keep both and ask |
+
+- **Task lists** merge task by task. They only clash when two people changed the same task.
+- **Chats** never clash. A message written offline is added at the end when it is sent, and shows as waiting until then.
+- **Notes and documents** merge when the changes are in different paragraphs. Otherwise both versions stay, side by side, and you choose.
+- **Other files** keep both versions.
+- **Created, renamed, moved and deleted** items need a list of what was done, sent in order. A file deleted on one side and changed on the other stays.
+- **The server still decides.** Someone who lost access while offline cannot send anything, and their version stays on their computer.
+
+Order: chats and new files first, then task lists, then text, then renaming and deleting. Changes made to a copy with another program can use the same path, instead of being set aside.

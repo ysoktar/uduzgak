@@ -3,13 +3,14 @@ import type { DragEvent, MouseEvent } from 'react'
 import { freeName, kindOf, peopleFile, portableFolderName, portableName, splitName } from '../shared/file-kinds.mjs'
 import { ApiError, change, changeAccount, download, ownerOf, serverOf, upload } from './api'
 import type { Node } from './api'
-import { connect, connectTo, disconnect, forgetPlaces, moveToServer, parseConnected, saveConnected, share } from './connections'
+import { connect, connectTo, disconnect, forgetPlaces, moveToServer, parseConnected, saveConnected, share, shareFromHere } from './connections'
 import { Icon, KindIcon } from './icons'
 import { creatable, fileName, kindNames } from './kinds'
 import type { CreatableKind, NewKind } from './kinds'
+import { chooseFolder, localPlace, relocate } from './local'
 import { parentOf, pathOf } from './paths'
 import { Dialog, Menu } from './ui'
-import { flatten, isConnected, open, placeOf, useWorkspace } from './workspace'
+import { flatten, isConnected, isLocal, open, placeIn, placeOf, trailTo, useWorkspace } from './workspace'
 import type { Workspace } from './workspace'
 
 const dragType = 'application/x-uduzgak-path'
@@ -85,8 +86,17 @@ export function dropTarget(folder: Node, workspace: Workspace) {
   }
 }
 
-async function moveTo(path: string, folder: Node, { perform, notify, me, home }: Workspace) {
+async function moveTo(path: string, folder: Node, workspace: Workspace) {
+  const { perform, notify, me, home, root } = workspace
   const name = path.split('/').at(-1) ?? ''
+  const around = trailTo(root, path).at(-2)
+  if (around === folder) {return}
+  // Where one of your shared folders is among the files on this computer is up to you alone.
+  if (serverOf(path) !== localPlace && parentOf(path) === serverOf(path) && ownerOf(path) === me &&
+    (isLocal(folder) || (!folder.path && around && isLocal(around)))) {
+    if (await perform(() => relocate(me, path, folder.path))) {notify('Moved “' + name + '” to ' + (folder.path ? '“' + folder.name + '”' : '/') + '.')}
+    return
+  }
   // Out in the root folder, an item stays on the server it is on.
   const place = folder.path || serverOf(path)
   const to = place + '/' + name
@@ -184,7 +194,7 @@ function NameField({ label, initial = '', suggestion = '', placeholder = suggest
   </form>
 }
 
-function NewName({ folder, kind, close }: { folder: Node; kind: CreatableKind; close: () => void }) {
+function NewName({ folder, kind, close }: { folder: Node; kind: CreatableKind | 'server'; close: () => void }) {
   const workspace = useWorkspace()
   const { perform, home } = workspace
   const names = new Set(folder.children?.map(child => child.name.toLowerCase()))
@@ -194,7 +204,7 @@ function NewName({ folder, kind, close }: { folder: Node; kind: CreatableKind; c
     <NameField label={'Name of the new ' + kindNames[kind].toLowerCase()} suggestion={stem} extension={extension} cancel={close} save={async (title, entered) => {
       let path = ''
       const done = await perform(async () => {
-        path = placeOf(folder, workspace) + '/' + fileName(kind, title)
+        path = (kind === 'server' ? localPlace : placeOf(folder, workspace)) + '/' + fileName(kind, title)
         await change('create', path, { folder: kind === 'folder' })
       })
       if (done) {close()}
@@ -223,27 +233,39 @@ function ConnectField({ close }: { close: () => void }) {
   </span>
 }
 
-/** The People file has a fixed name, so nobody has to type one. In the root folder, sharing also gives the folder an ID. */
-export async function createPeople(folder: Node, { perform, root, home }: Workspace) {
+/** The People file has a fixed name, so nobody has to type one. Outside of shared folders, it also gives the folder an ID. */
+export async function createPeople(folder: Node, { me, perform, root, servers, home }: Workspace) {
+  if (isLocal(folder)) {
+    const server = servers.find(({ id }) => id !== localPlace)
+    const file = root.children?.find(node => node.kind === 'server' && isLocal(node))
+    if (!server) {
+      if (file) {open(file.path, home)}
+      else {location.hash = '#setup'}
+      return
+    }
+    let shared = ''
+    if (await perform(async () => {shared = await shareFromHere(me, folder, server.id)})) {open(shared + '/' + peopleFile, home)}
+    return
+  }
   const path = folder.path + '/' + peopleFile
-  if (await perform<object | void>(() => root.children?.includes(folder) ? share(folder.path) : change('create', path, {}))) {open(path, home)}
+  if (await perform<object | void>(() => trailTo(root, folder.path).slice(0, -1).some(({ id }) => id) ? change('create', path, {}) : share(folder.path))) {open(path, home)}
 }
 
 const rootChoices = {
   embed: { icon: 'server', name: 'Keep files here', hint: 'On this computer, ready right away' },
   connect: { icon: 'folders', name: 'Connect to a folder', hint: 'Someone gave you its ID or a link' },
-  server: { icon: 'server', name: 'Set up a server', hint: 'Keeps your files, and shares folders' },
+  server: { icon: 'server', name: 'Server', hint: 'Shares folders you choose, and reaches your other devices' },
 } as const
 
 export function KindButtons({ folder, choose, hints = false }: { folder: Node; choose: (kind: NewKind) => void; hints?: boolean }) {
-  const { me, home, embed } = useWorkspace()
+  const { me, home, embed, folder: local } = useWorkspace()
   const atRoot = folder.name === '/'
   // Sharing the root folder would share everything, so only folders inside it get a People file.
   const mayShare = ownerOf(folder.path) === me && !atRoot && !folder.children?.some(child => child.kind === 'people')
   const extra = (['embed', 'connect', 'server'] as const).filter(kind => atRoot && (kind !== 'embed' || (embed && !home)))
   const kinds = [
-    ...creatable.filter(({ kind }) => (home || !atRoot) && (kind !== 'people' || mayShare)).map(entry => ({ ...entry, icon: entry.kind, name: kindNames[entry.kind] })),
-    ...extra.map(kind => ({ ...rootChoices[kind], kind, extension: '' })),
+    ...creatable.filter(({ kind }) => (home || !atRoot || local.state !== 'unsupported') && (kind !== 'people' || mayShare)).map(entry => ({ ...entry, icon: entry.kind, name: kindNames[entry.kind] })),
+    ...extra.map(kind => ({ ...rootChoices[kind], kind, extension: kind === 'server' ? '.server' : '' })),
   ]
   return kinds.map(({ kind, icon, name, extension, hint }) =>
     <button type="button" key={kind} data-kind={kind} title={hints ? undefined : hint} onClick={() => choose(kind)}>
@@ -256,18 +278,23 @@ export function KindButtons({ folder, choose, hints = false }: { folder: Node; c
 /** Choosing a type gives a field for the name, to show among the items of the folder. */
 export function useCreate(folder: Node) {
   const workspace = useWorkspace()
-  const [naming, setNaming] = useState<{ kind: CreatableKind | 'connect'; id: number }>()
+  const [naming, setNaming] = useState<{ kind: CreatableKind | 'connect' | 'server'; id: number }>()
   // Another field may have replaced this one by the time the first is saved.
   const close = () => setNaming(now => now === naming ? undefined : now)
   return {
     choose: (kind: NewKind) => {
       if (kind === 'people') {void createPeople(folder, workspace)}
-      else if (kind === 'server') {location.hash = '#setup'}
+      else if (kind === 'server' && (workspace.folder.state !== 'ready' || !workspace.servers.some(({ id }) => id === localPlace) ||
+        workspace.root.children?.some(child => child.kind === 'server' && isLocal(child)))) {location.hash = '#setup'}
       else if (kind === 'embed') {void workspace.perform(async () => {
         await changeAccount('server-add', { local: true, name: 'My files' })
         forgetPlaces()
       })}
-      else {setNaming({ kind, id: Date.now() })}
+      else if (kind !== 'connect' && kind !== 'server' && !folder.path && [localPlace, ''].includes(workspace.target) && workspace.folder.state !== 'ready') {
+        // The first file needs a place. Browsers only ask for one right after a click.
+        let chosen = false
+        void workspace.perform(async () => {chosen = await chooseFolder(workspace.me)}).then(() => {if (chosen) {setNaming({ kind, id: Date.now() })}})
+      } else {setNaming({ kind, id: Date.now() })}
     },
     field: naming && (naming.kind === 'connect' ? <ConnectField key={naming.id} close={close} />
       : <NewName key={naming.id} folder={folder} kind={naming.kind} close={close} />),
@@ -297,14 +324,16 @@ export function RenameField({ node, close }: { node: Node; close: () => void }) 
 }
 
 /** Moves a folder or file of your root to another of your servers. People keep their access. */
-export async function changeServer(node: Node, server: string, { perform, notify, home }: Workspace) {
+export async function changeServer(node: Node, server: string, { me, perform, notify, home }: Workspace) {
+  const local = isLocal(node)
   notify('Moving “' + node.name + '”…')
-  const moved = await perform(async () => {follow(node.path, await moveToServer(node, server), home)})
-  if (moved) {notify('Moved “' + node.name + '”. The old server keeps a copy in its trash.')}
+  const moved = await perform(async () => {follow(node.path, await moveToServer(me, node, server), home)})
+  if (moved) {notify('Moved “' + node.name + '”. ' + (local ? 'This computer keeps a copy of it.' : 'The old server keeps a copy in its trash.'))}
 }
 
 /** The name of the file that stands for a server in your root folder. */
 export function serverName(server: string, { root }: Workspace) {
+  if (server === localPlace) {return 'This computer'}
   const file = root.children?.find(node => node.kind === 'server' && serverOf(node.path) === server)
   return file ? splitName(file.name).stem : server
 }
@@ -316,8 +345,10 @@ function MoveDialog({ node, close }: { node: Node; close: () => void }) {
   const { root, servers, me } = workspace
   const server = serverOf(node.path)
   const atTop = parentOf(node.path) === server
-  const folders = [...ownerOf(node.path) === me && !atTop ? [root] : [], ...flatten(root).filter(folder => folder.kind === 'folder' && folder.access === 'edit' &&
-    serverOf(folder.path) === server && folder.path !== node.path && !folder.path.startsWith(node.path + '/') && folder.path !== parentOf(node.path))]
+  const inRoot = root.children?.includes(node)
+  const around = trailTo(root, node.path).at(-2)
+  const folders = [...ownerOf(node.path) === me && !inRoot ? [root] : [], ...flatten(root).filter(folder => folder.kind === 'folder' && folder.access === 'edit' &&
+    (serverOf(folder.path) === server || (atTop && ownerOf(node.path) === me && isLocal(folder))) && folder.path !== node.path && !folder.path.startsWith(node.path + '/') && folder !== around)]
   const others = atTop ? servers.filter(({ id }) => id !== server) : []
   return <Dialog title={<>Move “{node.name}”</>} close={close}>
     <form onSubmit={event => {
@@ -329,10 +360,10 @@ function MoveDialog({ node, close }: { node: Node; close: () => void }) {
       void moveTo(node.path, folder, workspace)
     }}>
       {folders.length + others.length ? <fieldset className="choices">
-        <legend>{others.length ? 'Choose a folder or another server' : 'Choose a folder'}</legend>
+        <legend>{others.length ? 'Choose a folder or another place' : 'Choose a folder'}</legend>
         {folders.map(folder => <label key={folder.path}>
           <input type="radio" name={group} checked={target === folder.path} onChange={() => setTarget(folder.path)} />
-          <KindIcon kind="folder" />{'/' + folder.path.split('/').slice(1).join('/')}
+          <KindIcon kind="folder" />{'/' + placeIn(root, folder.path)}
         </label>)}
         {others.map(({ id }) => <label key={id}>
           <input type="radio" name={group} checked={target === id} onChange={() => setTarget(id)} />
@@ -353,6 +384,7 @@ export function ItemMenu({ node, rename }: { node: Node; rename: () => void }) {
   const downloadable = !['folder', 'chat', 'people', 'server', 'folders'].includes(node.kind)
   const people = node.kind === 'people'
   const movable = editable && !people && node.kind !== 'server'
+  const deletable = movable || (node.kind === 'server' && isLocal(node))
   const { id } = node
 
   if (id && isConnected(node, workspace)) {
@@ -386,7 +418,7 @@ export function ItemMenu({ node, rename }: { node: Node; rename: () => void }) {
       {downloadable && <button type="button" onClick={() => {void perform(() => download(node.path))}}>Download</button>}
       {editable && !people && <button type="button" onClick={rename}>Rename</button>}
       {movable && <button type="button" onClick={() => setMoving(true)}>Move…</button>}
-      {(movable || (people && editable)) && <button type="button" className="danger" onClick={() => {void remove()}}>{people ? 'Stop sharing' : 'Delete'}</button>}
+      {(deletable || (people && editable)) && <button type="button" className="danger" onClick={() => {void remove()}}>{people ? 'Stop sharing' : 'Delete'}</button>}
     </Menu>
     {moving && <MoveDialog node={node} close={() => setMoving(false)} />}
   </>
