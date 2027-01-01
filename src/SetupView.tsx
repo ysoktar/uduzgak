@@ -1,47 +1,12 @@
-import { useState } from 'react'
-import { change, changeAccount, setServer } from './api'
-import type { Node, Place } from './api'
-import { forgetPlaces, prepareServer, saveServerFile, wake } from './connections'
+import { useEffect, useState } from 'react'
+import { change, changeAccount } from './api'
+import type { Node } from './api'
+import { connectServer, forgetPlaces } from './connections'
 import { portableName, splitName } from '../shared/file-kinds.mjs'
-import { Icon } from './icons'
+import { messageOf } from './hooks'
+import { readAddress, writeAddress } from './local'
+import { Notice } from './ui'
 import { isLocal, open, useWorkspace } from './workspace'
-
-/** Connects the server that printed this link to the account. */
-function Claim({ code, address }: { code: string; address: string }) {
-  const { me, root, perform, notify } = useWorkspace()
-  const file = root.children?.find(node => node.kind === 'server' && isLocal(node))
-  const [busy, setBusy] = useState(false)
-  async function connect(name: string) {
-    setBusy(true)
-    const done = await perform(async () => {
-      const { id } = await changeAccount('server-add', { address })
-      try {
-        setServer(id, address, me)
-        await change('claim', id, { code, name })
-        // The server has its own from now on.
-        if (file) {await change('delete', file.path, {})}
-      } catch (error) {
-        await changeAccount('server-remove', { id })
-        throw error
-      }
-      wake(id)
-      location.hash = '#/'
-    })
-    setBusy(false)
-    if (done) {notify('Your server is ready. Its file in the root folder has the settings.')}
-  }
-  return <section aria-labelledby="claim-title">
-    <h2 id="claim-title">Connect this server to {me}</h2>
-    <p>The server at <strong>{address}</strong> will keep the folders you share through it. Only continue if you started it yourself: whoever runs a server can read what is on it.</p>
-    <form className="add-person" onSubmit={event => {
-      event.preventDefault()
-      void connect(String(new FormData(event.currentTarget).get('name')))
-    }}>
-      <input name="name" aria-label="Name of the server" defaultValue={file ? splitName(file.name).stem : 'My files'} required maxLength={40} autoComplete="off" />
-      <button type="submit" className="primary" disabled={busy}>Connect</button>
-    </form>
-  </section>
-}
 
 function Embed() {
   const { perform, notify } = useWorkspace()
@@ -63,88 +28,100 @@ function Embed() {
   </section>
 }
 
-/** Where to get the program. Both ways of setting up need it. */
-function Repository() {
-  return <a href="https://github.com/ysoktar/uduzgak" target="_blank" rel="noreferrer">the uduzgak repository</a>
+/** People paste "files.example.com" as often as the whole address. */
+function originOf(text: string) {
+  const typed = text.trim()
+  try {return new URL(/^https?:\/\//i.test(typed) ? typed : 'https://' + typed).origin}
+  catch {return typed}
 }
 
-/** Makes the .server file that tells a server who it belongs to. */
-function MakeFile() {
-  const { me, root, home, perform } = useWorkspace()
-  const file = root.children?.find(node => node.kind === 'server' && isLocal(node))
+/** What the .server file needs. The address stays in the file, the key only goes to the server. */
+function Connect({ file, stored, link }: { file?: Node; stored: string; link: URLSearchParams }) {
+  const { me, home, perform, notify } = useWorkspace()
   const [busy, setBusy] = useState(false)
-  return <section aria-labelledby="file-title">
-    <h2 id="file-title">With a file</h2>
-    <p>Give the server a name and the address others will reach it at. You get a file to put next to the server, and it connects by itself when it starts.</p>
+  const [problem, setProblem] = useState<string>()
+  const invited = link.has('setup')
+  async function connect(data: FormData) {
+    const name = file ? splitName(file.name).stem : splitName(portableName(String(data.get('name')), '.server')).stem
+    const address = originOf(String(data.get('address')))
+    setBusy(true)
+    setProblem(undefined)
+    try {
+      const id = await connectServer(me, { name, address, key: String(data.get('key')) })
+      // The server has its own from now on.
+      await perform(async () => {if (file) {await change('delete', file.path, {})}})
+      open(id + '/' + name + '.server', home || id)
+      notify('Connected. Now choose the folders it shares.')
+    } catch (error) {
+      setProblem(messageOf(error))
+      setBusy(false)
+    }
+  }
+  return <section aria-labelledby="connect-title">
+    <h2 id="connect-title">{invited ? 'Connect this server to ' + me : 'Connect it'}</h2>
+    {invited && <p>It will keep the folders you share through it. Only continue if you started it yourself: whoever runs a server can read what is on it.</p>}
     <form className="account-form" onSubmit={event => {
       event.preventDefault()
-      const data = new FormData(event.currentTarget)
-      const name = splitName(portableName(String(data.get('name')), '.server')).stem
-      const typed = String(data.get('address')).trim()
-      setBusy(true)
-      void perform(async () => {
-        const address = /^https?:\/\//i.test(typed) ? typed : 'https://' + typed
-        const id = await prepareServer(name, address)
-        saveServerFile(me, name + '.server', { id, address: new URL(address).origin })
-        // The one in the root folder now stands for the real server.
-        if (file) {await change('delete', file.path, {})}
-        open(id + '/' + name + '.server', home || id)
-      }).then(() => setBusy(false))
+      void connect(new FormData(event.currentTarget))
     }}>
-      <label>Name<input name="name" defaultValue={file ? splitName(file.name).stem : 'My files'} required maxLength={40} autoComplete="off" /></label>
-      <label>Address<input name="address" required placeholder="files.example.com" autoCapitalize="none" autoComplete="off" spellCheck={false} />
-        <small>Your own domain. The README explains how to point it at a computer at home.</small></label>
-      <div className="toolbar"><button type="submit" className="primary" disabled={busy}>Make the file</button></div>
+      {!file && <label>Name<input name="name" defaultValue="My server" required maxLength={40} autoComplete="off" /></label>}
+      <label>Address<input name="address" defaultValue={link.get('address') ?? stored} placeholder="files.example.com" required autoCapitalize="none" autoComplete="off" spellCheck={false}
+        onBlur={event => {if (file && event.target.value !== stored) {void writeAddress(file.name, event.target.value.trim())}}} />
+        <small>The web address that leads to your server. You can change it later.</small></label>
+      <label>Key<input name="key" defaultValue={link.get('setup') ?? ''} required autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+        <small>Your server shows it when it starts. Without it, nobody can take over your server.</small></label>
+      {problem && <Notice alert>{problem}</Notice>}
+      <div className="toolbar"><button type="submit" className="primary" disabled={busy}>{busy ? 'Connecting…' : 'Connect'}</button></div>
     </form>
   </section>
 }
 
-/** The page of a server whose file was made, until it answers for the first time. */
-export function WaitingServer({ node, server }: { node: Node; server: Place }) {
-  const { me, home, perform, notify } = useWorkspace()
-  return <div className="people">
-    <p role="status">Waiting for this server at <strong>{server.address}</strong>. This page changes by itself when it answers.</p>
-    <section aria-labelledby="steps-title">
-      <h2 id="steps-title">Start it with this file</h2>
-      <ol className="steps">
-        <li>Get a copy of <Repository /> onto the computer that will be the server.</li>
-        <li>Put <strong>{node.name}</strong> into its folder <strong>file-server/setup</strong>.
-          <div className="toolbar"><button type="button" className="primary" onClick={() => saveServerFile(me, node.name, server)}><Icon name="download" />Download {node.name}</button></div></li>
-        <li>In <strong>file-server</strong>, copy <code>example.env</code> to <code>.env</code>, and choose there how others reach the server.</li>
-        <li>Start it in the same folder:<pre className="plain">docker compose up -d --build</pre></li>
-      </ol>
-      <p>Without Docker, put the file into the folder of the repository, and run this there:</p>
-      <pre className="plain">{'npm run server -- "' + node.name + '"'}</pre>
-    </section>
-    <section aria-labelledby="cancel-title">
-      <h2 id="cancel-title">Changed your mind?</h2>
-      <button type="button" onClick={() => {void perform(async () => {
-        await changeAccount('server-remove', { id: server.id })
-        forgetPlaces()
-        open('', home)
-      }).then(done => {if (done) {notify('Removed the server. Its file no longer works.')}})}}>Remove this server</button>
-    </section>
-  </div>
+const places = [{ id: 'home', name: 'At home' }, { id: 'rented', name: 'Rented server' }] as const
+
+/** How to get a server running, for someone who never did. */
+function Steps() {
+  const [at, setAt] = useState<'home' | 'rented'>('home')
+  const website = location.origin === 'https://uduzgak.com' ? '' : '\nWEBSITE=' + location.origin
+  return <section aria-labelledby="steps-title">
+    <h2 id="steps-title">Start your server</h2>
+    <p>It is a program on a computer that stays on. If it runs already, go on below.</p>
+    <div className="toolbar"><fieldset className="switch">
+      <legend className="hidden">Where it runs</legend>
+      {places.map(({ id, name }) => <label key={id}><input type="radio" name="at" checked={at === id} onChange={() => setAt(id)} />{name}</label>)}
+    </fieldset></div>
+    <ol className="steps">
+      <li>Install <a href="https://docs.docker.com/get-docker/" target="_blank" rel="noreferrer">Docker</a> on that computer, and open it.</li>
+      <li>Download <a href="https://github.com/ysoktar/uduzgak/archive/refs/heads/main.zip">uduzgak</a> there, and unpack it.</li>
+      {at === 'home' ? <li>Give it an address. At <a href="https://one.dash.cloudflare.com/" target="_blank" rel="noreferrer">Cloudflare</a>, create a tunnel and copy its token. Add your address to the tunnel, with the service <code>http://files:4180</code>.</li>
+        : <li>Point your address at that server, where you bought the domain. Ports 80 and 443 have to be open.</li>}
+      <li>In its folder <strong>file-server</strong>, copy the file <code>example.env</code>, name the copy <code>.env</code>, and fill in these lines:
+        <pre className="plain">{(at === 'home' ? 'COMPOSE_PROFILES=tunnel\nTUNNEL_TOKEN=the token you copied' : 'COMPOSE_PROFILES=direct\nDOMAIN=files.example.com') + website}</pre></li>
+      <li>Open a terminal in that folder, and start the server:<pre className="plain">docker compose up -d --build</pre></li>
+      <li>Let it show its key, and copy that:<pre className="plain">docker compose logs files</pre></li>
+    </ol>
+    <p>It also shows a link. Opening that fills in the key for you.</p>
+  </section>
 }
 
-export function SetupView({ hash }: { hash: string }) {
-  const { embed, folder } = useWorkspace()
+/** A .server file that no server uses yet, or the same without a file. A link from a server comes here too. */
+export function SetupView({ hash, file: opened }: { hash: string; file?: Node }) {
+  const { embed, root, folder } = useWorkspace()
+  const file = opened ?? root.children?.find(node => node.kind === 'server' && isLocal(node))
+  const [address, setAddress] = useState<string>()
+  const name = file?.name
+  useEffect(() => {
+    let current = true
+    void (name ? readAddress(name).catch(() => '') : Promise.resolve('')).then(found => {if (current) {setAddress(found)}})
+    return () => {current = false}
+  }, [name])
   const link = new URLSearchParams(hash.slice(1))
-  const code = link.get('setup')
-  const address = link.get('address')
-  if (code && address) {return <div className="people"><Claim code={code} address={address} /></div>}
+  const connect = address !== undefined && <Connect key={name + hash} file={file} stored={address} link={link} />
+  if (link.has('setup')) {return <div className="people">{connect}</div>}
   return <div className="people">
-    <p>{folder.state === 'ready' ? 'You can work without a server. With one, others can open the folders you choose, and so can your other devices. It gets a copy of those folders and nothing else. It can be a computer you rent, or one at home that stays on.'
-      : 'A server keeps your files and lets others open the folders you share. It can be a computer you rent, or one at home that stays on.'}</p>
+    <p>{folder.state === 'ready' ? 'You can work without a server. With one, others can open the folders you choose, and so can your other devices. It gets a copy of those folders and nothing else.'
+      : 'A server keeps your files and lets others open the folders you choose.'} You run it yourself, so your files stay with you.</p>
     {embed && <Embed />}
-    <MakeFile />
-    <section aria-labelledby="link-title">
-      <h2 id="link-title">With a link</h2>
-      <p>Start the server first, and open the link it prints. In the folder <strong>file-server</strong> of <Repository />, copy <code>example.env</code> to <code>.env</code> and fill in the copy, with:</p>
-      <pre className="plain">{'WEBSITE=' + location.origin + '\nDOMAIN=files.example.com'}</pre>
-      <pre className="plain">{'docker compose up -d --build\ndocker compose logs files'}</pre>
-      <p>To try it on this computer only, Node.js is enough:</p>
-      <pre className="plain">{'UDUZGAK_APP=' + location.origin + ' npm run server'}</pre>
-    </section>
+    <Steps />
+    {connect}
   </div>
 }

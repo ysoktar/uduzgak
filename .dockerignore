@@ -3,4 +3,3 @@ dist
 .git
 **/.env
 **/backup
-file-server/setup

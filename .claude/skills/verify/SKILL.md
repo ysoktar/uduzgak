@@ -28,7 +28,7 @@ Name some to run only those: `npm run journeys -- share tasks`. They build the a
 | `chat` | Messages, attachments, view-only access, a video call |
 | `connect` | Folder IDs and links, passwords, being removed, `Connected.folders` on a second device |
 | `servers` | A server of its own: the link it prints, moving a folder to it, offline and back, unsaved text |
-| `local` | Choosing a folder, files without a server, a server set up with its file, sharing folders at any depth, copies, server off, no internet |
+| `local` | Choosing a folder, files without a server, a server connected with its key, sharing folders at any depth, copies, server off, no internet |
 | `demo` | What each demo user sees at first, a folder password, an exception inside a folder |
 | `account` | Sign up, name, password change, sign in, sign out, 320 pixels wide, keyboard |
 

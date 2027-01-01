@@ -182,6 +182,15 @@ it('connects a server of its own with the code it printed, and answers only the 
     const answer = await app.request(address + '/api/tree', { headers: { ...headers, Origin: 'https://app.example' } })
     expect((await answer.json()).children.map(node => node.name)).toEqual(['Lab.server'])
     expect(answer.headers.get('access-control-allow-origin')).toBe('https://app.example')
+    // Connected anew, it keeps the files and offers nothing. Each start has another key.
+    const before = host.code
+    host.close()
+    rmSync(options.settings)
+    host = openHost(options)
+    expect(host.code).not.toBe(before)
+    expect(await status('claim', { code: before, name: 'Lab' })).toBe(403)
+    expect(await status('claim', { code: host.code.toLowerCase().replaceAll('-', ' '), name: 'Attic' })).toBe(200)
+    expect((await (await request('tree')).json()).children.map(node => node.name)).toEqual(['Attic.server'])
     const other = await fetch(address + '/api/tree', { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } })
     expect(other.headers.get('access-control-allow-origin')).toBeNull()
   } finally {

@@ -1,7 +1,8 @@
-import { createPublicKey, randomInt } from 'node:crypto'
+import { createPublicKey } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { portableName } from '../shared/file-kinds.mjs'
+import { newKey, readKey } from '../shared/ids.mjs'
 import { serverVersion } from '../shared/version.mjs'
 import { openFiles } from './files.mjs'
 import { readJson, reject, respond, sendJson } from './http.mjs'
@@ -18,7 +19,8 @@ import { createLimiter } from './passwords.mjs'
 export function openHost({ directory, settings, app, key }) {
   let claimed = existsSync(settings) ? JSON.parse(readFileSync(settings).toString()) : undefined
   let publicKey = createPublicKey(claimed?.key ?? key)
-  const code = Array.from({ length: 8 }, () => randomInt(10)).join('')
+  /** Only someone who can see what the server prints has it, so nobody else can claim the server. */
+  const code = newKey()
   const limit = createLimiter(20)
   let files = claimed && openFiles(directory, claimed)
 
@@ -60,14 +62,14 @@ export function openHost({ directory, settings, app, key }) {
         const pass = readPass(publicKey, req.headers.authorization?.replace(/^Bearer /, ''))
         if (!pass) {reject(401, 'You are signed out.')}
         if (name === 'claim' && req.method === 'POST') {
-          limit('claim')
+          limit(pass.user)
           const input = await readJson(req, 4096)
           if (claimed) {reject(409, 'This server already belongs to ' + claimed.owner + '.')}
-          if (input.code !== code) {reject(403, 'This link is from an earlier start of the server. Use the newest one it printed.')}
+          if (readKey(input.code) !== code) {reject(403, 'That is not the key of this server. It makes a new one each time it starts, so use the last one it showed.')}
           claim({ ...pass, name: typeof input.name === 'string' && input.name.trim() ? input.name : 'My files' })
           return sendJson(res, {})
         }
-        if (!claimed) {reject(409, 'This server is not set up yet. Open the link it printed.')}
+        if (!claimed) {reject(409, 'This server is not set up yet. Connect it with the key it shows.')}
         if (pass.server !== claimed.id) {reject(401, 'This pass is for another server.')}
         return files.handle(req, res, { name, query, user: pass.user })
       })
