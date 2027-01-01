@@ -92,7 +92,7 @@ interface Changes {
   handover: { body: object; answer: Settings }
   password: { body: { password: string | null; gives?: Access }; answer: People }
   join: { body: { folder: string; password: string }; answer: object }
-  claim: { body: { code: string; name: string }; answer: object }
+  claim: { body: { code: string; name: string; token?: string }; answer: object }
 }
 
 export interface Place { id: string; address: string }
@@ -112,7 +112,7 @@ interface AccountChanges {
   'account/profile': { body: { name: string; email: string }; answer: Account }
   'account/password': { body: { current: string; password: string }; answer: Account }
   'account/logout': { body: object; answer: Account }
-  'server-add': { body: { address: string } | { local: true; name: string }; answer: { id: string } }
+  'server-add': { body: { address: string } | { local: true; name: string }; answer: { id: string; token?: string } }
   'server-address': { body: Place; answer: object }
   'server-remove': { body: { id: string }; answer: object }
   'folder-add': { body: { server: string }; answer: { id: string } }

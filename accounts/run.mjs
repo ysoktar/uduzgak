@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { readFile, stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -23,6 +24,15 @@ async function serve(req, res) {
       res.end(contents)
       return
     } catch { /* The build is missing, or the page is from an earlier one. */ }
+  }
+  if (path === '/uduzgak-server.exe') {
+    try {
+      const file = new URL('.' + path, built)
+      const { size } = await stat(file)
+      res.writeHead(200, { 'Content-Type': 'application/vnd.microsoft.portable-executable', 'Content-Length': size, 'Cache-Control': 'public, max-age=86400' })
+      if (req.method === 'HEAD') {res.end()} else {createReadStream(file).on('error', () => res.destroy()).pipe(res)}
+      return
+    } catch { /* Only the website has it. */ }
   }
   res.writeHead(404).end()
 }
