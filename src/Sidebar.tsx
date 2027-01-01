@@ -5,6 +5,7 @@ import { problemNames } from './ClosedFolder'
 import { useStored } from './hooks'
 import { Icon, KindIcon } from './icons'
 import { dragSource, dropTarget, ItemMenu, mayRename, NewItem, RenameField, useCreate } from './items'
+import { chooseFolder } from './local'
 import { hrefOf } from './paths'
 import { Name } from './ui'
 import { flatten, isConnected, trailTo, useWorkspace } from './workspace'
@@ -24,7 +25,7 @@ function ShareStatus({ node, from }: { node: Node; from?: string }) {
   return <span className="tree-shared" role="img" aria-label="Private" title="Private: only you can open it"><Icon name="lock" /></span>
 }
 
-const folderStates = { unsupported: '', none: 'No folder yet', locked: 'Locked', missing: 'Not found', ready: '' }
+const folderStates = { unsupported: '', none: '', locked: 'Locked', missing: 'Not found', ready: '' }
 
 function Entry({ node, path, closed, toggle }: { node: Node; path: string; closed: Set<string>; toggle: (path: string) => void }) {
   const workspace = useWorkspace()
@@ -69,7 +70,7 @@ function Results({ query }: { query: string }) {
   </li>)}</ul>
 }
 
-export function Sidebar({ path, open, close, signOut }: { path: string; open: boolean; close: () => void; signOut: () => void }) {
+export function Sidebar({ name, path, open, close, signOut }: { name: string; path: string; open: boolean; close: () => void; signOut: () => void }) {
   const workspace = useWorkspace()
   const { root, me } = workspace
   const { choose, field } = useCreate(root)
@@ -121,8 +122,9 @@ export function Sidebar({ path, open, close, signOut }: { path: string; open: bo
           </li>
         </ul>}
       </nav>
-      <a className="this-computer" href="#computer" aria-current={location.hash === '#computer' ? 'page' : undefined}><Icon name="server" /><span>This computer</span><small>{folderStates[workspace.folder.state]}</small></a>
-      <footer><span title={me}>{me}</span><button type="button" className="quiet" onClick={signOut}>Sign out</button></footer>
+      {workspace.folder.state === 'none' ? <button type="button" className="this-computer primary" onClick={() => {void workspace.perform(() => chooseFolder(me))}}><Icon name="folder" /><span>Choose your folder</span></button>
+        : <a className="this-computer" href="#computer" aria-current={location.hash === '#computer' ? 'page' : undefined}><Icon name="server" /><span>This computer</span><small>{folderStates[workspace.folder.state]}</small></a>}
+      <footer><a href="#account" title={'Account of ' + me} aria-current={location.hash === '#account' ? 'page' : undefined}>{name || me}</a><button type="button" className="quiet" onClick={signOut}>Sign out</button></footer>
     </aside>
   </>
 }

@@ -48,9 +48,8 @@ function Empty({ folder, choose }: { folder: Node; choose: (kind: NewKind) => vo
   return <div className="empty">
     <h2>{atRoot ? 'This is your root folder' : 'This folder is empty'}</h2>
     <p>{atRoot ? 'Only you can see it. Folders that others share with you appear here too.' : 'Create a file, or drop one here.'}</p>
-    {atRoot && !home && (local.state === 'unsupported'
-      ? <p>Files of your own need a server here, because this browser cannot keep them in a folder. Chrome and Edge on a computer can.</p>
-      : <p>Your files are ordinary files on this computer. The first one asks which folder to keep them in.</p>)}
+    {atRoot && !home && local.state === 'unsupported' &&
+      <p>Files of your own need a server here, because this browser cannot keep them in a folder. Chrome and Edge on a computer can.</p>}
     <div className="kind-grid"><KindButtons hints folder={folder} choose={choose} /></div>
   </div>
 }

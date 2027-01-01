@@ -122,14 +122,34 @@ const patience = 6000
 /** What servers and folders held when they last answered. An open note with unsaved text must survive a server that drops out. */
 const latest = new Map<string, Array<Node>>()
 
+function waitingKey(id: string) {return 'uduzgak.waiting.' + id}
+
+/** Registers a server that does not run yet. The file that "saveServerFile" makes tells it who it is. */
+export async function prepareServer(name: string, address: string) {
+  const { id } = await changeAccount('server-add', { address })
+  localStorage.setItem(waitingKey(id), '')
+  localStorage.setItem('uduzgak.server.' + id, name + '.server')
+  forgetPlaces()
+  return id
+}
+
+/** Holds nothing secret: it only works at the address that belongs to the account. */
+export function saveServerFile(me: string, name: string, { id, address }: Place) {
+  const data = { id, website: location.origin, address, owner: me, folders: [] }
+  saveFile(name, new Blob([JSON.stringify(data, null, 2) + '\n']))
+}
+
 async function loadServer({ id }: Place, me: string): Promise<Array<Node>> {
   const names = 'uduzgak.server.' + id
   const answer = await answerFrom(id, () => read('tree', id, '', patience))
+  // Its file was made, but no server has used it yet.
+  const waiting = localStorage.getItem(waitingKey(id)) !== null
+  if (answer && waiting) {localStorage.removeItem(waitingKey(id))}
   if (!answer) {
     const name = localStorage.getItem(names) ?? id + '.server'
     const copies = copiesFrom(id)
     const items = copies.length ? copies : latest.get(me + ' ' + id)?.filter(node => node.kind !== 'server') ?? []
-    return [...items, { name, path: id + '/' + name, kind: 'server', access: 'view', modified: 0, problem: 'offline' }]
+    return [...items, { name, path: id + '/' + name, kind: 'server', access: 'view', modified: 0, problem: waiting ? 'setup' : 'offline' }]
   }
   const file = answer.children.find(node => node.kind === 'server')
   if (file) {localStorage.setItem(names, file.name)}

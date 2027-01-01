@@ -1,5 +1,5 @@
 import { createPrivateKey, createPublicKey, generateKeyPairSync } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -8,8 +8,7 @@ import { localRequest, readJson, reject, respond, sendJson } from '../server/htt
 import { signPass } from '../server/passes.mjs'
 import { createLimiter } from '../server/passwords.mjs'
 import { openAccounts } from './accounts.mjs'
-import { demoUsers } from '../shared/demo-users.mjs'
-import { addDemoFiles, demoVersion } from './demo.mjs'
+import { addDemoFiles } from './demo.mjs'
 import { openDirectory } from './directory.mjs'
 
 function loadKey(path) {
@@ -17,6 +16,21 @@ function loadKey(path) {
     writeFileSync(path, generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 })
   }
   return createPrivateKey(readFileSync(path))
+}
+
+/** Raise this after changing a table or the demo files. */
+const dataVersion = 3
+
+/**
+ * uduzgak has no real users yet, so another version of the accounts is deleted instead of converted.
+ * Files on servers stay. This has to become a conversion before people rely on their accounts.
+ */
+function openDatabase(path) {
+  const db = new DatabaseSync(path)
+  if (db.prepare('PRAGMA user_version').get().user_version === dataVersion) {return db}
+  db.close()
+  rmSync(path)
+  return new DatabaseSync(path)
 }
 
 /**
@@ -32,7 +46,7 @@ export function openService({
   embed = demo,
 } = {}) {
   mkdirSync(directory, { recursive: true, mode: 0o700 })
-  const db = new DatabaseSync(join(directory, 'accounts.sqlite'))
+  const db = openDatabase(join(directory, 'accounts.sqlite'))
   const accounts = openAccounts(db, { demo, embed })
   const places = openDirectory(db)
   const privateKey = loadKey(join(directory, 'pass-key.pem'))
@@ -42,11 +56,6 @@ export function openService({
   function openEmbedded(id) {
     const place = join(directory, 'servers', id)
     return openHost({ directory: join(place, 'files'), settings: join(place, 'settings', 'server.json'), key })
-  }
-  // An older demo makes room for the new one.
-  const startsDemo = demo && db.prepare('PRAGMA user_version').get().user_version < demoVersion && accounts.addDemoUsers()
-  if (startsDemo) {
-    for (const { username } of demoUsers) {places.removeServersOf(username)}
   }
   const embedded = new Map(places.embedded().map(id => [id, openEmbedded(id)]))
 
@@ -59,13 +68,14 @@ export function openService({
     return { id, host }
   }
 
-  if (startsDemo) {
+  if (demo && !accounts.hasDemoUsers()) {
+    accounts.addDemoUsers()
     accounts.setDemoFolders(addDemoFiles((username, name) => {
       const { id, host } = addEmbedded(username, name)
       return { ...host.files, addFolderId: () => places.addFolder(id, username) }
     }))
-    db.exec('PRAGMA user_version=' + demoVersion)
   }
+  db.exec('PRAGMA user_version=' + dataVersion)
 
   const views = {
     places: ({ query, user }) => places.places((query.get('folders') ?? '').split(',').slice(0, 200), user),

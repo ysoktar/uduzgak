@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { changeAccount, ownerOf } from './api'
 import type { Account, Node } from './api'
+import { AccountView } from './AccountView'
 import { ChatView } from './ChatView'
 import { ClosedFolder } from './ClosedFolder'
 import { connectTo, findClosed, findMoved, loadRoot } from './connections'
@@ -61,7 +62,7 @@ function PathHeading({ root, node, renaming, setRenaming }: { root: Node; node: 
   </h1>
 }
 
-export function Desk({ me, embed, enter }: { me: string; embed: boolean; enter: (account: Account) => void }) {
+export function Desk({ me, name: called, embed, enter }: { me: string; name: string; embed: boolean; enter: (account: Account) => void }) {
   const { data, error, reload } = useLive(() => loadRoot(me), 4)
   const root = data?.node
   const home = data?.home ?? ''
@@ -69,7 +70,8 @@ export function Desk({ me, embed, enter }: { me: string; embed: boolean; enter: 
   const hash = useHash()
   const path = pathOf(hash, home)
   const setup = hash.startsWith('#setup')
-  const computer = hash === '#computer'
+  // Pages that are not a file.
+  const page = setup ? 'Set up a server' : { '#computer': 'This computer', '#account': 'Account' }[hash]
   const [stored, setTarget] = useStored('uduzgak.target.' + me)
   const moved = root && !findNode(root, path) ? findMoved(root, path) : undefined
   const node = root && (findNode(root, moved ?? path) ?? findClosed(root, path))
@@ -79,9 +81,9 @@ export function Desk({ me, embed, enter }: { me: string; embed: boolean; enter: 
   const [renaming, setRenaming] = useState<string>()
 
   useEffect(() => {
-    const name = setup ? 'Set up a server' : computer ? 'This computer' : node?.name ?? '/'
+    const name = page ?? node?.name ?? '/'
     document.title = name + ' · uduzgak'
-  }, [node?.name, setup, computer])
+  }, [node?.name, page])
 
   useEffect(() => {
     if (moved) {location.replace(hrefOf(moved, home))}
@@ -133,17 +135,17 @@ export function Desk({ me, embed, enter }: { me: string; embed: boolean; enter: 
         event.preventDefault()
         document.querySelector<HTMLElement>('#content')?.focus()
       }}>Skip to content</a>
-      <Sidebar path={path} open={sidebar} close={() => setSidebarAt(undefined)} signOut={() => {
+      <Sidebar name={called} path={path} open={sidebar} close={() => setSidebarAt(undefined)} signOut={() => {
         changeAccount('account/logout', {}).then(enter, (error_: unknown) => setToast({ id: Date.now(), text: messageOf(error_), alert: true }))
       }} />
       <main id="content" tabIndex={-1}>
         <header className="top">
           <button type="button" className="quiet square sidebar-toggle" aria-label="Files" aria-expanded={sidebar} onClick={() => setSidebarAt(path)}><Icon name="sidebar" /></button>
-          {setup || computer ? <h1 className="path">{setup ? 'Set up a server' : 'This computer'}</h1> : node ? <PathHeading root={root} node={node} renaming={renaming === path} setRenaming={next => setRenaming(next ? path : undefined)} /> : <h1 className="path">Not found</h1>}
-          {!setup && !computer && node && node !== root && <ItemMenu node={node} rename={() => setRenaming(path)} />}
+          {page ? <h1 className="path">{page}</h1> : node ? <PathHeading root={root} node={node} renaming={renaming === path} setRenaming={next => setRenaming(next ? path : undefined)} /> : <h1 className="path">Not found</h1>}
+          {!page && node && node !== root && <ItemMenu node={node} rename={() => setRenaming(path)} />}
         </header>
         {error && <Notice alert>{error}</Notice>}
-        {setup ? <SetupView key={hash} hash={hash} /> : computer ? <ThisComputer /> : node ? <ItemView key={node.path + (node.problem ?? '')} node={node} /> : <div className="empty">
+        {setup ? <SetupView key={hash} hash={hash} /> : hash === '#computer' ? <ThisComputer /> : hash === '#account' ? <AccountView enter={enter} /> : node ? <ItemView key={node.path + (node.problem ?? '')} node={node} /> : <div className="empty">
           <FolderNotice />
           <p>This was moved or deleted, or it is no longer shared with you.</p>
           <a className="button" href="#/">Open the root folder</a>

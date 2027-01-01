@@ -6,13 +6,15 @@ services:
     image: uduzgak-files
     restart: unless-stopped
     environment:
-      UDUZGAK_APP: ${WEBSITE:?Copy example.env to .env and fill it in}
-      UDUZGAK_ADDRESS: https://${DOMAIN:?Copy example.env to .env and fill it in}
+      # The .server file in the folder "setup" says both. Without one, .env has to.
+      UDUZGAK_APP: ${WEBSITE:-}
+      UDUZGAK_ADDRESS: ${DOMAIN:+https://${DOMAIN}}
       # Helps calls find a way between two homes.
       UDUZGAK_ICE_SERVERS: '[{"urls":"stun:stun.cloudflare.com:3478"}]'
     volumes:
       - files:/files
       - settings:/settings
+      - ./setup:/setup:ro
 
   # COMPOSE_PROFILES=tunnel, for a computer at home. The router needs no changes.
   tunnel:
@@ -28,7 +30,7 @@ services:
     profiles: [direct]
     image: caddy:2-alpine
     restart: unless-stopped
-    command: caddy reverse-proxy --from ${DOMAIN} --to files:4180
+    command: caddy reverse-proxy --from ${DOMAIN:-} --to files:4180
     ports: ["80:80", "443:443"]
     volumes:
       - certificates:/data

@@ -61,9 +61,10 @@ async function startServer(port) {
     /** Ada's folder, the way the others see it. */
     shared: '#/@' + id('demo-ada') + '/Robot%20project/',
     /** A server of its own, like the ones people run at home. */
-    async add(name, address) {
-      const host = start('server/run.mjs', [], {
-        UDUZGAK_APP: url, PORT: address, UDUZGAK_FILES: join(directory, name, 'files'), UDUZGAK_SETTINGS: join(directory, name, 'settings'),
+    async add(name, address, file) {
+      // A file says what the app is, and otherwise the settings of the program do.
+      const host = start('server/run.mjs', file ? [file] : [], {
+        UDUZGAK_APP: file ? '' : url, PORT: address, UDUZGAK_FILES: join(directory, name, 'files'), UDUZGAK_SETTINGS: join(directory, name, 'settings'),
       })
       extra.push(host)
       await host.prints(/runs on/)
@@ -369,6 +370,7 @@ const journeys = {
     await eve.getByLabel('Username').fill('eve-new')
     await eve.getByLabel('Password').fill('a long enough password')
     await button(eve, 'Create account').click()
+    await button(eve, 'Not now').click()
     const main = eve.getByRole('main')
     await main.getByRole('button', { name: /^Connect to a folder/ }).last().click()
     await eve.keyboard.type('1234')
@@ -400,7 +402,7 @@ const journeys = {
     await second.getByLabel('Username').fill('eve-new')
     await second.getByLabel('Password').fill('a long enough password')
     await button(second, 'Sign in').click()
-    await second.getByText('Your files are ordinary files on this computer').waitFor()
+    await button(second, 'Choose your folder').waitFor()
     await second.evaluate(text => {
       const data = new DataTransfer()
       data.items.add(new File([text], 'Connected.folders'))
@@ -555,10 +557,14 @@ const journeys = {
     await button(page, 'Create an account').click()
     await page.getByLabel('Username').fill('eva')
     await page.getByLabel('Password').fill('a long enough password')
+    await page.getByLabel('Name (optional)').fill('Eva E')
     await button(page, 'Create account').click()
 
-    // No server anywhere: the first file only asks for a folder.
-    await page.getByText('ordinary files on this computer').waitFor()
+    // The first step is a folder. Skipping it leaves a clear way back.
+    await button(page, 'Not now').click()
+    await button(main, 'Choose a folder').waitFor()
+    await button(page, 'Choose your folder').click()
+    await button(main, 'Choose a folder').waitFor({ state: 'detached' })
     await main.getByRole('button', { name: /^Note/ }).last().click()
     await main.getByLabel('Name of the new note').waitFor()
     await page.keyboard.type('Diary')
@@ -598,15 +604,19 @@ const journeys = {
     await tree.getByRole('link', { name: 'Diary.note' }).waitFor()
     await page.evaluate(() => localStorage.removeItem('locked'))
 
-    // A server starts as a file, and connects with the link that the server prints.
+    // A server starts as a file. It takes the file to the server, which then connects by itself.
     await create(page, 'Server', 'Home')
-    await page.getByRole('heading', { name: 'With Docker' }).waitFor()
     assert.deepEqual(await onDisk(), ['Diary.note', 'Home.server', 'garden'])
-    const home = await server.add('home', port + 50)
-    await page.goto(await home.prints(/http\S+#setup=\S+/))
-    assert.equal(await main.getByLabel('Name of the server').inputValue(), 'Home')
-    await button(main, 'Connect').click()
-    await main.getByRole('link', { name: 'Home.server' }).click()
+    assert.equal(await page.getByLabel('Name', { exact: true }).inputValue(), 'Home')
+    await page.getByLabel('Address').fill('http://localhost:' + (port + 50))
+    const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Make the file').click()])
+    assert.equal(download.suggestedFilename(), 'Home.server')
+    const setup = join(server.directory, 'Home.server')
+    await download.saveAs(setup)
+    await main.getByText('Waiting for this server').waitFor()
+    assert.deepEqual(await onDisk(), ['Diary.note', 'garden'])
+    const home = await server.add('home', port + 50, setup)
+    await main.getByLabel('Folder to share').waitFor({ timeout: 25_000 })
     const files = (...path) => join(server.directory, 'home', 'files', ...path)
     assert.deepEqual(readdirSync(files()), ['Home.server'])
     // Adding a folder copies it there, and nothing else.
@@ -712,7 +722,7 @@ const journeys = {
     await page.getByLabel('Username').fill('new-person')
     await page.getByLabel('Password').fill('a long enough password')
     await button(page, 'Create account').click()
-    await page.getByText('Your files are ordinary files on this computer').waitFor()
+    await button(page, 'Not now').click()
     await page.getByRole('main').getByRole('button', { name: /^Keep files here/ }).last().click()
     await page.getByRole('main').getByRole('button', { name: /^Keep files here/ }).waitFor({ state: 'detached' })
     await page.getByRole('main').getByRole('button', { name: /^Task list/ }).last().waitFor()
@@ -722,17 +732,30 @@ const journeys = {
     await page.keyboard.type('Home')
     await page.keyboard.press('Enter')
     await button(page, 'Add a task').waitFor()
-    for (const hash of ['#/', '#/Home.list', '#/My%20files.server', '#setup', '#setup=1&address=https://a-rather-long-name.files.example.com']) {
+    for (const hash of ['#/', '#/Home.list', '#/My%20files.server', '#setup', '#account', '#setup=1&address=https://a-rather-long-name.files.example.com']) {
       await page.goto(server.url + hash)
       await page.waitForTimeout(200)
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), hash + ' is wider than the screen')
     }
+    await page.goto(server.url + '#account')
+    await page.getByLabel('Name').fill('New Person')
+    await button(page, 'Save').click()
+    await page.getByText('Saved your account.').waitFor()
+    await button(page, 'Change password…').click()
+    await page.getByLabel('Current password').fill('a long enough password')
+    await page.getByLabel('New password').fill('an even longer password')
+    await button(page, 'Change password').click()
+    await page.getByText('Changed your password.').waitFor()
     await button(page, 'Files').click()
+    await page.getByRole('link', { name: 'New Person' }).waitFor()
     await button(page, 'Sign out').click()
     await page.getByLabel('Username').fill('new-person')
     await page.getByLabel('Password').fill('wrong password here')
     await button(page, 'Sign in').click()
     await page.getByRole('alert').getByText('Wrong username or password.').waitFor()
+    await page.getByLabel('Password').fill('an even longer password')
+    await button(page, 'Sign in').click()
+    await page.locator('#content').waitFor()
 
     const ada = await user('demo-ada', project, { viewport: { width: 320, height: 640 } })
     for (const name of ['', 'People.people', 'Tasks.list', 'Plan.md', 'General.chat']) {

@@ -16,7 +16,7 @@ npm run journeys
 | --- | --- |
 | `shared/` | File types, IDs, the rules for where items can be, and the task list and chat formats, used by the servers and the browser |
 | `accounts/` | The account service: accounts, sessions, and the directory of servers and folders |
-| `accounts/demo/` | What the demo users start with, as real files. Raise `demoVersion` after changing them |
+| `accounts/demo/` | What the demo users start with, as real files. Raise `dataVersion` in `accounts/service.mjs` after changing them |
 | `website/` | Docker setup of the app and the accounts |
 | `file-server/` | Docker setup of the server add-on |
 | `server/` | The server people run themselves. It never imports from `accounts/`, and needs no packages |
@@ -47,6 +47,8 @@ npm run journeys
 
 - **The account service never sees files, folder names or folder passwords.** Those go straight between the app and the server.
 - A path in the app starts with the ID of a server, and a path on a server with the username of its owner. `src/api.ts` translates.
+- There are no real users yet, so do not write code for old data. Raise `dataVersion` after changing a table: the accounts then start empty, with new demo users.
+- Raise the version in `package.json` with every change people notice, and say what changed in [CHANGELOG.md](CHANGELOG.md).
 - Raise `shared/version.mjs` when the app needs something older servers cannot do.
 
 [PLAN.md](PLAN.md) has the decisions behind this, and what is still to come.
