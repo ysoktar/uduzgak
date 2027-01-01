@@ -18,13 +18,20 @@ async function accountKey(app, waiting) {
 /** Starts listening. Once a server has an owner it knows the key of the accounts, and starts without them. */
 export async function startServer({ app, files, settings, hostname, port, waiting }) {
   const host = openHost({ app, key: existsSync(settings) ? undefined : await accountKey(app, waiting), directory: files, settings })
-  const server = createServer((req, res) => {void host.handle(req, res, req.url)})
+  let lastUsed = 0
+  const server = createServer((req, res) => {
+    // Anyone may ask whether it is there, and it asks itself.
+    if (req.url !== '/api/hello') {lastUsed = Date.now()}
+    void host.handle(req, res, req.url)
+  })
   await new Promise((resolve, reject) => {
     server.once('error', reject)
     server.listen(port, hostname, resolve)
   })
   return {
     host, port: server.address().port,
+    /** When someone last needed it, or 0. */
+    get lastUsed() {return lastUsed},
     close() {
       host.close()
       server.close()

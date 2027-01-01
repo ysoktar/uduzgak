@@ -1,12 +1,14 @@
-import { createReadStream } from 'node:fs'
-import { readFile, stat } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { openInstaller } from './installer.mjs'
 import { openService } from './service.mjs'
 
-const service = openService()
 const built = pathToFileURL(resolve(process.argv[2] ?? 'dist') + '/')
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)).toString())
+const service = openService({ installer: openInstaller(new URL('uduzgak-server.exe', built), version) })
 const { HOST = '127.0.0.1' } = process.env
 const port = Number(process.env.PORT || 4173)
 const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml' }
@@ -24,15 +26,6 @@ async function serve(req, res) {
       res.end(contents)
       return
     } catch { /* The build is missing, or the page is from an earlier one. */ }
-  }
-  if (path === '/uduzgak-server.exe') {
-    try {
-      const file = new URL('.' + path, built)
-      const { size } = await stat(file)
-      res.writeHead(200, { 'Content-Type': 'application/vnd.microsoft.portable-executable', 'Content-Length': size, 'Cache-Control': 'public, max-age=86400' })
-      if (req.method === 'HEAD') {res.end()} else {createReadStream(file).on('error', () => res.destroy()).pipe(res)}
-      return
-    } catch { /* Only the website has it. */ }
   }
   res.writeHead(404).end()
 }

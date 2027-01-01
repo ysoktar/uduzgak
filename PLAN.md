@@ -181,7 +181,6 @@ It installs itself, connects with one click and gets an address on its own. What
 
 - Sign the program, so Windows stops warning about it. That needs a certificate, which costs money each year.
 - An address that stays, without an account at Cloudflare. The free ones are for trying things out.
-- Update itself, instead of being downloaded again.
 - The same for Mac.
 - On the computer the app is used on, share the folder the app already keeps files in, instead of a second copy of them.
 

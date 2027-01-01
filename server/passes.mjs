@@ -32,3 +32,13 @@ export function signServer(privateKey, server) {
 export function readServer(publicKey, token) {
   return read(publicKey, token).addressOf
 }
+
+/** What the website offers as the server for Windows. "needs" is the oldest server the app works with. */
+export function signInstaller(privateKey, { version, sum, needs }) {
+  return write(privateKey, { installer: version, sum, needs })
+}
+
+export function readInstaller(publicKey, text) {
+  const { installer, sum, needs } = read(publicKey, text)
+  return installer ? { version: installer, sum, needs } : undefined
+}

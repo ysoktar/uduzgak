@@ -24,10 +24,21 @@ const problems = {
   tunnel: 'There is no connection to the outside right now. Is the internet on? Trying again…',
 }
 
+function updateNote(update) {
+  if (!update) {return ''}
+  const note = update.working ? 'It is being installed now.' : update.failed ? 'It could not be downloaded. The server tries again later.'
+    : update.skipped ? 'It did not start on this computer, so the server went back to this version.' : 'It installs itself when nobody uses the server, within a day.'
+  return `<h2>Version ${escape(update.version)} is here</h2><p>${note}</p>${update.working ? '' : '<form method="post" action="update"><button>Update now</button></form>'}`
+}
+
+export function updatingPage() {
+  return document('<p role="status">Updating… This takes a minute or two. A new page opens when it is done, and you can close this one.</p>')
+}
+
 /** What the server on this computer is doing, for the person in front of it. */
-export function statusPage({ app, address, files, owner, lost, link, own, problem, port, version }) {
+export function statusPage({ app, address, files, owner, lost, link, own, problem, port, version, update }) {
   const about = details([...address ? [['Address', address]] : [], ['Files', files], ['Version', version]])
-  const more = `<h2>Your own address</h2><p>${own ? `It uses ${escape(own.address)}.` : 'Cloudflare gives this server a free address. It changes at times, which the app notices by itself. Cloudflare means it for trying things out and promises nothing, so use your own domain for work that matters.'}</p>
+  const more = `${updateNote(update)}<h2>Your own address</h2><p>${own ? `It uses ${escape(own.address)}.` : 'Cloudflare gives this server a free address. It changes at times, which the app notices by itself. Cloudflare means it for trying things out and promises nothing, so use your own domain for work that matters.'}</p>
 <details><summary>${own ? 'Change it' : 'Use your own domain'}</summary><ol><li>At <a href="https://one.dash.cloudflare.com/" target="_blank" rel="noreferrer">Cloudflare</a>, create a tunnel and copy its token.</li>
 <li>Add your address to that tunnel, with the service <code>http://localhost:${port}</code>.</li></ol>
 <form method="post" action="own"><label>Address<input name="address" placeholder="files.example.com" value="${escape(own?.address ?? '')}" required autocomplete="off"></label>

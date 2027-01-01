@@ -2,6 +2,11 @@
 
 The version is in `package.json`, on the account page, and in what a server prints. The middle number goes up when something new arrives, the last one for fixes.
 
+## 0.7.0
+
+- The server for Windows updates itself when nobody uses it. Version 0.6.0 cannot do that yet, so download it once more.
+- If a new version does not start, the server goes back to the old one.
+
 ## 0.6.0
 
 - A server for Windows is one download: open it, and connect it to your account with one click. It needs no Docker, terminal or domain.

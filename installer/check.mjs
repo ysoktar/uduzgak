@@ -1,5 +1,5 @@
 /**
- * Installs dist/uduzgak-server.exe on this Windows computer, uses it like a person would, and removes it again.
+ * Installs dist/uduzgak-server.exe on this Windows computer, uses it like a person would, lets it update to dist/newer.exe, and removes it again.
  * Only for a computer that does not have the server yet. Needs the internet, because it opens a real tunnel.
  */
 import assert from 'node:assert/strict'
@@ -7,13 +7,19 @@ import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import manifest from '../package.json' with { type: 'json' }
+import { openInstaller } from '../accounts/installer.mjs'
 import { startService } from '../test/server.mjs'
 import { findRunning } from './program.mjs'
 import { folder, program } from './windows.mjs'
 
+const { version } = manifest
 assert.ok(!existsSync(folder), 'There is a server on this computer already')
 const base = mkdtempSync(join(tmpdir(), 'uduzgak-check-'))
-const service = await startService()
+/** What the website offers: the version that is here already, and later a newer one. */
+const dist = name => join(import.meta.dirname, '..', 'dist', name)
+const offer = openInstaller(dist('uduzgak-server.exe'), version)
+const service = await startService({ installer: offer })
 const env = { ...process.env, UDUZGAK_BASE: base, UDUZGAK_APP: service.url, UDUZGAK_QUIET: '1' }
 const say = text => process.stdout.write(text + '\n')
 
@@ -36,7 +42,7 @@ const startup = () => {
 
 try {
   const ada = await service.signUp('ada', { server: false })
-  run(join(import.meta.dirname, '..', 'dist', 'uduzgak-server.exe'))
+  run(dist('uduzgak-server.exe'))
   const first = await until('it installs itself and runs', () => findRunning(base))
   const page = async () => (await fetch((await findRunning(base)).url)).text()
   assert.ok(existsSync(program))
@@ -56,7 +62,10 @@ try {
 
   await fetch(first.url + 'quit', { method: 'POST' })
   await until('it stops', async () => !await findRunning(base))
+  Object.assign(offer, openInstaller(dist('newer.exe'), '99.0.0'))
   run(program, '--start')
+  await until('it updates itself', async () => (await findRunning(base))?.version === '99.0.0', 120)
+  assert.match(await page(), /ada/)
   await until('it tells the account its new address', async () => {
     const [server] = (await (await ada.account('places')).json()).servers
     return server.address !== address
@@ -67,5 +76,6 @@ try {
   assert.ok(existsSync(join(base, 'files')), 'The files stay')
 } catch (error) {
   say(existsSync(join(base, 'log.txt')) ? readFileSync(join(base, 'log.txt'), 'utf8') : 'It wrote no log')
+  if (existsSync(join(base, 'update.txt'))) {say(readFileSync(join(base, 'update.txt'), 'utf8'))}
   throw error
 } finally {await service.stop()}

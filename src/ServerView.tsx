@@ -124,7 +124,7 @@ export function ServerView({ node }: { node: Node }) {
   if (isLocal(node)) {return <SetupView hash="" file={node} />}
   return <div className="people">
     {offline && <Notice alert>This server does not answer, so {folder.state === 'ready' ? 'you see the copies on this computer and cannot change them.' : 'its files and folders are not here right now.'} Check that it is running and that the address below is right.</Notice>}
-    {node.problem === 'outdated' && <Notice>This server needs an update to work with the app. If you installed it on Windows, <a href={installer} download>download it again</a> and open it. With Docker, in its folder <strong>file-server</strong>, run <code>git pull</code> and <code>docker compose up -d --build</code>. Your files stay as they are.</Notice>}
+    {node.problem === 'outdated' && <Notice>This server needs an update to work with the app. On Windows it updates itself, or <a href={installer} download>download it again</a> and open it. With Docker, in its folder <strong>file-server</strong>, run <code>git pull</code> and <code>docker compose up -d --build</code>. Your files stay as they are.</Notice>}
     {!offline && <Folders server={id} />}
     {servers.length > 1 && !offline && <section aria-labelledby="new-title">
       <h2 id="new-title">New items</h2>

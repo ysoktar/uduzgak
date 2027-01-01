@@ -4,15 +4,21 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { readBody } from '../server/http.mjs'
 import { readSettings, setupLink, startServer } from '../server/start.mjs'
-import { problemPage, removedPage, removePage, statusPage } from './page.mjs'
+import { problemPage, removedPage, removePage, statusPage, updatingPage } from './page.mjs'
+import { openUpdates } from './update.mjs'
 
 const describe = error => error instanceof Error ? error.stack : String(error)
 const wait = time => new Promise(resolve => {setTimeout(resolve, time)})
 
 const paths = base => ({
   files: join(base, 'files'), settings: join(base, 'settings', 'server.json'),
-  own: join(base, 'settings', 'address.json'), control: join(base, 'settings', 'control.json'),
+  own: join(base, 'settings', 'address.json'), control: join(base, 'settings', 'control.json'), skipped: join(base, 'settings', 'skipped.json'),
 })
+
+/** An update that did not start here is not tried again by itself. */
+export function skipUpdate(base, version) {
+  writeFileSync(paths(base).skipped, JSON.stringify({ version }))
+}
 
 /** The server that runs already, if there is one. */
 export async function findRunning(base) {
@@ -34,7 +40,7 @@ export async function quitRunning(base) {
  * A file server with a page of its own, for someone who never sees a terminal.
  * The page only answers on this computer, and only to who knows its secret address: it can show the key.
  */
-export async function openProgram({ base, app, version, port = 4180, prepare, tunnel, remove, ended, log }) {
+export async function openProgram({ base, app, version, port = 4180, prepare, tunnel, update, remove, ended, log }) {
   const at = paths(base)
   mkdirSync(join(base, 'settings'), { recursive: true })
   let own = readSettings(at.own)
@@ -44,6 +50,7 @@ export async function openProgram({ base, app, version, port = 4180, prepare, tu
   let lost = false
   let closeTunnel
   let closing = false
+  let updates
 
   async function openServer() {
     const options = { app, files: at.files, settings: at.settings, hostname: '127.0.0.1', waiting: () => {problem = 'app'} }
@@ -104,19 +111,24 @@ export async function openProgram({ base, app, version, port = 4180, prepare, tu
     }
     problem = undefined
     await openServer()
+    if (closing) {return}
     connect()
+    updates = openUpdates({
+      ...update, app, version, log, publicKey: () => server.host.publicKey, lastUsed: () => server.lastUsed, skipped: () => readSettings(at.skipped)?.version,
+    })
   }
 
   function state() {
     const { code, claimed } = server?.host ?? {}
     return {
-      app, address, files: at.files, own, problem, version, lost, port: server?.port ?? port,
+      app, address, files: at.files, own, update: updates?.state, problem, version, lost, port: server?.port ?? port,
       owner: claimed?.owner, link: code && address && setupLink(app, code, address),
     }
   }
 
   function close() {
     closing = true
+    updates?.close()
     closeTunnel?.()
     server?.close()
     page.close()
@@ -142,6 +154,10 @@ export async function openProgram({ base, app, version, port = 4180, prepare, tu
         rmSync(at.own, { force: true })
       }
       connect()
+    },
+    update() {
+      void updates.now()
+      return updatingPage()
     },
     /** Forgets the account. The files stay, and the next owner needs the new key. */
     async again() {
@@ -184,8 +200,8 @@ export async function openProgram({ base, app, version, port = 4180, prepare, tu
       return
     }
     const form = new URLSearchParams((await readBody(req, 10_000)).toString())
-    const message = Object.hasOwn(actions, name) && server ? await actions[name](form) : undefined
-    if (message) {res.writeHead(400).end(message)}
+    const message = Object.hasOwn(actions, name) && updates ? await actions[name](form) : undefined
+    if (message) {res.writeHead(name === 'update' ? 200 : 400).end(message)}
     else {res.writeHead(303, { Location: './' }).end()}
   }
 

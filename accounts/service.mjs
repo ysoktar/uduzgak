@@ -5,9 +5,10 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { openHost } from '../server/host.mjs'
 import { localRequest, readJson, reject, respond, sendJson } from '../server/http.mjs'
-import { readServer, signPass, signServer } from '../server/passes.mjs'
+import { readServer, signInstaller, signPass, signServer } from '../server/passes.mjs'
 import { createLimiter } from '../server/passwords.mjs'
 import { openAccounts } from './accounts.mjs'
+import { serverVersion } from '../shared/version.mjs'
 import { demoUsers } from '../shared/demo-users.mjs'
 import { addDemoFiles } from './demo.mjs'
 import { openDirectory } from './directory.mjs'
@@ -46,6 +47,7 @@ export function openService({
   demo = process.env.UDUZGAK_DEMO === 'public' ? 'public' : process.env.UDUZGAK_DEMO !== '0',
   /** Lets people on this computer keep files here, without starting a server first. */
   embed = demo === true,
+  installer,
 } = {}) {
   mkdirSync(directory, { recursive: true, mode: 0o700 })
   const db = openDatabase(join(directory, 'accounts.sqlite'))
@@ -158,6 +160,10 @@ export function openService({
         return respond(res, () => reject(403, 'The demo does not take uploads. Create an account to add files.'))
       }
       if (id && embedded.has(id)) {return embedded.get(id).handle(req, res, rest)}
+      if (installer && req.url.split('?')[0] === '/uduzgak-server.exe') {
+        installer.send(req, res)
+        return true
+      }
       if (!id && !req.url.startsWith('/api/')) {return false}
       return respond(res, async () => {
         const { pathname, searchParams: query } = new URL(req.url, 'http://localhost')
@@ -167,6 +173,7 @@ export function openService({
         if (name === 'account') {return accounts.handle(req, res, action)}
         // Servers fetch this once, to recognize the passes signed here.
         if (name === 'key') {return sendJson(res, { key })}
+        if (name === 'installer' && installer) {return sendJson(res, { installer: signInstaller(privateKey, { ...installer, needs: serverVersion }) })}
         // A server at home gets a new address now and then, also while its owner is away.
         if (name === 'address' && req.method === 'POST') {
           const { token, address } = await readJson(req, 4096)
