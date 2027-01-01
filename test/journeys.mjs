@@ -828,6 +828,8 @@ const journeys = {
     await page.keyboard.type('Home')
     await page.keyboard.press('Enter')
     await button(page, 'Add a task').waitFor()
+    await page.goto(server.url + '#setup')
+    await page.getByRole('heading', { name: 'Start your server' }).waitFor()
     for (const hash of ['#/', '#/Home.list', '#/My%20files.server', '#setup', '#account', '#setup=1&address=https://a-rather-long-name.files.example.com']) {
       await page.goto(server.url + hash)
       await page.waitForTimeout(200)

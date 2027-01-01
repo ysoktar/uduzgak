@@ -40,7 +40,7 @@ function Connect({ file, stored, link }: { file?: Node; stored: string; link: UR
   const { me, home, perform, notify } = useWorkspace()
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string>()
-  const invited = link.has('setup')
+  const invited = Boolean(link.get('setup'))
   async function connect(data: FormData) {
     const name = file ? splitName(file.name).stem : splitName(portableName(String(data.get('name')), '.server')).stem
     const address = originOf(String(data.get('address')))
@@ -76,9 +76,10 @@ function Connect({ file, stored, link }: { file?: Node; stored: string; link: UR
   </section>
 }
 
-const installer = '/uduzgak-server.exe'
+/** The program for Windows. The version keeps an older one in some cache out of the way. */
+export const installer = '/uduzgak-server.exe?v=' + import.meta.env.VITE_VERSION
 
-/** Only the website has the program for Windows. Undefined while asking. */
+/** Only the website has it. Undefined while asking. */
 function useInstaller() {
   const [found, setFound] = useState<boolean>()
   useEffect(() => {
@@ -93,13 +94,13 @@ function useInstaller() {
 
 function WindowsSteps() {
   return <>
-    <p><a className="button primary" href={installer + '?v=' + import.meta.env.VITE_VERSION} download>Download for Windows</a></p>
+    <p className="download"><a className="button primary" href={installer} download>Download for Windows</a></p>
     <ol className="steps">
       <li>Open the file you downloaded. Windows does not know it yet, so it may warn you. Choose <strong>More info</strong> and then <strong>Run anyway</strong>.</li>
       <li>A page opens in your browser. Wait until it says that the server is ready.</li>
       <li>Choose <strong>Connect it to my account</strong>.</li>
     </ol>
-    <p>It starts with Windows from now on. Others can open what you share while that computer is on. You can remove it like any other app.</p>
+    <p>It starts with Windows from now on. Others can open what you share while that computer is on. You can remove it like any other app. You do not need the form below.</p>
   </>
 }
 
@@ -125,7 +126,7 @@ function Steps() {
   const hasInstaller = useInstaller()
   const [chosen, setChosen] = useState<string>()
   if (hasInstaller === undefined) {return null}
-  const places = [...hasInstaller ? [{ id: 'windows', name: 'Windows' }] : [], { id: 'home', name: hasInstaller ? 'Mac or Linux' : 'At home' }, { id: 'rented', name: 'Rented server' }]
+  const places = [...hasInstaller ? [{ id: 'windows', name: 'Windows' }] : [], { id: 'home', name: hasInstaller ? 'Mac, Linux' : 'At home' }, { id: 'rented', name: 'Rented' }]
   const at = chosen ?? places[0].id
   return <section aria-labelledby="steps-title">
     <h2 id="steps-title">Start your server</h2>
@@ -151,7 +152,7 @@ export function SetupView({ hash, file: opened }: { hash: string; file?: Node })
   }, [name])
   const link = new URLSearchParams(hash.slice(1))
   const connect = address !== undefined && <Connect key={name + hash} file={file} stored={address} link={link} />
-  if (link.has('setup')) {return <div className="people">{connect}</div>}
+  if (link.get('setup')) {return <div className="people">{connect}</div>}
   return <div className="people">
     <p>{folder.state === 'ready' ? 'You can work without a server. With one, others can open the folders you choose, and so can your other devices. It gets a copy of those folders and nothing else.'
       : 'A server keeps your files and lets others open the folders you choose.'} You run it yourself, so your files stay with you.</p>
