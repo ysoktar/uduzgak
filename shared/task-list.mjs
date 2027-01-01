@@ -3,7 +3,7 @@
  *
  *   - [ ] Order motors !high @ada due:2027-01-08
  *       Ask for the 12 V version.
- *   - [/] Test the battery
+ *   - [/] Test the battery @ada @bob
  *   - [x] Pick a frame
  *
  * Lines that are not tasks stay as they are.
@@ -29,18 +29,19 @@ export function readTitle(text) {
   for (;;) {
     const match = tag.exec(title)
     if (!match) {break}
-    const [, rest, priority, assignee, due] = match
-    if ((priority && fields.priority) || (assignee && fields.assignee) || (due && (fields.due || !validDate(due)))) {break}
+    const [, rest, priority, person, due] = match
+    if ((priority && fields.priority) || (person && fields.assignees?.includes(person)) || (due && (fields.due || !validDate(due)))) {break}
     if (priority) {fields.priority = priority}
-    if (assignee) {fields.assignee = assignee}
+    // It reads from the end, and the first one stays the first.
+    if (person) {fields.assignees = [person, ...fields.assignees ?? []]}
     if (due) {fields.due = due}
     title = rest
   }
   return { title, ...fields }
 }
 
-function writeTask({ title, status, priority, assignee, due, note }, indent = '') {
-  const tags = [priority && '!' + priority, assignee && '@' + assignee, due && 'due:' + due].filter(Boolean)
+function writeTask({ title, status, priority, assignees = [], due, note }, indent = '') {
+  const tags = [priority && '!' + priority, ...assignees.map(name => '@' + name), due && 'due:' + due].filter(Boolean)
   const lines = [indent + '- [' + marks[status] + '] ' + [title, ...tags].join(' ')]
   for (const line of note ? note.split('\n') : []) {
     // A checkbox inside a note must not turn into a task.
@@ -91,6 +92,13 @@ export function editTasks(text, { add, id, changes, remove, before }) {
   const newline = text.includes('\r\n') ? '\r\n' : '\n'
   const lines = text.split(/\r?\n/)
   if (add) {
+    const around = locate(lines)
+    const at = around.findIndex(entry => entry.task.id === before)
+    if (at >= 0) {
+      lines.splice(around[at].index, 0, ...writeTask(add, around[at].indent))
+      return { text: lines.join(newline), index: at }
+    }
+    // Also when the task it should go before is gone: what someone typed must not get lost.
     while (lines.at(-1) === '') {lines.pop()}
     lines.push(...writeTask(add), '')
     return { text: lines.join(newline), index: locate(lines).length - 1 }

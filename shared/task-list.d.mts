@@ -3,7 +3,8 @@ export interface TaskFields {
   title: string
   status: Status
   priority?: 'high' | 'low'
-  assignee?: string
+  /** Missing when it is nobody's. */
+  assignees?: Array<string>
   due?: string
   note?: string
 }
@@ -14,6 +15,7 @@ export interface TaskEdit {
   /** A null removes the field. */
   changes?: { [Name in keyof TaskFields]?: TaskFields[Name] | null }
   remove?: boolean
+  /** Where to move or add it. A null is the end. */
   before?: string | null
 }
 export const maxTitle: number

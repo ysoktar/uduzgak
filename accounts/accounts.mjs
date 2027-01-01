@@ -92,7 +92,10 @@ export function openAccounts(db, { demo, embed }) {
 
   /** What someone who is signed in can change about their own account. */
   const changes = {
-    profile(username, form) {setProfile(username, readProfile(form))},
+    profile(username, form) {
+      if (isDemo.get(username)) {reject(400, 'Everyone can use the demo users, so their accounts stay as they are.')}
+      setProfile(username, readProfile(form))
+    },
     async password(username, { current, password }, session) {
       if (isDemo.get(username)) {reject(400, 'The demo users share one password.')}
       limit('password ' + username)
@@ -110,7 +113,7 @@ export function openAccounts(db, { demo, embed }) {
     if (typeof password !== 'string' || password.length > 256) {rejectLogin()}
     const username = findUser(value)
     if (username && isDemo.get(username)) {
-      return demo && localRequest(req) && password === demoPassword ? username : rejectLogin()
+      return demo && (demo === 'public' || localRequest(req)) && password === demoPassword ? username : rejectLogin()
     }
     return await matches(username, password) ? username : rejectLogin()
   }
@@ -132,6 +135,7 @@ export function openAccounts(db, { demo, embed }) {
 
   return {
     findUser, identify,
+    isDemo: username => Boolean(isDemo.get(username)),
     hasDemoUsers: () => Boolean(db.prepare('SELECT 1 FROM demo_users').get()),
     addDemoUsers() {
       for (const { username, name } of demoUsers) {
@@ -143,6 +147,7 @@ export function openAccounts(db, { demo, embed }) {
     },
     /** The folders demo users have from the start. Everyone else's list stays in their browser. */
     setDemoFolders(entries) {
+      db.exec('DELETE FROM demo_folders')
       for (const { person, id } of entries) {db.prepare('INSERT INTO demo_folders VALUES (?,?)').run(person, id)}
     },
     async handle(req, res, action) {
@@ -173,7 +178,7 @@ export function openAccounts(db, { demo, embed }) {
       const local = localRequest(req)
       const folders = action === 'login' && isDemo.get(user) ? db.prepare('SELECT folder AS id FROM demo_folders WHERE username=? ORDER BY rowid').all(user) : undefined
       const profile = user ? db.prepare('SELECT name, email FROM users WHERE username=?').get(user) : {}
-      sendJson(res, { username: user ?? null, ...profile, folders, embed: embed && local, demo: demo && local })
+      sendJson(res, { username: user ?? null, ...profile, folders, embed: embed && local, demo: demo === 'public' ? demo : demo && local })
     },
   }
 }

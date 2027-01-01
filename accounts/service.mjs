@@ -8,6 +8,7 @@ import { localRequest, readJson, reject, respond, sendJson } from '../server/htt
 import { signPass } from '../server/passes.mjs'
 import { createLimiter } from '../server/passwords.mjs'
 import { openAccounts } from './accounts.mjs'
+import { demoUsers } from '../shared/demo-users.mjs'
 import { addDemoFiles } from './demo.mjs'
 import { openDirectory } from './directory.mjs'
 
@@ -41,9 +42,10 @@ function openDatabase(path) {
  */
 export function openService({
   directory = process.env.UDUZGAK_DIR || join(homedir(), '.uduzgak'),
-  demo = process.env.UDUZGAK_DEMO !== '0',
+  /** "public" lets everyone use the demo users, and puts their files back every day. Otherwise only this computer can. */
+  demo = process.env.UDUZGAK_DEMO === 'public' ? 'public' : process.env.UDUZGAK_DEMO !== '0',
   /** Lets people on this computer keep files here, without starting a server first. */
-  embed = demo,
+  embed = demo === true,
 } = {}) {
   mkdirSync(directory, { recursive: true, mode: 0o700 })
   const db = openDatabase(join(directory, 'accounts.sqlite'))
@@ -68,13 +70,36 @@ export function openService({
     return { id, host }
   }
 
-  if (demo && !accounts.hasDemoUsers()) {
-    accounts.addDemoUsers()
+  function removeEmbedded(id, user) {
+    places.removeServer(id, user)
+    embedded.get(id)?.close()
+    embedded.delete(id)
+  }
+
+  function startDemo() {
     accounts.setDemoFolders(addDemoFiles((username, name) => {
       const { id, host } = addEmbedded(username, name)
       return { ...host.files, addFolderId: () => places.addFolder(id, username) }
     }))
   }
+
+  /** Deletes what visitors wrote, and nothing of anyone else. */
+  function restartDemo() {
+    for (const { username } of demoUsers) {
+      for (const { id } of places.places([], username).servers) {
+        removeEmbedded(id, username)
+        rmSync(join(directory, 'servers', id), { recursive: true, force: true })
+      }
+    }
+    startDemo()
+  }
+
+  const open = demo === 'public'
+  if (demo && !accounts.hasDemoUsers()) {
+    accounts.addDemoUsers()
+    startDemo()
+  } else if (open) {restartDemo()}
+  const daily = open ? setInterval(restartDemo, 24 * 60 * 60_000).unref() : undefined
   db.exec('PRAGMA user_version=' + dataVersion)
 
   const views = {
@@ -105,9 +130,7 @@ export function openService({
       return {}
     },
     'server-remove'({ user, input }) {
-      places.removeServer(input.id, user)
-      embedded.get(input.id)?.close()
-      embedded.delete(input.id)
+      removeEmbedded(input.id, user)
       return {}
     },
     'folder-add': ({ user, input }) => ({ id: places.addFolder(input.server, user) }),
@@ -119,12 +142,17 @@ export function openService({
 
   return {
     close() {
+      clearInterval(daily)
       for (const host of embedded.values()) {host.close()}
       db.close()
     },
     /** Answers everything below /api/ and /servers/. Returns false for other addresses. */
     handle(req, res) {
       const [, id, rest] = /^\/servers\/([\w-]+)(\/.*)$/.exec(req.url) ?? []
+      // Anyone can be a demo user, so they must not get a place to put files for the whole internet.
+      if (open && id && req.headers['content-type'] === 'application/octet-stream') {
+        return respond(res, () => reject(403, 'The demo does not take uploads. Create an account to add files.'))
+      }
       if (id && embedded.has(id)) {return embedded.get(id).handle(req, res, rest)}
       if (!id && !req.url.startsWith('/api/')) {return false}
       return respond(res, async () => {
@@ -138,6 +166,7 @@ export function openService({
         const user = accounts.identify(req)
         const operations = req.method === 'POST' ? actions : views
         if (!Object.hasOwn(operations, name)) {reject(404, 'Unknown request.')}
+        if (open && name.startsWith('server-') && accounts.isDemo(user)) {reject(403, 'The demo users cannot change servers. Create an account to connect yours.')}
         const input = req.method === 'POST' ? await readJson(req, 4096) : undefined
         return sendJson(res, await operations[name]({ req, query, user, input }))
       })

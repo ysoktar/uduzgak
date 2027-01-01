@@ -121,3 +121,25 @@ it('starts empty when the accounts are from another version, and leaves files al
   await expect(app.enter('login', { username: 'ada', password })).rejects.toThrow('401')
   expect(readdirSync(files)).toEqual(['My files.server'])
 })
+
+it('lets everyone use a public demo, without uploads, servers or traces', async () => {
+  app = await startService({ demo: 'public', embed: false })
+  const from = { 'X-Forwarded-For': '203.0.113.5' }
+  expect((await app.send('account/login', { body: { username: 'demo-ada', password: demoPassword }, headers: from })).status).toBe(200)
+  expect(await (await app.send('account')).json()).toMatchObject({ demo: 'public', embed: false })
+  const ada = await app.enter('login', { username: 'demo-ada', password: demoPassword })
+  expect((await ada.upload('demo-ada/Robot project', 'a.html', Buffer.from('x'))).status).toBe(403)
+  expect((await ada.account('server-add', { address: 'https://files.example.com' })).status).toBe(403)
+  const [own] = (await (await ada.account('places')).json()).servers
+  expect((await ada.account('server-remove', { id: own.id })).status).toBe(403)
+  expect((await app.send('account/profile', { cookie: ada.cookie, body: { name: 'x' }, headers: { 'X-Account': 'demo-ada' } })).status).toBe(400)
+  expect(await ada.status('create', 'demo-ada/Graffiti.note', {})).toBe(200)
+  const eve = await app.enter('register', { username: 'eve', password })
+  expect((await eve.account('server-add', { address: 'https://files.example.com' })).status).toBe(200)
+  app.restart()
+  const again = await app.enter('login', { username: 'demo-ada', password: demoPassword })
+  const names = (await again.json('tree')).children.map(node => node.name)
+  expect(names).toContain('Robot project')
+  expect(names).not.toContain('Graffiti.note')
+  expect((await (await eve.account('places')).json()).servers).toHaveLength(1)
+})

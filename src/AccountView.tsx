@@ -62,7 +62,7 @@ export function AccountView({ enter }: { enter: (account: Account) => void }) {
     </section>
     <section aria-labelledby="password-title">
       <h2 id="password-title">Password</h2>
-      {account.demo && me.startsWith('demo-') ? <p>The demo users share one password.</p> : <Password />}
+      {me.startsWith('demo-') ? <p>The demo users share one password.</p> : <Password />}
     </section>
     <p className="hint">uduzgak {import.meta.env.VITE_VERSION}</p>
   </div>

@@ -365,15 +365,71 @@ select[data-access="inherited"] { color: var(--quiet); }
 .list > section > .quick-add-form { display: grid; grid-template-columns: auto 1fr; align-items: center; }
 .list > section > .quick-add-form::before { content: ""; width: 1.125rem; height: 1.125rem; border: 1px solid var(--field); border-radius: 3px; }
 .list > section > .quick-add-form > input { min-height: 2.75rem; padding-inline: 1rem; border: 0; background: none; }
-.list > section > .quick-add-form > small { grid-column: 2; padding-left: 1rem; }
-.task-title { flex: 1; flex-wrap: wrap; justify-content: flex-start; gap: 0.15rem 0.75rem; min-width: 0; min-height: 2.75rem; border: 0; background: none; font-weight: 400; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.tasks li:has(> .quick-add-form) { background: var(--active); }
+.tasks li > .quick-add-form { flex: 1; }
+.tasks li > .quick-add-form > input { min-height: 2.75rem; padding-inline: 2.3rem 0.5rem; border: 0; background: none; }
+.quick-add-form > .task-fields { padding-block: 0.15rem 0.4rem; }
+.list > section > .quick-add-form > .task-fields { grid-column: 2; padding-left: 0.55rem; }
+.tasks li > .quick-add-form > .task-fields { padding-left: 1.65rem; }
+.task-body { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 2.1rem 6.75rem 9rem 5rem; align-items: center; min-width: 0; }
+/* Columns, so the same thing is in the same place in every row. */
+.task-body > .task-fields { display: contents; }
+.task-body > .task-note { grid-column: -5; }
+.task-body > .task-fields > :nth-child(1) { grid-column: -4; }
+.task-body > .task-fields > :nth-child(2) { grid-column: -3; }
+.task-body > .task-fields > :nth-child(3) { grid-column: -2; }
+.task-body > span, .task-fields > span { min-width: 0; }
+.task-body .chip { max-width: 100%; }
+.chip > span:not(.hidden) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-title, .task-body > .title-field { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0.5rem 1rem; border: 0; font-weight: 400; line-height: 1.5; }
+.task-title { flex-wrap: wrap; justify-content: flex-start; gap: 0.15rem 0.75rem; background: none; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: text; }
+.task-body > .title-field { field-sizing: content; height: auto; outline: none; background: var(--active); resize: none; }
 .task-title:active:not(:disabled) { transform: none; }
 @media (hover: hover) { button.task-title:hover:not(:disabled) { background: var(--hover); } }
+/* People on a task */
+.badges { display: inline-flex; align-items: center; min-width: 0; }
+.badge { display: inline-grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border: 1px solid var(--page); border-radius: 50%; background: light-dark(oklch(0.89 0.06 var(--hue)), oklch(0.4 0.07 var(--hue))); color: light-dark(oklch(0.36 0.09 var(--hue)), oklch(0.93 0.04 var(--hue))); font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; }
+.badges > .badge + .badge { margin-left: -0.1rem; }
+.badges > :not(.badge, .hidden) { margin-left: 0.35rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu button > .icon:last-child:not(:first-child) { margin-left: auto; }
+.assignees { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem; }
+.assignees legend { margin-bottom: 0.5rem; font-weight: 500; }
+.menu-names li { display: flex; align-items: center; gap: 0.6rem; padding: 0.25rem 0.6rem; }
+.menu-people { display: grid; }
+span.chip { color: var(--quiet); }
+/* The date, person and priority of a task */
+.task-fields { display: flex; flex-wrap: wrap; gap: 0.1rem; }
+.chip { display: inline-flex; align-items: center; min-height: 1.9rem; padding: 0.15rem 0.45rem; gap: 0.3rem; font-size: 0.8125rem; font-weight: 400; }
+.chip .icon { width: 1rem; height: 1rem; }
+[data-late="true"] > .chip, [data-priority="high"] > .chip { color: var(--danger); }
+.menu small { margin-left: auto; padding-left: 1.5rem; color: var(--quiet); }
+.menu [aria-pressed="true"] { font-weight: 600; }
+.menu-date { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.2rem 0.3rem 0.2rem 0.6rem; font-weight: 400; }
+.menu-date input { width: auto; min-height: 2rem; }
+/* What is not set shows when it can be used. */
+.tasks li:not(:hover, :focus-within, :has(.menu:popover-open)) .task-body [data-empty="true"] { opacity: 0; }
+/* On a small or touch screen it is under "Open" instead, and the rest goes below the title. */
+@media (max-width: 60rem) {
+  .task-body { grid-template-columns: 2.4rem 6.5rem minmax(0, 1fr) 4.75rem; }
+  .task-body > :first-child { grid-column: 1 / -1; }
+  .task-body > :not(:first-child), .task-body > .task-fields > span { margin-bottom: 0.35rem; }
+  .task-body > .task-note { padding-left: 0.55rem; }
+  .task-body [data-empty="true"] { display: none; }
+}
+@media (max-width: 40rem) {
+  /* A name needs the room more than the word "High" next to its flag. */
+  .task-body { grid-template-columns: 1.9rem 5.6rem minmax(0, 1fr) 1.75rem; }
+  .task-body .chip { padding-inline: 0.3rem; }
+  .task-body [data-priority] > .chip > span { font-size: 0; }
+  .task-body .badges:not(:has(.badge + .badge)) > .badge { display: none; }
+  .task-body .badges > .badge-name { margin-left: 0; }
+}
+@media (hover: none) { .task-body [data-empty="true"] { display: none; } }
 [data-status="done"] .task-title { color: var(--quiet); }
 [data-status="done"] .task-title > span:first-child { text-decoration: line-through; }
 .tasks li[data-drop="true"] { outline: none; border-radius: 0; background: none; box-shadow: 0 -2px var(--accent); }
 .tags { display: inline-flex; flex-wrap: wrap; gap: 0.15rem 0.75rem; color: var(--quiet); font-size: 0.8125rem; }
-.tags span:not(.hidden) { display: inline-flex; align-items: center; gap: 0.25rem; }
+.tags > span:not(.hidden) { display: inline-flex; align-items: center; gap: 0.25rem; }
 .tags .icon { width: 0.9rem; height: 0.9rem; }
 [data-priority="high"], [data-late="true"] { color: var(--danger); }
 .done { margin-top: 1.25rem; }

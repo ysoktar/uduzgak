@@ -176,7 +176,7 @@ it('edits a list through its text file', async () => {
   const path = 'ada/Robot/Tasks.list'
   const { id } = await ada.json('list', path, { add: { title: 'Order motors !high @bob due:2027-01-08' } })
   await ada.call('list', path, { add: { title: 'Second' } })
-  await ada.call('list', path, { id, changes: { status: 'doing', assignee: null, note: 'Two' } })
+  await ada.call('list', path, { id, changes: { status: 'doing', assignees: [], note: 'Two' } })
   await ada.call('list', path, { id, before: null })
   expect(readFileSync(disk('Tasks.list'), 'utf8')).toBe('- [ ] Second\n- [/] Order motors !high due:2027-01-08\n    Two\n')
   for (const body of [{ id, changes: { due: '2027-02-30' } }, { id, changes: { status: 'x' } }, { id, changes: { title: ' ' } }, { id }, {}]) {
