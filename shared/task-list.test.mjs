@@ -15,7 +15,7 @@ Keep this line.
 
 it('reads tasks from a Markdown checklist', () => {
   expect(parseTasks(text)).toEqual([
-    { id: '1:Order motors', title: 'Order motors', status: 'todo', priority: 'high', assignee: 'ada', due: '2027-01-08',
+    { id: '1:Order motors', title: 'Order motors', status: 'todo', priority: 'high', assignees: ['ada'], due: '2027-01-08',
       note: 'Ask for the 12 V version.\n\nTwo per wheel.' },
     { id: '1:Test the battery', title: 'Test the battery', status: 'doing', note: undefined },
     { id: '1:Pick a frame', title: 'Pick a frame', status: 'done', note: undefined },
@@ -48,10 +48,25 @@ it('keeps a checkbox in a note inside the note', () => {
 })
 
 it('leaves text that only looks like a tag in the title', () => {
-  expect(parseTasks('- [ ] Mail @bob @ada\n- [ ] Pay due:2027-13-40\n- [ ] !high\n').map(({ title, assignee }) => [title, assignee]))
-    .toEqual([['Mail @bob', 'ada'], ['Pay due:2027-13-40', undefined], ['!high', undefined]])
+  expect(parseTasks('- [ ] Mail @bob @ada\n- [ ] Pay due:2027-13-40\n- [ ] !high\n').map(({ title, assignees }) => [title, assignees]))
+    .toEqual([['Mail', ['bob', 'ada']], ['Pay due:2027-13-40', undefined], ['!high', undefined]])
 })
 
 it('keeps Windows line endings', () => {
   expect(editTasks('Top\r\n- [ ] A\r\n', { add: { title: 'B', status: 'todo' } }).text).toBe('Top\r\n- [ ] A\r\n- [ ] B\r\n')
+})
+
+it('adds a task before another one, or at the end when that one is gone', () => {
+  const add = { title: 'New', status: 'todo' }
+  const text = '- [ ] A\n- [ ] B\n    - [ ] B1\n'
+  expect(editTasks(text, { add, before: '1:B' })).toEqual({ text: '- [ ] A\n- [ ] New\n- [ ] B\n    - [ ] B1\n', index: 1 })
+  expect(editTasks(text, { add, before: '1:B1' }).text).toBe('- [ ] A\n- [ ] B\n    - [ ] New\n    - [ ] B1\n')
+  expect(editTasks(text, { add, before: '1:Gone' })).toEqual({ text: text + '- [ ] New\n', index: 3 })
+})
+
+it('keeps several people on one task, in their order', () => {
+  const text = '- [ ] Lift it @bob @ada due:2027-01-08\n'
+  expect(parseTasks(text)[0]).toMatchObject({ title: 'Lift it', assignees: ['bob', 'ada'] })
+  expect(editTasks(text, { id: '1:Lift it', changes: { assignees: ['bob', 'ada', 'cem'] } }).text).toBe('- [ ] Lift it @bob @ada @cem due:2027-01-08\n')
+  expect(editTasks(text, { id: '1:Lift it', changes: { assignees: undefined } }).text).toBe('- [ ] Lift it due:2027-01-08\n')
 })

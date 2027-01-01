@@ -20,7 +20,7 @@ Open the address it prints and choose a demo user:
 | `demo-cem` | Has no server. Views the robot project but edits “Hardware” in it, and edits “Band” |
 | `demo-dia` | Is on no list. Gets into “Competition” with its password, `robots-2027` |
 
-The password for all four is `uduzgak-demo`. Open a second one in a private window and watch changes arrive on both sides. Demo users only work on the computer that runs the app. Their files come from [accounts/demo](accounts/demo).
+The password for all four is `uduzgak-demo`. Open a second one in a private window and watch changes arrive on both sides. On your own computer, only you can use them. Their files come from [accounts/demo](accounts/demo).
 
 A new account needs no server. The first step asks which folder on your computer to keep your files in. A name and an email address are optional, and only you can see them. Your account is behind your name at the bottom left.
 
@@ -69,7 +69,7 @@ A server gets a copy of the folders you share through it, and of nothing else. F
 - [x] Pick a frame
 ```
 
-`[ ]` is to do, `[/]` is doing and `[x]` is done. `!high` or `!low`, `@username` and `due:` belong at the end of the title, in any order. Indented lines are the note. Typing the same words into “Add task” works too.
+`[ ]` is to do, `[/]` is doing and `[x]` is done. `!high` or `!low`, `@username` and `due:` belong at the end of the title, in any order, and `@` can be there for several people. Indented lines are the note. Typing the same words into “Add task” works too, and pasting several lines adds several tasks.
 
 ### Sharing
 
@@ -189,7 +189,7 @@ Deleted items move to `.trash` among the files, and stay there until you empty i
 
 ## Run the website
 
-The website is the app and the accounts. There is one for everyone, and it holds no files. [website](website) has the Docker setup, which works like the one of the file server: go there, copy `example.env` to `.env`, and create a tunnel of its own, with the service `http://website:4173`.
+The website is the app and the accounts. There is one for everyone, and it holds no files, except those of the demo users. [website](website) has the Docker setup, which works like the one of the file server: go there, copy `example.env` to `.env`, and create a tunnel of its own, with the service `http://website:4173`.
 
 ```bash
 cd website
@@ -222,7 +222,7 @@ uduzgak.example.com {
 | `UDUZGAK_DIR` | Where everything is kept | `~/.uduzgak` |
 | `HOST` | Address to listen on. Only change it when nothing but your proxy can reach the port | `127.0.0.1` |
 | `UDUZGAK_PROXY` | `1` when your proxy runs on another computer or in another container | Off |
-| `UDUZGAK_DEMO` | `0` turns off the demo users and “Keep files here” | On |
+| `UDUZGAK_DEMO` | `0` turns off the demo users and “Keep files here”. `public` lets everyone use the demo users, without uploads, and puts their files back every day. The Docker setup does that for now | On |
 | `PORT` | Port for `npm start` | `4173` |
 
 Back up `accounts.sqlite` and `pass-key.pem`. Servers recognize people by that key, so they refuse everyone if it is lost.

@@ -1,15 +1,12 @@
 import { useState } from 'react'
 import type { Task } from '../shared/task-list.mjs'
+import { isoDate } from './format'
 import { Icon } from './icons'
 import { dragSource, dropTarget, QuickAdd, Tags } from './tasks'
 import type { TaskViewProps } from './tasks'
 
 // Weeks start on Monday. 1 January 2024 was one.
 const weekdays = Array.from({ length: 7 }, (_, index) => new Date(2024, 0, index + 1))
-
-function isoDate(date: Date) {
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
-}
 
 /** Whole weeks around a month. */
 function daysOf(month: Date) {
@@ -58,7 +55,7 @@ export function Calendar({ tasks, editable, edit, open }: TaskViewProps & { task
         <div className="day">
           <time dateTime={date}>{day.getDate()}<span className="weekday"> {day.toLocaleDateString(undefined, { weekday: 'long' })}</span></time>
           {/* The field pushes the tasks below it down, so it goes away once it is used. */}
-          {editable && <QuickAdd one label={'Add a task on ' + name} add={title => edit({ add: { title, status: 'todo', due: date } })} />}
+          {editable && <QuickAdd one label={'Add a task on ' + name} add={task => edit({ add: { ...task, status: 'todo', due: date } })} />}
         </div>
         <ul>{due.map(entry)}</ul>
       </li>

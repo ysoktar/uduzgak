@@ -28,6 +28,8 @@ export function checkPlace(path, kind) {
 }
 
 /** Checks what someone typed or chose for a task. */
+const maxAssignees = 20
+
 export function taskFields(input, base = {}) {
   const fields = { ...base }
   if (input.title !== undefined) {
@@ -38,14 +40,15 @@ export function taskFields(input, base = {}) {
   const checks = {
     status: value => ['todo', 'doing', 'done'].includes(value),
     priority: value => value === null || value === 'high' || value === 'low',
-    assignee: value => value === null || (typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{2,31}$/.test(value)),
+    assignees: value => value === null || (Array.isArray(value) && value.length <= maxAssignees && new Set(value).size === value.length &&
+      value.every(name => typeof name === 'string' && /^[a-z0-9][a-z0-9._-]{2,31}$/.test(name))),
     due: value => value === null || validDate(value),
     note: value => typeof value === 'string' && value.length <= maxNote,
   }
   for (const [name, valid] of Object.entries(checks)) {
     if (input[name] === undefined) {continue}
     if (!valid(input[name])) {reject(400, 'That is not a valid task.')}
-    fields[name] = name === 'note' ? input.note.replaceAll('\r\n', '\n').trimEnd() : input[name] ?? undefined
+    fields[name] = name === 'assignees' && !input.assignees?.length ? undefined : name === 'note' ? input.note.replaceAll('\r\n', '\n').trimEnd() : input[name] ?? undefined
   }
   return fields
 }

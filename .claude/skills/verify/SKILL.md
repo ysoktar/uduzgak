@@ -23,7 +23,7 @@ Name some to run only those: `npm run journeys -- share tasks`. They build the a
 | --- | --- |
 | `files` | Create, rename, move, drag, delete, undo, find, upload, preview |
 | `share` | What the People file allows is what others see, while they watch |
-| `tasks` | List, board, calendar and filter, two people at once, and the Markdown they write |
+| `tasks` | Adding and changing in place, list, board, calendar and filter, two people at once, and the Markdown they write |
 | `text` | Autosave, conflicts, changes made on disk, no HTML from Markdown |
 | `chat` | Messages, attachments, view-only access, a video call |
 | `connect` | Folder IDs and links, passwords, being removed, `Connected.folders` on a second device |

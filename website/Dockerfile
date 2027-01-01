@@ -13,7 +13,7 @@ COPY shared ./shared
 COPY server ./server
 COPY accounts ./accounts
 COPY --from=build /app/dist ./dist
-ENV HOST=0.0.0.0 PORT=4173 UDUZGAK_DIR=/accounts UDUZGAK_DEMO=0
+ENV HOST=0.0.0.0 PORT=4173 UDUZGAK_DIR=/accounts UDUZGAK_DEMO=public
 RUN mkdir /accounts && chown node:node /accounts
 USER node
 EXPOSE 4173

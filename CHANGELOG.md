@@ -2,6 +2,16 @@
 
 The version is in `package.json`, on the account page, and in what a server prints. The middle number goes up when something new arrives, the last one for fixes.
 
+## 0.4.0
+
+- Click the title of a task to change it. Enter goes on with a new task below it.
+- Date, person and priority are set with a click, next to the title and while adding a task.
+- Several people can be on one task.
+- Every task shows its note, date, person and priority in the same columns.
+- Pasting several lines makes several tasks.
+- Everyone can try the demo users on the website. They cannot upload, and their files are put back every day.
+- Opening a task shows everything about it, and changes save themselves.
+
 ## 0.3.0
 
 - A `.server` file is a form: write the address of your server, paste the key it shows, and it is connected. The link has the same key in it.

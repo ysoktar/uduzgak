@@ -37,3 +37,13 @@ export function dueDate(value: string) {
   const near = { '-1': 'Yesterday', 0: 'Today', 1: 'Tomorrow' }[String(days)]
   return { label: near ?? shortDate(due), late: days < 0 }
 }
+
+/** The form used in files: 2027-01-08. */
+export function isoDate(date: Date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-')
+}
+
+export function inDays(count: number) {
+  const now = new Date()
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + count)
+}

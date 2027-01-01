@@ -63,7 +63,7 @@ export function SignIn({ account, enter }: { account: Account; enter: (account: 
           </button>
         </li>)}
       </ul>
-      <p><small>Password for all four: <code>{demoPassword}</code>. They only work on this computer.</small></p>
+      <p><small>Password for all four: <code>{demoPassword}</code>. {account.demo === 'public' ? 'Everyone can use them, so write nothing private. Everything is put back once a day.' : 'They only work on this computer.'}</small></p>
     </section>}
   </main>
 }

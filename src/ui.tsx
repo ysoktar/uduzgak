@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { splitName } from '../shared/file-kinds.mjs'
 import { Icon } from './icons'
@@ -10,10 +10,12 @@ export function Name({ children }: { children: string }) {
 }
 
 /** A button with a short list of actions. Choosing one, clicking elsewhere or Escape closes it. */
-export function Menu({ label, children, trigger, className = 'quiet square', rightClick = false }: {
+export function Menu({ label, children, trigger, title, className = 'quiet square', rightClick = false }: {
   label: string
   children: ReactNode
   trigger?: ReactNode
+  /** Says what an icon is for. */
+  title?: string
   className?: string
   /** Also opens at the pointer, for a right click anywhere in the surrounding [data-item]. */
   rightClick?: boolean
@@ -22,6 +24,8 @@ export function Menu({ label, children, trigger, className = 'quiet square', rig
   const button = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const point = useRef<DOMRect>(undefined)
+  // A long list has hundreds of menus, so only the open one has contents.
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
     const item = rightClick ? button.current?.closest<HTMLElement>('[data-item]') : undefined
@@ -55,11 +59,12 @@ export function Menu({ label, children, trigger, className = 'quiet square', rig
   }
 
   return <>
-    <button type="button" ref={button} className={className} popoverTarget={id} aria-label={trigger ? undefined : label} title={trigger ? undefined : label}>
+    <button type="button" ref={button} className={className} popoverTarget={id} aria-label={trigger ? undefined : label} title={trigger ? title : label}>
       {trigger ?? <Icon name="more" />}
     </button>
     <div id={id} ref={list} popover="auto" className="menu" role="group" aria-label={label}
       onBeforeToggle={event => {
+        setOpen(event.newState === 'open')
         if (event.newState !== 'open') {
           point.current = undefined
           return
@@ -67,7 +72,7 @@ export function Menu({ label, children, trigger, className = 'quiet square', rig
         // The next frame is the first one that can measure it, and nothing has been painted yet.
         requestAnimationFrame(() => {
           place()
-          list.current?.querySelector('button')?.focus()
+          list.current?.querySelector<HTMLElement>('button, input')?.focus()
         })
       }}
       onKeyDown={event => {
@@ -81,7 +86,7 @@ export function Menu({ label, children, trigger, className = 'quiet square', rig
         buttons.at((at + step) % buttons.length)?.focus()
       }}
       onClick={() => list.current?.hidePopover()}>
-      {children}
+      {open && children}
     </div>
   </>
 }

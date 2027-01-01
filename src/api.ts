@@ -40,7 +40,8 @@ export interface Account {
   /** The folders a demo user starts with. */
   folders?: Array<{ id: string }>
   embed: boolean
-  demo: boolean
+  /** "public" when everyone can use the demo users, and not only people on the computer that runs the app. */
+  demo: boolean | 'public'
 }
 
 export interface Invite { id: string; password: boolean; gives: Access }
