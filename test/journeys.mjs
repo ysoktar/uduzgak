@@ -61,10 +61,9 @@ async function startServer(port) {
     /** Ada's folder, the way the others see it. */
     shared: '#/@' + id('demo-ada') + '/Robot%20project/',
     /** A server of its own, like the ones people run at home. */
-    async add(name, address, file) {
-      // A file says what the app is, and otherwise the settings of the program do.
-      const host = start('server/run.mjs', file ? [file] : [], {
-        UDUZGAK_APP: file ? '' : url, PORT: address, UDUZGAK_FILES: join(directory, name, 'files'), UDUZGAK_SETTINGS: join(directory, name, 'settings'),
+    async add(name, address) {
+      const host = start('server/run.mjs', [], {
+        UDUZGAK_APP: url, PORT: address, UDUZGAK_FILES: join(directory, name, 'files'), UDUZGAK_SETTINGS: join(directory, name, 'settings'),
       })
       extra.push(host)
       await host.prints(/runs on/)
@@ -428,9 +427,9 @@ const journeys = {
     const lab = await server.add('lab', port + 50)
     await ada.goto(await lab.prints(/http\S+#setup=\S+/))
     await main.getByText('Only continue if you started it yourself').waitFor()
-    await main.getByLabel('Name of the server').fill('Attic')
+    await main.getByLabel('Name', { exact: true }).fill('Attic')
     await button(main, 'Connect').click()
-    await main.getByRole('link', { name: 'Attic.server' }).waitFor()
+    await main.getByLabel('Folder to share').waitFor()
 
     await ada.goto(server.url + project + 'People.people')
     await ada.getByLabel('Shared through').selectOption('Attic')
@@ -604,19 +603,20 @@ const journeys = {
     await tree.getByRole('link', { name: 'Diary.note' }).waitFor()
     await page.evaluate(() => localStorage.removeItem('locked'))
 
-    // A server starts as a file. It takes the file to the server, which then connects by itself.
+    // A server starts as a file with its address. The key it shows connects it, and a wrong one does not.
     await create(page, 'Server', 'Home')
-    assert.deepEqual(await onDisk(), ['Diary.note', 'Home.server', 'garden'])
-    assert.equal(await page.getByLabel('Name', { exact: true }).inputValue(), 'Home')
     await page.getByLabel('Address').fill('http://localhost:' + (port + 50))
-    const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Make the file').click()])
-    assert.equal(download.suggestedFilename(), 'Home.server')
-    const setup = join(server.directory, 'Home.server')
-    await download.saveAs(setup)
-    await main.getByText('Waiting for this server').waitFor()
+    await page.getByLabel('Key').fill('11111-22222-33333-44444-55555')
+    await until(async () => (await onDisk('Home.server'))?.includes('localhost:' + (port + 50)), 'the address in the file')
+    await button(main, 'Connect').click()
+    await main.getByRole('alert').getByText('Cannot reach the server').waitFor()
+    const home = await server.add('home', port + 50)
+    await button(main, 'Connect').click()
+    await main.getByRole('alert').getByText('not the key of this server').waitFor()
+    await page.getByLabel('Key').fill((await home.prints(/(\w{5}-){4}\w{5}/)).toLowerCase())
+    await button(main, 'Connect').click()
+    await main.getByLabel('Folder to share').waitFor()
     assert.deepEqual(await onDisk(), ['Diary.note', 'garden'])
-    const home = await server.add('home', port + 50, setup)
-    await main.getByLabel('Folder to share').waitFor({ timeout: 25_000 })
     const files = (...path) => join(server.directory, 'home', 'files', ...path)
     assert.deepEqual(readdirSync(files()), ['Home.server'])
     // Adding a folder copies it there, and nothing else.

@@ -6,7 +6,6 @@ services:
     image: uduzgak-files
     restart: unless-stopped
     environment:
-      # The .server file in the folder "setup" says both. Without one, .env has to.
       UDUZGAK_APP: ${WEBSITE:-}
       UDUZGAK_ADDRESS: ${DOMAIN:+https://${DOMAIN}}
       # Helps calls find a way between two homes.
@@ -14,7 +13,6 @@ services:
     volumes:
       - files:/files
       - settings:/settings
-      - ./setup:/setup:ro
 
   # COMPOSE_PROFILES=tunnel, for a computer at home. The router needs no changes.
   tunnel:

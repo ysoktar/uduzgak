@@ -237,7 +237,7 @@ function ConnectField({ close }: { close: () => void }) {
 export async function createPeople(folder: Node, { me, perform, root, servers, home }: Workspace) {
   if (isLocal(folder)) {
     const file = root.children?.find(node => node.kind === 'server' && node.problem === 'setup')
-    const server = servers.find(({ id }) => id !== localPlace && (!file || serverOf(file.path) !== id))
+    const server = servers.find(({ id }) => id !== localPlace)
     if (!server) {
       if (file) {open(file.path, home)}
       else {location.hash = '#setup'}

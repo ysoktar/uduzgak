@@ -147,9 +147,9 @@ What this does not protect against:
 | One command with Node.js | Trying it, or no Docker |
 | Installer for Windows and Mac, later | People who do not use a terminal |
 
-1. Start it. It prints a link.
-2. Open the link and sign in. That connects the server to your account.
-3. Name it. The `.server` file appears in your root.
+1. Make a `.server` file in the root folder. It explains how to start a server.
+2. Start the server. It shows a secret key, and a link with the same key in it.
+3. Write the address into the file and paste the key. The app connects the server to your account. Nobody else can, because only someone at the server sees the key.
 4. Add the folders to serve, and choose who can open each one.
 
 The owner provides the address. The setup supports a domain with an automatic certificate, an existing web server in front, or a tunnel service for a home connection. It then checks that the server can be reached from outside, and says what to fix if not.
@@ -174,6 +174,17 @@ Each step works by itself and is checked in a real browser before the next one.
 6. **Going live.** Our account service on a real server, with password reset by email.
 7. **Local from the start.** Built. A folder on your computer, no server needed, and copies of what servers have.
 8. **Later.** Changes made while a server is off, an installer, and servers that work without our account service.
+
+## Later: a server on the same computer
+
+Someone who runs the server on the computer they use the app on should have less to do. Nothing is decided yet. Ideas:
+
+- The app finds the server at `localhost`, so nobody types its address.
+- Starting the server opens the link with the key in the browser, so there is nothing to paste.
+- An installer for Windows and Mac does all of it, without Docker or a terminal.
+- The server could use the folder the app already keeps files in, instead of a second copy of them.
+
+Others still need an address to reach it, so the tunnel or domain stays a separate step for when you first share something. Being on the same computer must not be enough to claim a server: other programs and web pages can reach `localhost` too.
 
 ## Next: changes made while a server is off
 

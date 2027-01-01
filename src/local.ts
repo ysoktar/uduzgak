@@ -346,6 +346,20 @@ function readLocal(root: Folder, operation: string, path: Array<string>, query: 
 /** Kept while the page is open. Older ones are still in the folder ".trash". */
 const deleted = new Map<string, Array<string>>()
 
+/** What a .server file on this computer says before a server is connected. */
+export async function readAddress(name: string) {
+  const text = await (await readAt(openFolder(), [name])).text()
+  try {
+    // eslint-disable-next-line typescript/no-unsafe-type-assertion -- checked in the next line
+    const { address } = JSON.parse(text) as { address?: unknown }
+    return typeof address === 'string' ? address : ''
+  } catch {return ''}
+}
+
+export function writeAddress(name: string, address: string) {
+  return writeAt(openFolder(), [name], JSON.stringify({ address, folders: [] }, null, 2) + '\n')
+}
+
 async function changeText(root: Folder, path: Array<string>, { content, revision }: { content: string; revision: string }) {
   if ((await readText(root, path)).revision !== revision) {reject(409, 'Someone else changed this file.')}
   await writeAt(root, path, content)
@@ -370,7 +384,7 @@ async function make(root: Folder, path: Array<string>, { folder: isFolder = fals
   else if (kind === 'server') {
     if (path.length !== 1) {reject(400, 'The server file stays in the root folder.')}
     if ((await list(root, [])).some(entry => entry.kind === 'server')) {reject(409, 'This folder has a server file already.')}
-    await writeAt(root, path, JSON.stringify({ folders: [] }, null, 2) + '\n')
+    await writeAt(root, path, JSON.stringify({ address: '', folders: [] }, null, 2) + '\n')
   } else if (kind === 'file' || kind === 'folders' || kind === 'people') {reject(400, kind === 'people' ? needsServer : 'Choose what to create.')}
   else {await writeAt(root, path, content)}
   return {}

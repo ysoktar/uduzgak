@@ -7,7 +7,7 @@ import { useLive } from './hooks'
 import { KindIcon } from './icons'
 import { hrefOf } from './paths'
 import { Name, Notice } from './ui'
-import { SetupView, WaitingServer } from './SetupView'
+import { SetupView } from './SetupView'
 import { flatten, isLocal, open, placeIn, useWorkspace } from './workspace'
 
 /** Every folder that can go through a server: those on it, and those only on this computer. */
@@ -118,8 +118,7 @@ export function ServerView({ node }: { node: Node }) {
   const id = serverOf(node.path)
   const address = servers.find(server => server.id === id)?.address ?? ''
   const offline = node.problem === 'offline'
-  if (isLocal(node)) {return <SetupView hash="" />}
-  if (node.problem === 'setup') {return <WaitingServer node={node} server={{ id, address }} />}
+  if (isLocal(node)) {return <SetupView hash="" file={node} />}
   return <div className="people">
     {offline && <Notice alert>This server does not answer, so {folder.state === 'ready' ? 'you see the copies on this computer and cannot change them.' : 'its files and folders are not here right now.'} Check that it is running and that the address below is right.</Notice>}
     {node.problem === 'outdated' && <Notice>This server needs an update to work with the app. In its folder <strong>file-server</strong>, run <code>git pull</code> and <code>docker compose up -d --build</code>. Your files stay as they are.</Notice>}

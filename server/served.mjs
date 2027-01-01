@@ -70,10 +70,11 @@ export function openServed(disk, owner, id) {
   return {
     entryOf, change,
     create(name) {
-      if (!fileName()) {
-        disk.create([owner, name + '.server'], JSON.stringify({ id, folders: [] }, null, 2) + '\n')
-        scanned = -Infinity
-      }
+      // A file from before the server was connected again has IDs that no longer lead anywhere.
+      const before = fileName()
+      if (before) {disk.trash([owner, before])}
+      disk.create([owner, name + '.server'], JSON.stringify({ id, folders: [] }, null, 2) + '\n')
+      scanned = -Infinity
     },
     /** A folder that is offered right now. Everything else is closed to everyone but the owner. */
     offers(name) {
