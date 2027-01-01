@@ -5,6 +5,7 @@ The version is in `package.json`, on the account page, and in what a server prin
 ## 0.7.0
 
 - The server for Windows updates itself when nobody uses it. Version 0.6.0 cannot do that yet, so download it once more.
+- It only says that it is ready when its new address works.
 - If a new version does not start, the server goes back to the old one.
 
 ## 0.6.0

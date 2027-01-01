@@ -27,6 +27,11 @@ async function open() {
   program = await openProgram(options())
   await vi.waitFor(() => expect(tunnels).toHaveLength(1))
 }
+async function restart() {
+  program.close()
+  await open()
+  await new Promise(resolve => {setTimeout(resolve, 200)})
+}
 /** What the app does with the link on the page. */
 async function claim() {
   const link = new URLSearchParams((await page()).replaceAll('&#38;', '&').match(/#(setup=[^"]+)/)[1])
@@ -111,11 +116,6 @@ it('refuses an address from anyone but the server', async () => {
 
 it('updates itself, but only to something newer that is signed and complete', async () => {
   expect(['1.2.4', '1.10.0', '2.0.0', '1.2.3', '1.2.2', '0.9.9'].map(version => isNewer(version, '1.2.3'))).toEqual([true, true, true, false, false, false])
-  const restart = async () => {
-    program.close()
-    await open()
-    await new Promise(resolve => {setTimeout(resolve, 200)})
-  }
   await restart()
   offer.version = '1.2.2'
   await restart()
