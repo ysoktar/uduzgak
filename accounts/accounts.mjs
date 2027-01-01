@@ -25,6 +25,15 @@ function checkPassword(password) {
   }
 }
 
+/** Both are optional, and only the person themselves can see them. */
+function readProfile({ name = '', email = '' }) {
+  if (typeof name !== 'string' || name.trim().length > 80 || /\p{Cc}/u.test(name)) {reject(400, 'A name can have up to 80 characters.')}
+  if (typeof email !== 'string' || email.trim().length > 254 || (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))) {
+    reject(400, 'That does not look like an email address.')
+  }
+  return { name: name.trim() || null, email: email.trim() || null }
+}
+
 function rejectLogin() {
   return reject(401, 'Wrong username or password.')
 }
@@ -33,7 +42,7 @@ function rejectLogin() {
 export function openAccounts(db, { demo, embed }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
-      username TEXT PRIMARY KEY, salt BLOB NOT NULL, password_hash BLOB NOT NULL
+      username TEXT PRIMARY KEY, salt BLOB NOT NULL, password_hash BLOB NOT NULL, name TEXT, email TEXT
     );
     CREATE TABLE IF NOT EXISTS demo_users (username TEXT PRIMARY KEY REFERENCES users(username));
     CREATE TABLE IF NOT EXISTS demo_folders (username TEXT NOT NULL REFERENCES users(username), folder TEXT NOT NULL);
@@ -46,7 +55,7 @@ export function openAccounts(db, { demo, embed }) {
   const limit = createLimiter(20)
 
   function addUser(username, salt, hash) {
-    if (!db.prepare('INSERT OR IGNORE INTO users VALUES (?,?,?)').run(username, salt, hash).changes) {
+    if (!db.prepare('INSERT OR IGNORE INTO users (username, salt, password_hash) VALUES (?,?,?)').run(username, salt, hash).changes) {
       reject(409, '“' + username + '” is taken. Try another username.')
     }
   }
@@ -56,15 +65,45 @@ export function openAccounts(db, { demo, embed }) {
     return db.prepare('SELECT username FROM users WHERE username=?').get(name)?.username
   }
 
-  async function register(req, { username: value, password }) {
+  async function register(req, { username: value, password, ...rest }) {
     const username = typeof value === 'string' ? value.trim().toLowerCase() : ''
     if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username) || username.endsWith('.')) {
       reject(400, 'Use 3 to 32 letters, numbers, dots, dashes or underscores for the username.')
     }
+    if (username.startsWith('demo-')) {reject(400, 'Names that start with “demo-” are for the demo users.')}
     checkPassword(password)
+    const profile = readProfile(rest)
     const salt = randomBytes(16)
     addUser(username, salt, await hashPassword(password, salt))
+    setProfile(username, profile)
     return username
+  }
+
+  function setProfile(username, { name, email }) {
+    db.prepare('UPDATE users SET name=?, email=? WHERE username=?').run(name, email, username)
+  }
+
+  async function matches(username, password) {
+    const user = username && db.prepare('SELECT salt,password_hash FROM users WHERE username=?').get(username)
+    // Unknown names take as long as wrong passwords.
+    const hash = await hashPassword(password, user?.salt ?? randomBytes(16))
+    return Boolean(user) && timingSafeEqual(hash, user.password_hash)
+  }
+
+  /** What someone who is signed in can change about their own account. */
+  const changes = {
+    profile(username, form) {setProfile(username, readProfile(form))},
+    async password(username, { current, password }, session) {
+      if (isDemo.get(username)) {reject(400, 'The demo users share one password.')}
+      limit('password ' + username)
+      checkPassword(password)
+      if (typeof current !== 'string' || current.length > 256 || !await matches(username, current)) {reject(403, 'That is not your current password.')}
+      const salt = randomBytes(16)
+      const hash = await hashPassword(password, salt)
+      db.prepare('UPDATE users SET salt=?, password_hash=? WHERE username=?').run(salt, hash, username)
+      // Whoever knew the old one is out.
+      db.prepare('DELETE FROM sessions WHERE username=? AND hash<>?').run(username, session)
+    },
   }
 
   async function login(req, { username: value, password }) {
@@ -73,11 +112,7 @@ export function openAccounts(db, { demo, embed }) {
     if (username && isDemo.get(username)) {
       return demo && localRequest(req) && password === demoPassword ? username : rejectLogin()
     }
-    const user = username && db.prepare('SELECT salt,password_hash FROM users WHERE username=?').get(username)
-    // Unknown names take as long as wrong passwords.
-    const hash = await hashPassword(password, user?.salt ?? randomBytes(16))
-    if (!user || !timingSafeEqual(hash, user.password_hash)) {rejectLogin()}
-    return username
+    return await matches(username, password) ? username : rejectLogin()
   }
 
   function sessionOf(req) {
@@ -87,30 +122,28 @@ export function openAccounts(db, { demo, embed }) {
     return { hash, user: db.prepare('SELECT username FROM sessions WHERE hash=? AND expires>?').get(hash, Date.now())?.username }
   }
 
+  /** The account this browser is signed in to. Rejects a tab that still shows another one. */
+  function identify(req) {
+    checkOrigin(req)
+    const { user } = sessionOf(req)
+    if (!user || user !== req.headers['x-account']) {reject(401, 'You are signed out.')}
+    return user
+  }
+
   return {
-    findUser,
-    /** Returns false when someone else has one of the names. */
+    findUser, identify,
+    hasDemoUsers: () => Boolean(db.prepare('SELECT 1 FROM demo_users').get()),
     addDemoUsers() {
-      if (demoUsers.some(({ username }) => findUser(username) && !isDemo.get(username))) {return false}
-      for (const { username } of demoUsers) {
-        if (findUser(username)) {continue}
+      for (const { username, name } of demoUsers) {
         // This random hash matches no password. Demo sign-in has its own check, for this computer only.
         addUser(username, randomBytes(16), randomBytes(64))
+        setProfile(username, { name, email: null })
         db.prepare('INSERT INTO demo_users VALUES (?)').run(username)
       }
-      return true
     },
     /** The folders demo users have from the start. Everyone else's list stays in their browser. */
     setDemoFolders(entries) {
-      db.exec('DELETE FROM demo_folders')
       for (const { person, id } of entries) {db.prepare('INSERT INTO demo_folders VALUES (?,?)').run(person, id)}
-    },
-    /** The account this browser is signed in to. Rejects a tab that still shows another one. */
-    identify(req) {
-      checkOrigin(req)
-      const { user } = sessionOf(req)
-      if (!user || user !== req.headers['x-account']) {reject(401, 'You are signed out.')}
-      return user
     },
     async handle(req, res, action) {
       const secure = checkOrigin(req)
@@ -119,7 +152,10 @@ export function openAccounts(db, { demo, embed }) {
       function setCookie(value, age) {
         res.setHeader('Set-Cookie', 'uduzgak=' + value + '; Path=/api/; HttpOnly; SameSite=Strict; Max-Age=' + age + (secure ? '; Secure' : ''))
       }
-      if (req.method === 'POST') {
+      if (req.method === 'POST' && Object.hasOwn(changes, action)) {
+        identify(req)
+        await changes[action](user, await readJson(req, 4096), session.hash)
+      } else if (req.method === 'POST') {
         const authenticate = { register, login }[action]
         if (!authenticate && action !== 'logout') {reject(404, 'Unknown request.')}
         const form = await readJson(req, 4096)
@@ -136,7 +172,8 @@ export function openAccounts(db, { demo, embed }) {
       }
       const local = localRequest(req)
       const folders = action === 'login' && isDemo.get(user) ? db.prepare('SELECT folder AS id FROM demo_folders WHERE username=? ORDER BY rowid').all(user) : undefined
-      sendJson(res, { username: user ?? null, folders, embed: embed && local, demo: demo && local && demoUsers.every(({ username }) => isDemo.get(username)) })
+      const profile = user ? db.prepare('SELECT name, email FROM users WHERE username=?').get(user) : {}
+      sendJson(res, { username: user ?? null, ...profile, folders, embed: embed && local, demo: demo && local })
     },
   }
 }

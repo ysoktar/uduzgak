@@ -1,12 +1,36 @@
 import { useState } from 'react'
 import { copyState } from './copies'
-import { useLive } from './hooks'
+import { messageOf, useLive } from './hooks'
 import { chooseFolder, forgetFolder, localPlace } from './local'
+import { Notice } from './ui'
 import { useWorkspace } from './workspace'
+
+/** The first page after creating an account. */
+export function FolderStep({ me, done }: { me: string; done: () => void }) {
+  const [error, setError] = useState<string>()
+  return <main className="sign-in">
+    <h1>Where should your files go?</h1>
+    <p>Choose a folder on this computer. Your lists, notes and chats are ordinary files in it, so they work without a server and without the internet.</p>
+    <p className="hint">Make a new folder, for example “uduzgak” in your documents. If you choose one that has other things in it, a folder “uduzgak” is made inside. The browser then asks whether this page may change files there.</p>
+    {error && <Notice alert>{error}</Notice>}
+    <div className="toolbar">
+      <button type="button" className="primary" autoFocus onClick={() => {
+        chooseFolder(me).then(chosen => {if (chosen) {done()}}, (error_: unknown) => setError(messageOf(error_)))
+      }}>Choose a folder</button>
+      <button type="button" className="quiet" onClick={done}>Not now</button>
+    </div>
+  </main>
+}
 
 /** Says what keeps the files on this computer from showing, and the button that fixes it. */
 export function FolderNotice() {
   const { me, folder: { state, name }, perform } = useWorkspace()
+  if (state === 'none') {
+    return <div className="notice first-step" role="status">
+      <span><strong>Choose where your files go</strong>An ordinary folder on this computer. You need no server for it.</span>
+      <button type="button" className="primary" onClick={() => {void perform(() => chooseFolder(me))}}>Choose a folder</button>
+    </div>
+  }
   if (state !== 'locked' && state !== 'missing') {return null}
   return <div className="notice" role="status">
     <span>{state === 'locked' ? 'The browser asks again before it opens your folder “' + name + '”.' : 'Your folder “' + name + '” is no longer where it was.'}</span>

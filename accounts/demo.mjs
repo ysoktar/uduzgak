@@ -1,9 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { kindOf } from '../shared/file-kinds.mjs'
 
-/** Raise this after changing the files in demo/, so people who tried an earlier demo get the new one. */
-export const demoVersion = 2
-
 const source = new URL('demo/', import.meta.url)
 
 /** Shared folders, and who has them in the root folder from the start. The password of the second one is robots-2027. */

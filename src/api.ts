@@ -34,6 +34,9 @@ export type Problem = 'setup' | 'offline' | 'missing' | 'closed' | 'password' | 
 /** "embed" is true on the computer that runs the app, which can keep files without a separate server. */
 export interface Account {
   username: string | null
+  /** Optional, and only visible to the person themselves. */
+  name?: string | null
+  email?: string | null
   /** The folders a demo user starts with. */
   folders?: Array<{ id: string }>
   embed: boolean
@@ -104,7 +107,9 @@ interface AccountAnswers {
 
 interface AccountChanges {
   'account/login': { body: { username: string; password: string }; answer: Account }
-  'account/register': { body: { username: string; password: string }; answer: Account }
+  'account/register': { body: { username: string; password: string; name: string; email: string }; answer: Account }
+  'account/profile': { body: { name: string; email: string }; answer: Account }
+  'account/password': { body: { current: string; password: string }; answer: Account }
   'account/logout': { body: object; answer: Account }
   'server-add': { body: { address: string } | { local: true; name: string }; answer: { id: string } }
   'server-address': { body: Place; answer: object }

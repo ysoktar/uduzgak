@@ -23,7 +23,7 @@ export function openHost({ directory, settings, app, key }) {
   let files = claimed && openFiles(directory, claimed)
 
   function claim({ server, user, name }) {
-    claimed = { id: server, owner: user, key }
+    claimed = { id: server, owner: user, key, app }
     publicKey = createPublicKey(key)
     mkdirSync(dirname(settings), { recursive: true })
     writeFileSync(settings + '.new', JSON.stringify(claimed, null, 2) + '\n', { mode: 0o600 })

@@ -22,7 +22,7 @@ Open the address it prints and choose a demo user:
 
 The password for all four is `uduzgak-demo`. Open a second one in a private window and watch changes arrive on both sides. Demo users only work on the computer that runs the app. Their files come from [accounts/demo](accounts/demo).
 
-A new account needs no server. The first file asks which folder on your computer to keep it in.
+A new account needs no server. The first step asks which folder on your computer to keep your files in. A name and an email address are optional, and only you can see them. Your account is behind your name at the bottom left.
 
 ## How it fits together
 
@@ -115,29 +115,31 @@ Anyone can run one, on a rented server, a Raspberry Pi or a computer at home. It
 cd file-server
 ```
 
+In the app, choose “New” → “Server”, give it a name and the address others will reach it at, and put the file you get, like `Home.server`, into the folder `file-server/setup`. It tells the server who it belongs to. It holds no password.
+
 Copy `example.env` to a file named `.env`, and fill in the copy. It explains each line. There are two ways to reach a server:
 
 - **A tunnel**, for a computer at home. The router needs no changes, and your home address stays private. At Cloudflare, create a tunnel, copy its token to `.env`, and add a published application with your domain and the service `http://files:4180`. Cloudflare can read what passes through it, and its free plan refuses uploads above 100 MB.
 - **Direct**, for a computer with its own public address. Point the domain at it, and open ports 80 and 443. [Caddy](https://caddyserver.com) gets the HTTPS certificate.
 
-Start it, and look at what it prints:
+Start it. It connects by itself, and `Name.server` in your root folder then has its settings, and can check whether others can reach it:
 
 ```bash
 docker compose up -d --build
 ```
 
+**Or connect with a link**, without a file. Set `WEBSITE` and `DOMAIN` in `.env`, start it, and open the link it prints:
+
 ```bash
 docker compose logs files
 ```
 
-The last command shows a link. If you created a `Name.server` file before, its page shows these steps too. Open the link, sign in and give the server a name. `Name.server` in your root folder has its settings, and can check whether others can reach it.
-
-Without Docker, `npm run server` does the same with Node.js alone. It takes these variables, and needs an HTTPS proxy in front to let others in:
+Without Docker, `npm run server -- Home.server` does the same with Node.js alone. It takes these variables, and needs an HTTPS proxy in front to let others in:
 
 | Variable | Meaning | Default |
 | --- | --- | --- |
-| `UDUZGAK_APP` | Address of the app. Only its pages may use the server | Required |
-| `UDUZGAK_ADDRESS` | Address of this server | `http://localhost:<PORT>` |
+| `UDUZGAK_APP` | Address of the app. Only its pages may use the server | From the `.server` file |
+| `UDUZGAK_ADDRESS` | Address of this server | From the `.server` file, or `http://localhost:<PORT>` |
 | `UDUZGAK_FILES` | Where the files are | `~/uduzgak-server/files` |
 | `UDUZGAK_SETTINGS` | Where its settings are | `~/uduzgak-server/settings` |
 | `UDUZGAK_ICE_SERVERS` | JSON array of STUN and TURN servers for calls outside your network | None |

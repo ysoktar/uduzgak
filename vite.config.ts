@@ -1,7 +1,9 @@
 import { defineConfig } from 'vitest/config'
+import { version } from './package.json' with { type: 'json' }
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
+  define: { 'import.meta.env.VITE_VERSION': JSON.stringify(version) },
   plugins: [react(), {
     name: 'uduzgak-server',
     apply: (_, { command }) => command === 'serve' && !process.env.VITEST,

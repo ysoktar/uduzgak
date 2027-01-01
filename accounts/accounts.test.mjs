@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, expect, it } from 'vitest'
@@ -73,23 +73,51 @@ it('offers demo users that share a folder, on this computer only', async () => {
   expect(readdirSync(app.files('demo-ada', 'Robot project'))).toContain('Budget.note')
 })
 
-const servers = async person => (await (await person.account('places')).json()).servers.map(({ id }) => id)
-
-it('replaces an older demo once, and leaves everyone else alone', async () => {
+it('gives new demo users to another version of the accounts', async () => {
   app = await startService({ demo: true })
-  const eve = await app.signUp('eve')
-  const signIn = async () => app.enter('login', { username: 'demo-ada', password: demoPassword })
-  const [before, own] = [await servers(await signIn()), await servers(eve)]
-  expect(before).toHaveLength(2)
+  const enter = () => app.enter('login', { username: 'demo-ada', password: demoPassword })
+  const ada = await enter()
+  await ada.call('delete', 'demo-ada/Robot project', {})
   app.restart()
-  expect(await servers(await signIn())).toEqual(before)
+  expect(await ada.status('people', 'demo-ada/Robot project')).toBe(404)
   const db = new DatabaseSync(join(app.directory, 'accounts.sqlite'))
-  db.exec('PRAGMA user_version=0')
+  db.exec('PRAGMA user_version=1')
   db.close()
   app.restart()
-  const after = await servers(await signIn())
-  expect(after).toHaveLength(2)
-  expect(after).not.toEqual(before)
-  expect(await servers(eve)).toEqual(own)
-  expect(existsSync(join(app.directory, 'servers', before[0], 'files', 'Robot project'))).toBe(true)
+  expect((await (await enter()).json('tree')).children.map(node => node.name)).toContain('Robot project')
+  expect((await app.send('account/register', { body: { username: 'demo-eve', password } })).status).toBe(400)
+})
+
+it('keeps an optional name and email for the person alone, and changes the password', async () => {
+  app = await startService()
+  const send = (path, cookie, body, as = 'ada') => app.send('account' + path, { cookie, body, headers: { 'X-Account': as } })
+  expect((await app.send('account/register', { body: { username: 'zoe', password, email: 'nope' } })).status).toBe(400)
+  const ada = await app.enter('register', { username: 'ada', password, name: ' Ada L ', email: 'ada@example.com' })
+  expect(await (await send('', ada.cookie)).json()).toMatchObject({ username: 'ada', name: 'Ada L', email: 'ada@example.com' })
+  const bob = await app.enter('register', { username: 'bob', password })
+  expect(await (await bob.account('user?name=ada')).json()).toEqual({ username: 'ada' })
+  expect(await (await send('/profile', ada.cookie, { name: '', email: '' })).json()).toMatchObject({ username: 'ada', name: null, email: null })
+  expect((await send('/profile', ada.cookie, { name: 'x' }, 'bob')).status).toBe(401)
+  expect((await send('/profile', '', { name: 'x' })).status).toBe(401)
+  const phone = await app.enter('login', { username: 'ada', password })
+  const next = 'another long password'
+  expect((await send('/password', ada.cookie, { current: 'wrong password', password: next })).status).toBe(403)
+  expect((await send('/password', ada.cookie, { current: password, password: 'short' })).status).toBe(400)
+  expect((await send('/password', ada.cookie, { current: password, password: next })).status).toBe(200)
+  expect((await ada.account('places')).status).toBe(200)
+  expect((await phone.account('places')).status).toBe(401)
+  await expect(app.enter('login', { username: 'ada', password })).rejects.toThrow('401')
+  await app.enter('login', { username: 'ada', password: next })
+})
+
+it('starts empty when the accounts are from another version, and leaves files alone', async () => {
+  app = await startService()
+  await app.signUp('ada')
+  const files = app.files('ada')
+  const db = new DatabaseSync(join(app.directory, 'accounts.sqlite'))
+  db.exec('PRAGMA user_version=1')
+  db.close()
+  app.restart()
+  await expect(app.enter('login', { username: 'ada', password })).rejects.toThrow('401')
+  expect(readdirSync(files)).toEqual(['My files.server'])
 })

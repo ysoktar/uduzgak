@@ -80,7 +80,8 @@ async function keep(me: string, next: Folder) {
 
 /** Asks for a folder, the first time, or for permission to use it again. Needs a click. Returns false when the person cancels. */
 export async function chooseFolder(me: string, another = false): Promise<boolean> {
-  const known = folder
+  // Another person may have been signed in here before.
+  const known = person === me ? folder : undefined
   if (known && !another) {
     const allowed = await known.requestPermission?.({ mode: 'readwrite' }) ?? 'granted'
     if (allowed !== 'granted') {return false}
