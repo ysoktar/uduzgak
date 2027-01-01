@@ -262,10 +262,10 @@ function rememberNames(me: string, seen: Array<Connected>) {
 
 /** Takes over a server with the key it shows. From then on it only accepts this account as its owner. */
 export async function connectServer(me: string, { name, address, key }: { name: string; address: string; key: string }) {
-  const { id } = await changeAccount('server-add', { address })
+  const { id, token } = await changeAccount('server-add', { address })
   try {
     setServer(id, address, me)
-    await change('claim', id, { code: key, name })
+    await change('claim', id, { code: key, name, token })
   } catch (error) {
     await changeAccount('server-remove', { id })
     throw error

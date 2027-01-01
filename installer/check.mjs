@@ -1,0 +1,71 @@
+/**
+ * Installs dist/uduzgak-server.exe on this Windows computer, uses it like a person would, and removes it again.
+ * Only for a computer that does not have the server yet. Needs the internet, because it opens a real tunnel.
+ */
+import assert from 'node:assert/strict'
+import { execFileSync, spawn } from 'node:child_process'
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { startService } from '../test/server.mjs'
+import { findRunning } from './program.mjs'
+import { folder, program } from './windows.mjs'
+
+assert.ok(!existsSync(folder), 'There is a server on this computer already')
+const base = mkdtempSync(join(tmpdir(), 'uduzgak-check-'))
+const service = await startService()
+const env = { ...process.env, UDUZGAK_BASE: base, UDUZGAK_APP: service.url, UDUZGAK_QUIET: '1' }
+const say = text => process.stdout.write(text + '\n')
+
+async function until(what, check, seconds = 60) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end;) {
+    const found = await check()
+    if (found) {
+      say('ok  ' + what)
+      return found
+    }
+    await new Promise(resolve => {setTimeout(resolve, 500)})
+  }
+  throw new Error('Never happened: ' + what)
+}
+const run = (file, ...args) => spawn(file, args, { env, detached: true, stdio: 'ignore' }).unref()
+const startup = () => {
+  try {return execFileSync('reg', ['query', String.raw`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`, '/v', 'uduzgak server']).toString()}
+  catch {return ''}
+}
+
+try {
+  const ada = await service.signUp('ada', { server: false })
+  run(join(import.meta.dirname, '..', 'dist', 'uduzgak-server.exe'))
+  const first = await until('it installs itself and runs', () => findRunning(base))
+  const page = async () => (await fetch((await findRunning(base)).url)).text()
+  assert.ok(existsSync(program))
+  assert.match(startup(), /uduzgak-server\.exe" --start/)
+  const link = new URLSearchParams(await until('the page has the link with the key', async () => (await page()).replaceAll('&#38;', '&').match(/#(setup=[^"]+)/)?.[1], 120))
+  const address = link.get('address')
+  assert.match(address, /^https:\/\/[a-z\d-]+\.trycloudflare\.com$/)
+  assert.ok((await fetch(address + '/api/hello')).ok)
+
+  const { id, token } = await (await ada.account('server-add', { address })).json()
+  const { pass } = await (await ada.account('pass?server=' + id)).json()
+  const claimed = await fetch(address + '/api/claim', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pass }, body: JSON.stringify({ code: link.get('setup'), name: 'Home', token }),
+  })
+  assert.equal(claimed.status, 200)
+  await until('it belongs to the account', async () => (await page()).includes('belongs to ada'))
+
+  await fetch(first.url + 'quit', { method: 'POST' })
+  await until('it stops', async () => !await findRunning(base))
+  run(program, '--start')
+  await until('it tells the account its new address', async () => {
+    const [server] = (await (await ada.account('places')).json()).servers
+    return server.address !== address
+  }, 120)
+
+  run(program, '--remove')
+  await until('it removes itself', () => !existsSync(folder) && !startup(), 30)
+  assert.ok(existsSync(join(base, 'files')), 'The files stay')
+} catch (error) {
+  say(existsSync(join(base, 'log.txt')) ? readFileSync(join(base, 'log.txt'), 'utf8') : 'It wrote no log')
+  throw error
+} finally {await service.stop()}

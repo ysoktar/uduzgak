@@ -1,8 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { openHost } from './host.mjs'
+import { readSettings, setupLink, startServer } from './start.mjs'
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)).toString())
 
@@ -22,43 +21,19 @@ function originOf(name, value) {
 
 const base = join(homedir(), 'uduzgak-server')
 const settings = join(UDUZGAK_SETTINGS || join(base, 'settings'), 'server.json')
-const known = existsSync(settings) ? JSON.parse(readFileSync(settings).toString()) : undefined
-const app = originOf('UDUZGAK_APP', UDUZGAK_APP || known?.app || 'https://uduzgak.com')
+const app = originOf('UDUZGAK_APP', UDUZGAK_APP || readSettings(settings)?.app || 'https://uduzgak.com')
 // Inside Docker it cannot know how others reach it.
 const address = UDUZGAK_ADDRESS ? originOf('UDUZGAK_ADDRESS', UDUZGAK_ADDRESS) : HOST === '127.0.0.1' ? 'http://localhost:' + port : ''
 
-async function accountKey() {
-  for (;;) {
-    try {
-      const response = await fetch(app + '/api/key')
-      if (response.ok) {return (await response.json()).key}
-    } catch { /* Try again below. */ }
-    print('Waiting for ' + app + '…')
-    await new Promise(resolve => {setTimeout(resolve, 5000)})
-  }
-}
-
-const host = openHost({
-  // Once it has an owner it knows the key, and starts without the account service.
-  app, key: known ? undefined : await accountKey(),
-  directory: UDUZGAK_FILES || join(base, 'files'),
-  settings,
+const server = await startServer({
+  app, files: UDUZGAK_FILES || join(base, 'files'), settings, hostname: HOST, port,
+  waiting: () => print('Waiting for ' + app + '…'),
 })
-const server = createServer((req, res) => {void host.handle(req, res, req.url)})
-server.listen(port, HOST, () => {
-  print('uduzgak server ' + version + ' runs on ' + (address || 'port ' + port))
-  if (host.claimed) {
-    print('It belongs to ' + host.claimed.owner + '.')
-    return
-  }
-  const link = app + '/#setup=' + host.code + (address && '&address=' + encodeURIComponent(address))
+print('uduzgak server ' + version + ' runs on ' + (address || 'port ' + port))
+const { host } = server
+if (host.claimed) {print('It belongs to ' + host.claimed.owner + '.')}
+else {
   print('\nIt needs an owner. Open ' + app + ', choose New and then Server, and paste this key:\n\n  ' + host.code +
-    '\n\nOr open this link, which has the key in it:\n\n  ' + link + '\n\nKeep both to yourself until it is connected.\n')
-})
-for (const signal of ['SIGINT', 'SIGTERM']) {
-  process.once(signal, () => {
-    host.close()
-    server.close()
-    server.closeAllConnections()
-  })
+    '\n\nOr open this link, which has the key in it:\n\n  ' + setupLink(app, host.code, address) + '\n\nKeep both to yourself until it is connected.\n')
 }
+for (const signal of ['SIGINT', 'SIGTERM']) {process.once(signal, () => server.close())}

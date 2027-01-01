@@ -24,8 +24,8 @@ export function openHost({ directory, settings, app, key }) {
   const limit = createLimiter(20)
   let files = claimed && openFiles(directory, claimed)
 
-  function claim({ server, user, name }) {
-    claimed = { id: server, owner: user, key, app }
+  function claim({ server, user, name, token }) {
+    claimed = { id: server, owner: user, key, app, token }
     publicKey = createPublicKey(key)
     mkdirSync(dirname(settings), { recursive: true })
     writeFileSync(settings + '.new', JSON.stringify(claimed, null, 2) + '\n', { mode: 0o600 })
@@ -66,7 +66,7 @@ export function openHost({ directory, settings, app, key }) {
           const input = await readJson(req, 4096)
           if (claimed) {reject(409, 'This server already belongs to ' + claimed.owner + '.')}
           if (readKey(input.code) !== code) {reject(403, 'That is not the key of this server. It makes a new one each time it starts, so use the last one it showed.')}
-          claim({ ...pass, name: typeof input.name === 'string' && input.name.trim() ? input.name : 'My files' })
+          claim({ ...pass, token: typeof input.token === 'string' ? input.token : undefined, name: typeof input.name === 'string' && input.name.trim() ? input.name : 'My files' })
           return sendJson(res, {})
         }
         if (!claimed) {reject(409, 'This server is not set up yet. Connect it with the key it shows.')}

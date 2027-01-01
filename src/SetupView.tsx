@@ -76,30 +76,65 @@ function Connect({ file, stored, link }: { file?: Node; stored: string; link: UR
   </section>
 }
 
-const places = [{ id: 'home', name: 'At home' }, { id: 'rented', name: 'Rented server' }] as const
+const installer = '/uduzgak-server.exe'
+
+/** Only the website has the program for Windows. Undefined while asking. */
+function useInstaller() {
+  const [found, setFound] = useState<boolean>()
+  useEffect(() => {
+    let current = true
+    const tell = (answer: boolean) => {if (current) {setFound(answer)}}
+    fetch(installer, { method: 'HEAD' }).then(
+      response => tell(response.ok && (response.headers.get('Content-Type') ?? '').startsWith('application/')), () => tell(false))
+    return () => {current = false}
+  }, [])
+  return found
+}
+
+function WindowsSteps() {
+  return <>
+    <p><a className="button primary" href={installer + '?v=' + import.meta.env.VITE_VERSION} download>Download for Windows</a></p>
+    <ol className="steps">
+      <li>Open the file you downloaded. Windows does not know it yet, so it may warn you. Choose <strong>More info</strong> and then <strong>Run anyway</strong>.</li>
+      <li>A page opens in your browser. Wait until it says that the server is ready.</li>
+      <li>Choose <strong>Connect it to my account</strong>.</li>
+    </ol>
+    <p>It starts with Windows from now on. Others can open what you share while that computer is on. You can remove it like any other app.</p>
+  </>
+}
+
+function DockerSteps({ home }: { home: boolean }) {
+  const website = location.origin === 'https://uduzgak.com' ? '' : '\nWEBSITE=' + location.origin
+  return <>
+    <ol className="steps">
+      <li>Install <a href="https://docs.docker.com/get-docker/" target="_blank" rel="noreferrer">Docker</a> on that computer, and open it.</li>
+      <li>Download <a href="https://github.com/ysoktar/uduzgak/archive/refs/heads/main.zip">uduzgak</a> there, and unpack it.</li>
+      {home ? <li>Give it an address. At <a href="https://one.dash.cloudflare.com/" target="_blank" rel="noreferrer">Cloudflare</a>, create a tunnel and copy its token. Add your address to the tunnel, with the service <code>http://files:4180</code>.</li>
+        : <li>Point your address at that server, where you bought the domain. Ports 80 and 443 have to be open.</li>}
+      <li>In its folder <strong>file-server</strong>, copy the file <code>example.env</code>, name the copy <code>.env</code>, and fill in these lines:
+        <pre className="plain">{(home ? 'COMPOSE_PROFILES=tunnel\nTUNNEL_TOKEN=the token you copied' : 'COMPOSE_PROFILES=direct\nDOMAIN=files.example.com') + website}</pre></li>
+      <li>Open a terminal in that folder, and start the server:<pre className="plain">docker compose up -d --build</pre></li>
+      <li>Let it show its key, and copy that:<pre className="plain">docker compose logs files</pre></li>
+    </ol>
+    <p>It also shows a link. Opening that fills in the key for you.</p>
+  </>
+}
 
 /** How to get a server running, for someone who never did. */
 function Steps() {
-  const [at, setAt] = useState<'home' | 'rented'>('home')
-  const website = location.origin === 'https://uduzgak.com' ? '' : '\nWEBSITE=' + location.origin
+  const hasInstaller = useInstaller()
+  const [chosen, setChosen] = useState<string>()
+  if (hasInstaller === undefined) {return null}
+  const places = [...hasInstaller ? [{ id: 'windows', name: 'Windows' }] : [], { id: 'home', name: hasInstaller ? 'Mac or Linux' : 'At home' }, { id: 'rented', name: 'Rented server' }]
+  const at = chosen ?? places[0].id
   return <section aria-labelledby="steps-title">
     <h2 id="steps-title">Start your server</h2>
     <p>It is a program on a computer that stays on. If it runs already, go on below.</p>
     <div className="toolbar"><fieldset className="switch">
       <legend className="hidden">Where it runs</legend>
-      {places.map(({ id, name }) => <label key={id}><input type="radio" name="at" checked={at === id} onChange={() => setAt(id)} />{name}</label>)}
+      {places.map(({ id, name }) => <label key={id}><input type="radio" name="at" checked={at === id} onChange={() => setChosen(id)} />{name}</label>)}
     </fieldset></div>
-    <ol className="steps">
-      <li>Install <a href="https://docs.docker.com/get-docker/" target="_blank" rel="noreferrer">Docker</a> on that computer, and open it.</li>
-      <li>Download <a href="https://github.com/ysoktar/uduzgak/archive/refs/heads/main.zip">uduzgak</a> there, and unpack it.</li>
-      {at === 'home' ? <li>Give it an address. At <a href="https://one.dash.cloudflare.com/" target="_blank" rel="noreferrer">Cloudflare</a>, create a tunnel and copy its token. Add your address to the tunnel, with the service <code>http://files:4180</code>.</li>
-        : <li>Point your address at that server, where you bought the domain. Ports 80 and 443 have to be open.</li>}
-      <li>In its folder <strong>file-server</strong>, copy the file <code>example.env</code>, name the copy <code>.env</code>, and fill in these lines:
-        <pre className="plain">{(at === 'home' ? 'COMPOSE_PROFILES=tunnel\nTUNNEL_TOKEN=the token you copied' : 'COMPOSE_PROFILES=direct\nDOMAIN=files.example.com') + website}</pre></li>
-      <li>Open a terminal in that folder, and start the server:<pre className="plain">docker compose up -d --build</pre></li>
-      <li>Let it show its key, and copy that:<pre className="plain">docker compose logs files</pre></li>
-    </ol>
-    <p>It also shows a link. Opening that fills in the key for you.</p>
+    {at === 'windows' ? <WindowsSteps /> : <DockerSteps home={at === 'home'} />}
   </section>
 }
 

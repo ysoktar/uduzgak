@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { openHost } from '../server/host.mjs'
 import { localRequest, readJson, reject, respond, sendJson } from '../server/http.mjs'
-import { signPass } from '../server/passes.mjs'
+import { readServer, signPass, signServer } from '../server/passes.mjs'
 import { createLimiter } from '../server/passwords.mjs'
 import { openAccounts } from './accounts.mjs'
 import { demoUsers } from '../shared/demo-users.mjs'
@@ -52,7 +52,8 @@ export function openService({
   const accounts = openAccounts(db, { demo, embed })
   const places = openDirectory(db)
   const privateKey = loadKey(join(directory, 'pass-key.pem'))
-  const key = createPublicKey(privateKey).export({ type: 'spki', format: 'pem' })
+  const publicKey = createPublicKey(privateKey)
+  const key = publicKey.export({ type: 'spki', format: 'pem' })
   const limitChecks = createLimiter(10)
 
   function openEmbedded(id) {
@@ -120,7 +121,10 @@ export function openService({
   }
   const actions = {
     'server-add'({ req, user, input }) {
-      if (!input.local) {return { id: places.addServer(places.readAddress(input.address), user) }}
+      if (!input.local) {
+        const id = places.addServer(places.readAddress(input.address), user)
+        return { id, token: signServer(privateKey, id) }
+      }
       if (!embed || !localRequest(req)) {reject(403, 'Files can only be kept here on the computer that runs uduzgak.')}
       return { id: addEmbedded(user, typeof input.name === 'string' ? input.name : 'My files').id }
     },
@@ -163,6 +167,12 @@ export function openService({
         if (name === 'account') {return accounts.handle(req, res, action)}
         // Servers fetch this once, to recognize the passes signed here.
         if (name === 'key') {return sendJson(res, { key })}
+        // A server at home gets a new address now and then, also while its owner is away.
+        if (name === 'address' && req.method === 'POST') {
+          const { token, address } = await readJson(req, 4096)
+          places.moveServer(readServer(publicKey, token) ?? reject(401, 'That is not from a server.'), places.readAddress(address))
+          return sendJson(res, {})
+        }
         const user = accounts.identify(req)
         const operations = req.method === 'POST' ? actions : views
         if (!Object.hasOwn(operations, name)) {reject(404, 'Unknown request.')}

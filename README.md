@@ -116,7 +116,19 @@ What is on your servers is there as soon as you sign in. What is only on your co
 
 ## Run a file server
 
-Anyone can run one, on a rented server, a Raspberry Pi or a computer at home. It has to stay on, and it needs a domain. It only needs this repository and [Docker](https://docs.docker.com/get-docker/). Everything is in [file-server](file-server), so go there first:
+Anyone can run one, on a rented server, a Raspberry Pi or a computer at home. Others can open what you share while it is on.
+
+### On Windows
+
+In the app, “New” → “Server” has a download. Open it, and choose “Connect it to my account” on the page that appears. That is all: there is no Docker, no terminal and no administrator. Windows warns about it, because the program is not signed yet.
+
+It installs itself for you only, starts with Windows, and gets a free address from Cloudflare. That address changes at times, and the server tells the app. Cloudflare means these for trying things out and promises nothing, so for work that matters, enter your own domain on the page of the server. “uduzgak server” in the Start menu opens that page, and only this computer can. To update, download it again and open it. To remove it, use the page or the Windows settings. Your files stay in `uduzgak-server` in your user folder.
+
+`npm run installer` makes the program, `dist/uduzgak-server.exe`, on any system. It is Node.js with the code of [server](server) and [installer](installer) in it. The Docker setup of the website does this too. Set the build argument `UDUZGAK_APP` if your website is not `https://uduzgak.com`.
+
+### With Docker
+
+This needs a domain, this repository and [Docker](https://docs.docker.com/get-docker/). Everything is in [file-server](file-server), so go there first:
 
 ```bash
 cd file-server

@@ -175,16 +175,17 @@ Each step works by itself and is checked in a real browser before the next one.
 7. **Local from the start.** Built. A folder on your computer, no server needed, and copies of what servers have.
 8. **Later.** Changes made while a server is off, an installer, and servers that work without our account service.
 
-## Later: a server on the same computer
+## Later: the server for Windows
 
-Someone who runs the server on the computer they use the app on should have less to do. Nothing is decided yet. Ideas:
+It installs itself, connects with one click and gets an address on its own. What is left:
 
-- The app finds the server at `localhost`, so nobody types its address.
-- Starting the server opens the link with the key in the browser, so there is nothing to paste.
-- An installer for Windows and Mac does all of it, without Docker or a terminal.
-- The server could use the folder the app already keeps files in, instead of a second copy of them.
+- Sign the program, so Windows stops warning about it. That needs a certificate, which costs money each year.
+- An address that stays, without an account at Cloudflare. The free ones are for trying things out.
+- Update itself, instead of being downloaded again.
+- The same for Mac.
+- On the computer the app is used on, share the folder the app already keeps files in, instead of a second copy of them.
 
-Others still need an address to reach it, so the tunnel or domain stays a separate step for when you first share something. Being on the same computer must not be enough to claim a server: other programs and web pages can reach `localhost` too.
+Being on the same computer must not be enough to claim a server: other programs and web pages can reach `localhost` too. So its page has a secret address.
 
 ## Next: changes made while a server is off
 

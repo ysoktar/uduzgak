@@ -4,7 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npx vite build
+# The server for Windows, which people download from the website. It opens the address in UDUZGAK_APP.
+ARG UDUZGAK_APP=https://uduzgak.com
+RUN npx vite build && node installer/build.mjs
 
 FROM node:24-alpine AS app
 WORKDIR /app

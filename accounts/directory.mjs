@@ -92,6 +92,10 @@ export function openDirectory(db) {
       owned(id, user)
       db.prepare('UPDATE servers SET address=? WHERE id=?').run(address, id)
     },
+    /** For a server that proved which one it is. */
+    moveServer(id, address) {
+      if (!db.prepare('UPDATE servers SET address=? WHERE id=?').run(address, id).changes) {reject(404, 'This server is no longer connected to an account.')}
+    },
     /** Its files stay on the disk. */
     removeServer(id, user) {
       owned(id, user)
