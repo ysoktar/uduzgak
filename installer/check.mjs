@@ -65,7 +65,7 @@ try {
   Object.assign(offer, openInstaller(dist('newer.exe'), '99.0.0'))
   run(program, '--start')
   await until('it updates itself', async () => (await findRunning(base))?.version === '99.0.0', 120)
-  assert.match(await page(), /ada/)
+  await until('it still belongs to the account', async () => (await page()).includes('ada'))
   await until('it tells the account its new address', async () => {
     const [server] = (await (await ada.account('places')).json()).servers
     return server.address !== address
