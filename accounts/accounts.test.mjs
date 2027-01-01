@@ -57,12 +57,12 @@ it('offers demo users that share a folder, on this computer only', async () => {
   app = await startService({ demo: true })
   const [ada, bob, cem] = await Promise.all(['demo-ada', 'demo-bob', 'demo-cem']
     .map(username => app.enter('login', { username, password: demoPassword })))
-  expect((await ada.json('tree')).children.map(node => node.name)).toEqual(['Diary.note', 'Groceries.list', 'Home', 'My files.server', 'Robot project'])
-  const { id } = (await ada.json('server')).folders[0]
+  expect((await ada.json('tree')).children.map(node => node.name)).toEqual(['Café opening', 'Diary.note', 'Groceries.list', 'Home', 'My files.server', 'Robot project', 'Start here.md'])
+  const { id } = (await ada.json('tree')).children.find(node => node.name === 'Robot project')
   expect((await bob.connect('demo-ada', id)).node.children.map(node => node.name)).toEqual(['General.chat', 'Hardware', 'Meetings', 'People.people', 'Plan.md', 'Software', 'Tasks.list'])
   expect((await ada.json('list', 'demo-ada/Robot project/Tasks.list')).tasks[0].due).toMatch(/^\d{4}-\d\d-\d\d$/)
   const { messages } = await bob.json('chat', 'demo-ada/Robot project/General.chat')
-  expect(messages).toHaveLength(12)
+  expect(messages).toHaveLength(14)
   expect(messages.at(-1).created).toBeLessThan(Date.now())
   const list = 'demo-ada/Robot project/Tasks.list'
   expect(await bob.status('list', list, { add: { title: 'Hi' } })).toBe(200)

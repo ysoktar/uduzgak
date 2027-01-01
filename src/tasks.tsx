@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { CSSProperties, DragEvent, ReactNode } from 'react'
 import { maxTitle } from '../shared/task-list.mjs'
-import type { Status, Task, TaskEdit, TaskFields } from '../shared/task-list.mjs'
+import type { Section, Status, Task, TaskEdit, TaskFields } from '../shared/task-list.mjs'
 import { dueDate, inDays, isoDate } from './format'
 import { Icon } from './icons'
 import type { IconName } from './icons'
@@ -22,6 +22,9 @@ export interface TaskViewProps {
   keyOf: (task: Task) => number
   /** Who can be assigned. */
   names: Array<string>
+  sections: Array<Section>
+  /** Directly below a task, also those that a filter hides. */
+  subtasksOf: (task: Task) => Array<Task>
 }
 
 /** Two letters and a color, so a few people fit where one name would. */
@@ -48,10 +51,17 @@ export function everyone(names: Array<string>, { assignees = [] }: Pick<TaskFiel
   return [...new Set([...names, ...assignees])]
 }
 
-export function Tags({ task }: { task: Task }) {
+/** "2/5" for a task with five subtasks, two of them done. */
+export function progressOf(subtasks: Array<Task>) {
+  return subtasks.length ? subtasks.filter(({ status }) => status === 'done').length + '/' + subtasks.length : undefined
+}
+
+export function Tags({ task, progress, section }: { task: Task; progress?: string; section?: string }) {
   const due = task.due ? dueDate(task.due) : undefined
   const late = due?.late && task.status !== 'done'
   return <span className="tags">
+    {section && <span>{section}</span>}
+    {progress && <span title="Subtasks done"><Icon name="list" />{progress}</span>}
     {task.priority && <span data-priority={task.priority}><Icon name="flag" />{task.priority === 'high' ? 'High' : 'Low'}</span>}
     {due && <span data-late={late}><Icon name="date" />{late && 'Late, '}{due.label}</span>}
     {task.assignees && <span><Badges names={task.assignees} /></span>}
@@ -143,7 +153,7 @@ export function Fields({ task, names, set }: { task: Details & { status?: Status
   </span>
 }
 
-export type NewTask = Omit<TaskFields, 'status'>
+export type Draft = Omit<TaskFields, 'status'>
 
 /** Several lines, such as a pasted list, become several tasks. */
 function readLines(text: string) {
@@ -153,7 +163,7 @@ function readLines(text: string) {
 interface AddProps {
   label: string
   /** Returns nothing when the task could not be added. */
-  add: (task: NewTask) => Promise<string | undefined>
+  add: (task: Draft) => Promise<string | undefined>
   /** Shows the date, person and priority too. */
   names?: Array<string>
 }
@@ -196,8 +206,13 @@ export function AddForm({ label, add, names, one = false, close }: AddProps & { 
       void save(!one)
     }}
     onBlur={event => {if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {void save(false)}}}>
-    <input ref={input} aria-label={label} placeholder="New task" autoFocus maxLength={maxTitle} autoComplete="off" value={title} onChange={event => setTitle(event.target.value)}
-      onKeyDown={event => {if (event.key === 'Escape') {close()}}}
+    <input ref={input} aria-label={label} placeholder={label.includes('subtask') ? 'New subtask' : 'New task'} autoFocus maxLength={maxTitle} autoComplete="off" value={title} onChange={event => setTitle(event.target.value)}
+      onKeyDown={event => {
+        if (event.key !== 'Escape') {return}
+        // Otherwise it also closes the panel this is in.
+        event.preventDefault()
+        close()
+      }}
       onPaste={event => {
         const lines = readLines(event.clipboardData.getData('text'))
         if (one || lines.length < 2) {return}

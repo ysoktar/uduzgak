@@ -1,0 +1,17 @@
+## Book
+
+- [x] Rooms in the old town @demo-dia
+- [/] Mountain hut !high @demo-ada due:{{day 2}}
+    They only answer the phone in the morning.
+- [ ] Car @demo-bob due:{{day 10}}
+    - [x] Ask for two prices
+    - [ ] Add Cem as a second driver @demo-cem
+
+## Pack
+
+- [ ] Tent @demo-cem
+- [ ] First aid kit @demo-dia
+- [ ] Food for the first day
+    - [ ] Bread and cheese @demo-ada
+    - [ ] Something sweet @demo-bob
+- [ ] Guitar !low @demo-bob

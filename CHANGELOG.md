@@ -2,6 +2,16 @@
 
 The version is in `package.json`, on the account page, and in what a server prints. The middle number goes up when something new arrives, the last one for fixes.
 
+## 0.5.0
+
+- A task can have subtasks. Its row counts how many are done and folds them away.
+- Sections group the tasks of a list. In the file they are headings.
+- Pointing at a task highlights the whole task.
+- Documents show tables.
+- The root folder stays in view while the file tree scrolls.
+- Long titles stay inside their day in the calendar.
+- The demo is larger: a robot project, a competition, a café opening, a band and a trip.
+
 ## 0.4.0
 
 - Click the title of a task to change it. Enter goes on with a new task below it.

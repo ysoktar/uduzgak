@@ -120,7 +120,7 @@ const journeys = {
     await page.getByLabel('/', { exact: true }).check()
     await button(page, 'Move').click()
     await page.waitForURL('**/#/Packing.note')
-    assert.deepEqual(readdirSync(server.files('demo-bob')).sort(), ['Band', 'Ideas.note', 'My files.server', 'Packing.note', 'Reading.list', 'Trips'])
+    assert.deepEqual(readdirSync(server.files('demo-bob')).sort(), ['Band', 'Ideas.note', 'My files.server', 'Packing.note', 'Reading.list', 'Summer trip', 'Trips'])
 
     await choose(page, 'Packing.note', 'Delete')
     await page.waitForURL('**/#/')
@@ -217,7 +217,7 @@ const journeys = {
 
     await files.getByRole('img', { name: 'Shared by demo-ada, view only' }).waitFor()
     const own = ada.getByRole('navigation', { name: 'Files' })
-    await own.getByRole('img', { name: 'Shared with 2 people' }).waitFor()
+    await own.getByRole('link', { name: 'Robot project' }).getByRole('img', { name: 'Shared with 2 people' }).waitFor()
     await own.getByRole('link', { name: 'Budget.note' }).getByRole('img', { name: 'Private' }).waitFor()
     await ada.goto(server.url + project + 'People.people')
     await ada.getByLabel('Budget.note', { exact: true }).selectOption('Can view')
@@ -259,6 +259,7 @@ const journeys = {
 
   /** Tasks as a list and as a board, stored as Markdown. */
   async tasks({ user, server }) {
+    writeFileSync(server.files('demo-ada', 'Robot project', 'Tasks.list'), '- [ ] Order motors\n- [ ] Test the battery @demo-ada due:2030-01-02\n- [ ] Print the wheels !low\n- [x] Pick a frame\n')
     const ada = await user('demo-ada', project + 'Tasks.list')
     const bob = await user('demo-bob', '#join=' + server.robot)
     await bob.getByRole('main').getByRole('link', { name: 'Tasks.list' }).click()
@@ -337,6 +338,63 @@ const journeys = {
     const text = readFileSync(server.files('demo-ada', 'Robot project', 'Tasks.list'), 'utf8')
     assert.match(text, /- \[\/\] Print the wheels\n {4}Black\n {4}- \\\[ \] not a task\n- \[ \] Test the battery @demo-ada due:/)
     assert.match(text, /- \[x\] Paint the frame !high @demo-bob due:2030-02-01\n$/)
+  },
+  async outline({ user, server }) {
+    const path = server.files('demo-ada', 'Robot project', 'Tasks.list')
+    writeFileSync(path, '- [ ] Order\n- [ ] Test\n- [ ] Print\n')
+    const ada = await user('demo-ada', project + 'Tasks.list')
+    const onDisk = async text => {
+      for (let wait = 0; wait < 50 && readFileSync(path, 'utf8') !== text; wait++) {await ada.waitForTimeout(100)}
+      assert.equal(readFileSync(path, 'utf8'), text)
+    }
+    const check = name => ada.getByRole('checkbox', { name, exact: true })
+    await choose(ada, 'Order', 'Add a subtask')
+    for (const word of ['Compare', 'Send !high']) {
+      await ada.getByRole('textbox', { name: 'Add a subtask' }).fill(word)
+      await ada.keyboard.press('Enter')
+    }
+    await check('Send').waitFor()
+    await ada.keyboard.press('Escape')
+    await check('Compare').click()
+    const count = ada.getByRole('button', { name: /subtasks of Order done/ })
+    await count.filter({ hasText: '1/2' }).click()
+    await check('Compare').waitFor({ state: 'detached' })
+    // The filter finds what is folded.
+    await ada.getByLabel('Filter tasks').fill('compare')
+    await check('Compare').waitFor()
+    assert.equal(await ada.getByRole('checkbox').count(), 2)
+    await ada.getByLabel('Filter tasks').fill('')
+    await count.click()
+
+    await button(ada, 'Add a section').click()
+    await ada.getByLabel('Name of the new section').fill('Later')
+    await ada.keyboard.press('Enter')
+    await button(ada, 'Add a task to Later').click()
+    await ada.getByRole('textbox', { name: 'Add a task to Later' }).fill('Paint')
+    await ada.keyboard.press('Enter')
+    await ada.keyboard.press('Escape')
+    await ada.getByRole('listitem').filter({ has: check('Order') }).dragTo(ada.getByRole('heading', { name: 'Later' }))
+    await onDisk('- [ ] Test\n- [ ] Print\n\n## Later\n\n- [ ] Paint\n- [ ] Order\n    - [x] Compare\n    - [ ] Send !high\n')
+    await choose(ada, 'Print', 'Put under “Test”')
+    await onDisk('- [ ] Test\n    - [ ] Print\n\n## Later\n\n- [ ] Paint\n- [ ] Order\n    - [x] Compare\n    - [ ] Send !high\n')
+    await choose(ada, 'Order', 'Delete')
+    await check('Order').waitFor({ state: 'detached' })
+    await button(ada, 'Undo').click()
+    await check('Send').waitFor()
+
+    await button(ada.getByRole('heading', { name: 'Later' }), 'Later').click()
+    await ada.getByLabel('New name for Later').fill('Soon')
+    await ada.keyboard.press('Enter')
+    await ada.getByText('Board', { exact: true }).click()
+    await ada.getByRole('button', { name: /Order.*Soon.*1\/2/ }).click()
+    const panel = ada.getByRole('dialog')
+    await button(panel, 'Add a subtask').click()
+    await ada.keyboard.type('Unpack')
+    await ada.keyboard.press('Enter')
+    await ada.keyboard.press('Escape')
+    await panel.getByRole('checkbox', { name: 'Unpack' }).waitFor()
+    await panel.getByLabel('Section').selectOption('None')
+    await onDisk('- [ ] Test\n    - [ ] Print\n- [ ] Order\n    - [x] Compare\n    - [ ] Send !high\n    - [ ] Unpack\n\n## Soon\n\n- [ ] Paint\n')
   },
 
   /** Two people type in one document. Nobody's text disappears. */
@@ -475,7 +533,7 @@ const journeys = {
     // Bob does nothing. The folder comes back from its new server.
     await bob.waitForURL(url => /@.*Robot%20project/.test(url.hash) && !url.hash.startsWith(server.shared.slice(0, -1)))
     await bob.getByRole('main').getByRole('link', { name: 'Tasks.list' }).click()
-    await button(bob, 'Add a task').click()
+    await button(bob, 'Add a task to Build').click()
     await bob.keyboard.type('Written by Bob')
     await bob.keyboard.press('Enter')
     await bob.getByRole('checkbox', { name: 'Written by Bob' }).waitFor()
@@ -532,6 +590,10 @@ const journeys = {
       row(bob, /Competition.*From demo-ada/).waitFor(), row(bob, /Robot project.*From demo-ada/).waitFor(),
       row(cem, /Band.*From demo-bob/).waitFor(), row(dia, /Password/).waitFor(), row(dia, /No access/).waitFor(),
     ])
+    await ada.getByRole('navigation', { name: 'Files' }).getByRole('link', { name: 'Menu.md' }).click()
+    await ada.getByRole('cell', { name: 'Espresso' }).waitFor()
+    await ada.getByRole('navigation', { name: 'Files' }).getByRole('link', { name: 'Start here.md' }).first().click()
+    await row(dia, /Café opening.*From demo-ada/).waitFor()
     await row(dia, /Password/).getByRole('link').click()
     await dia.getByLabel('Folder password').fill('robots-2027')
     await button(dia, 'Open').click()

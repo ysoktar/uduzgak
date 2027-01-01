@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** Shows the Markdown people write most: headings, lists, checkboxes, quotes, code, bold, italic and links. */
+/** Shows the Markdown people write most: headings, lists, checkboxes, tables, quotes, code, bold, italic and links. */
 const inline = /`([^`]+)`|\*\*(.+?)\*\*|(?<![\w*])[*_](\S(?:.*?\S)?)[*_](?![\w*])|\[([^\]]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>)]*[^\s<>).,!?:;])/
 
 function spans(text: string): ReactNode {
@@ -37,6 +37,22 @@ function list(lines: Array<string>): ReactNode {
   return number ? <ol start={Number(number)}>{children}</ol> : <ul>{children}</ul>
 }
 
+const isRule = (line?: string) => line !== undefined && line.includes('|') && /^\s*\|?(\s*:?-+:?\s*\|?)+$/.test(line)
+
+/** The cells of a row. A \\| is part of the text. */
+function cells(line: string) {
+  return line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '').split(/(?<!\\)\|/).map(cell => cell.trim().replaceAll(String.raw`\|`, '|'))
+}
+
+function table([first, rule, ...rows]: Array<string>): ReactNode {
+  const head = cells(first)
+  const align = cells(rule).map(cell => cell.endsWith(':') ? cell.startsWith(':') ? 'center' : 'right' : undefined)
+  return <div className="table"><table>
+    <thead><tr>{head.map((cell, index) => <th key={index} align={align[index]}>{spans(cell)}</th>)}</tr></thead>
+    <tbody>{rows.map((row, index) => <tr key={index}>{cells(row).slice(0, head.length).map((cell, at) => <td key={at} align={align[at]}>{spans(cell)}</td>)}</tr>)}</tbody>
+  </table></div>
+}
+
 const headings = ['h2', 'h3', 'h4', 'h5', 'h6'] as const
 
 function block(lines: Array<string>): ReactNode {
@@ -47,9 +63,10 @@ function block(lines: Array<string>): ReactNode {
     return <><Tag>{spans(heading[2])}</Tag>{lines.length > 1 && block(lines.slice(1))}</>
   }
   if (/^(-{3,}|\*{3,})$/.test(lines[0])) {return <hr />}
+  if (lines[0].includes('|') && isRule(lines[1])) {return table(lines)}
   if (lines[0].startsWith('>')) {return <blockquote>{block(lines.map(line => line.replace(/^>\s?/, '')))}</blockquote>}
   if (item.test(lines[0])) {return list(lines)}
-  const next = lines.findIndex((line, index) => index > 0 && (item.test(line) || /^(#{1,6}\s|>)/.test(line)))
+  const next = lines.findIndex((line, index) => index > 0 && (item.test(line) || (line.includes('|') && isRule(lines[index + 1])) || /^(#{1,6}\s|>)/.test(line)))
   if (next > 0) {return <>{block(lines.slice(0, next))}{block(lines.slice(next))}</>}
   return <p>{lines.map((line, index) => <span key={index}>{index > 0 && '\n'}{spans(line)}</span>)}</p>
 }

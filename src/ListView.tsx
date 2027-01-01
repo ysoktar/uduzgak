@@ -1,118 +1,28 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
-import { maxNote, maxTitle, readTitle } from '../shared/task-list.mjs'
-import type { Task, TaskEdit } from '../shared/task-list.mjs'
+import { useEffect, useRef, useState } from 'react'
+import { maxNote, maxTitle } from '../shared/task-list.mjs'
+import type { List, NewTask, Task, TaskEdit } from '../shared/task-list.mjs'
 import { change, read } from './api'
 import type { Node, People } from './api'
 import { Calendar } from './Calendar'
 import { useLive, useStored } from './hooks'
 import { Icon } from './icons'
 import { parentOf } from './paths'
-import { AddButton, AddForm, Badge, columns, dragSource, dropTarget, everyone, Fields, QuickAdd, Tags } from './tasks'
+import { Check, TaskList } from './TaskList'
+import { Badge, columns, dragSource, dropTarget, everyone, progressOf, QuickAdd, Tags } from './tasks'
 import type { Edit, TaskViewProps } from './tasks'
-import { Dialog, Menu, Notice } from './ui'
+import { Dialog, Notice } from './ui'
 import { useWorkspace } from './workspace'
 
-interface RowProps extends TaskViewProps { task: Task }
 interface ListProps extends TaskViewProps { tasks: Array<Task> }
 
-function Check({ task, editable, edit }: Pick<RowProps, 'task' | 'editable' | 'edit'>) {
-  return <input type="checkbox" aria-label={task.title} checked={task.status === 'done'} disabled={!editable}
-    ref={element => {if (element) {element.indeterminate = task.status === 'doing'}}}
-    onChange={event => {void edit({ id: task.id, changes: { status: event.target.checked ? 'done' : 'todo' } })}} />
-}
-
-/** The title as a field, in the place of the title. Enter and clicking elsewhere save, Escape does not. */
-function TitleField({ task, edit, close, next }: { task: Task; edit: Edit; close: (title?: string, kept?: boolean) => void; next: () => void }) {
-  const [text, setText] = useState(task.title)
-  const finished = useRef(false)
-  function finish(save: boolean) {
-    // Closing the field also takes the focus from it.
-    if (finished.current) {return}
-    finished.current = true
-    const title = text.trim()
-    if (!save || !title || title === task.title) {
-      close(undefined, !save)
-      return
-    }
-    close(readTitle(title).title)
-    void edit({ id: task.id, changes: { title } }).then(() => close())
-  }
-  return <textarea className="title-field" aria-label="Title" rows={1} maxLength={maxTitle} value={text} autoFocus
-    onFocus={event => event.target.setSelectionRange(text.length, text.length)}
-    onChange={event => setText(event.target.value.replaceAll('\n', ' '))}
-    onBlur={() => finish(true)}
-    onKeyDown={event => {
-      if (event.key === 'Escape') {finish(false)}
-      if (event.key !== 'Enter' || event.nativeEvent.isComposing) {return}
-      event.preventDefault()
-      finish(true)
-      next()
-    }} />
-}
-
-function TaskRow({ task, above, below, editable, edit, open, names, next }: RowProps & { above?: Task; below?: Task; next: () => void }) {
-  const [editing, setEditing] = useState(false)
-  // The new title shows while it is being saved.
-  const [saving, setSaving] = useState<string>()
-  const [cancelled, setCancelled] = useState(false)
-  return <li data-status={task.status} {...dragSource(task, editable && !editing)}
-    {...(editable ? dropTarget(id => {void edit({ id, before: task.id })}) : {})}>
-    <Check task={task} editable={editable} edit={edit} />
-    <div className="task-body">
-      {editing ? <TitleField task={task} edit={edit} next={next} close={(title, kept = false) => {
-        setSaving(title)
-        setCancelled(kept)
-        setEditing(false)
-      }} /> : <button type="button" className="task-title" autoFocus={cancelled} title={editable ? 'Change the title' : undefined}
-        onClick={() => {if (editable) {setEditing(true)} else {open(task)}}}><span>{saving ?? task.title}</span></button>}
-      <span className="task-note" data-empty={!task.note}>{(editable || task.note) && <button type="button" className="quiet chip" title="Note" onClick={() => open(task)}>
-        <Icon name="note" /><span className="hidden">{task.note ? 'Open the note' : 'Add a note'}</span>
-      </button>}</span>
-      <Fields task={task} names={names} set={editable ? changes => {void edit({ id: task.id, changes })} : undefined} />
-    </div>
-    {editable && <Menu label={'Actions for ' + task.title}>
-      <button type="button" onClick={() => open(task)}>Open</button>
-      {columns.map(({ status, name }) => status !== task.status &&
-        <button type="button" key={status} onClick={() => {void edit({ id: task.id, changes: { status } })}}>Mark as {name.toLowerCase()}</button>)}
-      {above && <button type="button" onClick={() => {void edit({ id: task.id, before: above.id })}}>Move up</button>}
-      {below && <button type="button" onClick={() => {void edit({ id: below.id, before: task.id })}}>Move down</button>}
-      <button type="button" className="danger" onClick={() => {void edit({ id: task.id, remove: true })}}>Delete</button>
-    </Menu>}
-  </li>
-}
-
-function TaskList({ tasks, ...row }: ListProps) {
-  const { editable, edit, keyOf, names } = row
-  const remaining = tasks.filter(task => task.status !== 'done')
-  const done = tasks.filter(task => task.status === 'done')
-  /** The task above which someone is typing a new one, or the end of the list. */
-  const [adding, setAdding] = useState<number | 'end'>()
-  const form = { label: 'Add a task', names, close: () => setAdding(undefined) }
-  return <>
-    <section aria-label="To do">
-      {remaining.length > 0 && <ul className="tasks">{remaining.map((task, index) => <Fragment key={keyOf(task)}>
-        {adding === keyOf(task) && <li><AddForm {...form} add={added => edit({ add: { ...added, status: 'todo' }, before: task.id })} /></li>}
-        <TaskRow task={task} above={remaining[index - 1]} below={remaining[index + 1]} {...row}
-          next={() => setAdding(remaining[index + 1] ? keyOf(remaining[index + 1]) : 'end')} />
-      </Fragment>)}</ul>}
-      {editable && (adding === 'end' ? <AddForm {...form} add={added => edit({ add: { ...added, status: 'todo' } })} />
-        : <AddButton label="Add a task" open={() => setAdding('end')}>Add task</AddButton>)}
-    </section>
-    {done.length > 0 && <details className="done" open={remaining.length === 0 || done.length < 6}>
-      <summary>Done <span className="count">{done.length}</span></summary>
-      <ul className="tasks">{done.map((task, index) =>
-        <TaskRow key={keyOf(task)} task={task} above={done[index - 1]} below={done[index + 1]} {...row} next={() => undefined} />)}</ul>
-    </details>}
-  </>
-}
-
-function Board({ tasks, editable, edit, open, names, keyOf }: ListProps) {
+/** Subtasks are part of their card. */
+function Board({ tasks, sections, editable, edit, open, names, keyOf, subtasksOf }: ListProps) {
   return <div className="board">{columns.map(({ status, name }) => {
-    const cards = tasks.filter(task => task.status === status)
+    const cards = tasks.filter(task => !task.parent && task.status === status)
     return <section key={status} aria-label={name} {...(editable ? dropTarget(id => {void edit({ id, changes: { status } })}) : {})}>
       <h2>{name} <span className="count">{cards.length}</span></h2>
       <ul>{cards.map(task => <li key={keyOf(task)} {...dragSource(task, editable)}>
-        <button type="button" className="card" onClick={() => open(task)}>{task.title}<Tags task={task} /></button>
+        <button type="button" className="card" onClick={() => open(task)}>{task.title}<Tags task={task} progress={progressOf(subtasksOf(task))} section={sections.find(({ id }) => id === task.section)?.name} /></button>
       </li>)}</ul>
       {editable && <QuickAdd label={'Add to ' + name} names={names} add={task => edit({ add: { ...task, status } })}>Add task</QuickAdd>}
     </section>
@@ -140,7 +50,8 @@ function readForm(data: FormData) {
 }
 
 /** Everything about one task. Each field saves itself when you leave it. */
-function TaskDialog({ task, names, editable, edit, close }: Omit<RowProps, 'open' | 'keyOf'> & { close: () => void }) {
+function TaskDialog({ task, parent, names, sections, editable, edit, open, keyOf, subtasksOf, close }: TaskViewProps & { task: Task; parent?: Task; close: () => void }) {
+  const subtasks = subtasksOf(task)
   const form = useRef<HTMLFormElement>(null)
   const saved = useRef<ReturnType<typeof readForm>>(undefined)
   useEffect(() => {if (form.current) {saved.current ??= readForm(new FormData(form.current))}}, [])
@@ -156,7 +67,8 @@ function TaskDialog({ task, names, editable, edit, close }: Omit<RowProps, 'open
     // The next time it tries again.
     if (!await edit({ id: task.id, changes })) {saved.current = before}
   }
-  return <Dialog title="Task" close={close} side>
+  return <Dialog title={parent ? 'Subtask' : 'Task'} close={close} side>
+    {parent && <p className="part-of">Part of <button type="button" className="link" onClick={() => open(parent)}>{parent.title}</button></p>}
     <form ref={form} onBlur={() => {void save()}} onSubmit={event => {
       event.preventDefault()
       void save()
@@ -171,6 +83,9 @@ function TaskDialog({ task, names, editable, edit, close }: Omit<RowProps, 'open
             <option value="high">High</option><option value="">Normal</option><option value="low">Low</option>
           </select></label>
           <label>Due<input type="date" name="due" defaultValue={task.due} /></label>
+          {!parent && sections.length > 0 && <label>Section<select defaultValue={task.section ?? ''} onChange={event => {void edit({ id: task.id, section: event.target.value || null })}}>
+            <option value="">None</option>{sections.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select></label>}
         </div>
         <fieldset className="assignees">
           <legend>Assigned to</legend>
@@ -180,14 +95,22 @@ function TaskDialog({ task, names, editable, edit, close }: Omit<RowProps, 'open
         </fieldset>
         <label>Note<textarea name="note" rows={8} maxLength={maxNote} defaultValue={task.note} /></label>
       </fieldset>
-      {editable && <div className="actions">
-        <button type="button" className="danger" onClick={() => {
-          close()
-          void edit({ id: task.id, remove: true })
-        }}>Delete</button>
-        <small>Changes save themselves</small>
-      </div>}
     </form>
+    {!parent && (editable || subtasks.length > 0) && <section className="subtasks" aria-labelledby="subtasks-title">
+      <h3 id="subtasks-title">Subtasks <span className="count">{progressOf(subtasks)}</span></h3>
+      <ul>{subtasks.map(subtask => <li key={keyOf(subtask)} data-status={subtask.status}>
+        <Check task={subtask} editable={editable} edit={edit} />
+        <button type="button" className="task-title" onClick={() => open(subtask)}><span>{subtask.title}</span></button>
+      </li>)}</ul>
+      {editable && <QuickAdd label="Add a subtask" add={added => edit({ add: { ...added, status: 'todo' }, parent: task.id })}>Add subtask</QuickAdd>}
+    </section>}
+    {editable && <div className="actions">
+      <button type="button" className="danger" onClick={() => {
+        close()
+        void edit({ id: task.id, remove: true })
+      }}>Delete</button>
+      <small>Changes save themselves</small>
+    </div>}
   </Dialog>
 }
 
@@ -217,43 +140,50 @@ class TaskKeys {
   }
 }
 
+/** A task with everything below it, and where it is, so that deleting it can be undone. */
+function rescue(tasks: Array<Task>, id?: string): TaskEdit | undefined {
+  const task = tasks.find(other => other.id === id)
+  if (!task) {return undefined}
+  const withSubtasks = ({ id: own, parent: _, section: __, ...fields }: Task): NewTask =>
+    ({ ...fields, subtasks: tasks.flatMap(other => other.parent === own ? [withSubtasks(other)] : []) })
+  const siblings = tasks.filter(({ parent, section }) => parent === task.parent && section === task.section)
+  const next = siblings[siblings.indexOf(task) + 1]?.id
+  return { add: withSubtasks(task), ...next ? { before: next } : task.parent ? { parent: task.parent } : { section: task.section ?? null } }
+}
+
 /** Sends one change after the other, because a change of the title also changes the ID that the next one needs. */
-function useEdits(node: Node, set: (tasks: Array<Task>) => void) {
+function useEdits(node: Node, set: (list: List) => void) {
   const { perform, notify } = useWorkspace()
   const [keys] = useState(() => new TaskKeys())
   const queue = useRef<Promise<unknown>>(Promise.resolve())
 
+  async function apply(body: TaskEdit) {
+    const { id, ...list } = await change('list', node.path, body)
+    if (body.changes && body.id && id && id !== body.id) {keys.rename(body.id, id)}
+    set(list)
+    return id ?? body.id ?? ''
+  }
   async function send(body: TaskEdit) {
     let changed: string | undefined
     let undo: TaskEdit | undefined
     await perform(async () => {
-      if (body.remove) {
-        const { tasks } = await read('list', node.path)
-        const at = tasks.findIndex(({ id }) => id === body.id)
-        if (at >= 0) {
-          const { id: _, ...task } = tasks[at]
-          undo = { add: task, before: tasks[at + 1]?.id }
-        }
-      }
-      const answer = await change('list', node.path, body)
-      if (body.changes && body.id && answer.id && answer.id !== body.id) {keys.rename(body.id, answer.id)}
-      set(answer.tasks)
-      changed = answer.id ?? body.id
+      if (body.remove) {undo = rescue((await read('list', node.path)).tasks, body.id)}
+      changed = await apply(body)
     })
-    if (changed && undo?.add) {
-      const again = undo
-      notify('Deleted “' + undo.add.title + '”.', async () => {
-        const answer = await change('list', node.path, again)
-        set(answer.tasks)
-        return answer
+    const again = undo
+    if (changed !== undefined && again?.add) {
+      notify('Deleted “' + again.add.title + '”.', async () => {
+        await apply(again)
+        return {}
       })
     }
     return changed
   }
   const edit: Edit = body => {
-    const [key, before] = [body.id, body.before].map(id => id ? keys.of(id) : undefined)
+    const [id, before, parent] = [body.id, body.before, body.parent].map(known => known ? keys.of(known) : undefined)
     const sent = queue.current.then(() => send({
-      ...body, ...(key && { id: keys.idOf(key) ?? body.id }), ...(before && { before: keys.idOf(before) ?? body.before }),
+      ...body, ...(id && { id: keys.idOf(id) ?? body.id }), ...(before && { before: keys.idOf(before) ?? body.before }),
+      ...(parent && { parent: keys.idOf(parent) ?? body.parent }),
     }))
     queue.current = sent.catch(() => undefined)
     return sent
@@ -261,16 +191,26 @@ function useEdits(node: Node, set: (tasks: Array<Task>) => void) {
   return { edit, keyOf: ({ id }: Task) => keys.of(id) }
 }
 
+/** What matches, with the tasks around it and the subtasks in it. */
+function inContext(tasks: Array<Task>, found: Array<Task>) {
+  const shown = new Set(found.map(({ id }) => id))
+  // Parents come before their subtasks in the file.
+  for (const { id, parent } of tasks) {if (parent && shown.has(parent)) {shown.add(id)}}
+  for (const { id, parent } of tasks.toReversed()) {if (parent && shown.has(id)) {shown.add(parent)}}
+  return tasks.filter(({ id }) => shown.has(id))
+}
+
 export function ListView({ node }: { node: Node }) {
-  const { data: tasks, error, set } = useLive(async () => (await read('list', node.path)).tasks, 3)
+  const { data: list, error, set } = useLive(() => read('list', node.path), 3)
   const [stored, setView] = useStored('uduzgak.view.' + node.path)
   const view = views.find(({ id }) => id === stored)?.id ?? 'list'
   const [filter, setFilter] = useState('')
-  const [opened, setOpened] = useState<Task>()
+  const [opened, setOpened] = useState<{ key: number; task: Task }>()
   const names = useNames(node)
   const { edit: send, keyOf } = useEdits(node, set)
   const editable = node.access === 'edit'
-  if (!tasks) {return error ? <Notice alert>{error}</Notice> : null}
+  if (!list) {return error ? <Notice alert>{error}</Notice> : null}
+  const { tasks, sections } = list
 
   const edit: Edit = body => {
     // A new task that does not match would seem to vanish.
@@ -278,7 +218,10 @@ export function ListView({ node }: { node: Node }) {
     return send(body)
   }
   const found = tasks.filter(task => matches(task, filter))
-  const shown = { tasks: found, editable, edit, open: setOpened, names, keyOf }
+  const subtasksOf = (task: Task) => tasks.filter(({ parent }) => parent === task.id)
+  const shown = { tasks: found, sections, editable, edit, open: (task: Task) => setOpened({ key: keyOf(task), task }), names, keyOf, subtasksOf }
+  // Its title, and with it the ID, may have changed since it was opened.
+  const current = opened && (tasks.find(task => keyOf(task) === opened.key) ?? opened.task)
   return <div className="list" data-view={view}>
     {error && <Notice alert>{error}</Notice>}
     <div className="toolbar">
@@ -293,11 +236,11 @@ export function ListView({ node }: { node: Node }) {
         <input type="search" value={filter} placeholder="Filter" aria-label="Filter tasks" title="Words, @name, !high or a date" onChange={event => setFilter(event.target.value)} />
       </label>}
     </div>
-    {!tasks.length && !editable && view === 'list' && <p className="empty">No tasks yet.</p>}
+    {!tasks.length && !sections.length && !editable && view === 'list' && <p className="empty">No tasks yet.</p>}
     {tasks.length > 0 && !found.length && <p className="empty" role="status">No tasks match “{filter}”.</p>}
-    {view === 'list' && <TaskList {...shown} />}
+    {view === 'list' && <TaskList {...shown} path={node.path} filtered={filter.trim() !== ''} tasks={inContext(tasks, found)} />}
     {view === 'board' && <Board {...shown} />}
     {view === 'calendar' && <Calendar {...shown} />}
-    {opened && <TaskDialog task={opened} names={names} editable={editable} edit={edit} close={() => setOpened(undefined)} />}
+    {opened && current && <TaskDialog key={opened.key} {...shown} task={current} parent={tasks.find(({ id }) => id === current.parent)} close={() => setOpened(undefined)} />}
   </div>
 }

@@ -1,8 +1,8 @@
 import { messagesFile, nextMessage, pageOf, parseMessages } from '../shared/chat-log.mjs'
 import type { Message } from '../shared/chat-log.mjs'
 import { freeName, kindOf, portableUploadName, validName } from '../shared/file-kinds.mjs'
-import { checkPlace, insideChat, reject, taskFields } from '../shared/rules.mjs'
-import { editTasks, parseTasks } from '../shared/task-list.mjs'
+import { changeList, checkPlace, insideChat, reject } from '../shared/rules.mjs'
+import { readList } from '../shared/task-list.mjs'
 import type { TaskEdit } from '../shared/task-list.mjs'
 import type { Node, Payload } from './api'
 import { checkFree, describe, folderAt, kindAt, list, moveAt, readAt, writeAt } from './folder'
@@ -331,7 +331,7 @@ const needsServer = 'This needs a server. Share the folder first.'
 function readLocal(root: Folder, operation: string, path: Array<string>, query: URLSearchParams): Promise<object> {
   switch (operation) {
     case 'text': return readText(root, path)
-    case 'list': return readAt(root, path).then(async file => ({ tasks: parseTasks(await file.text()) }))
+    case 'list': return readAt(root, path).then(async file => readList(await file.text()))
     case 'chat': return readMessages(root, path).then(posts => ({ ...pageOf(posts, Number(query.get('before') ?? Number.MAX_SAFE_INTEGER)), meeting: 0 }))
     case 'contents':
       checkOnlyHere(path)
@@ -366,13 +366,10 @@ async function changeText(root: Folder, path: Array<string>, { content, revision
   return { revision: await revisionOf(new TextEncoder().encode(content).buffer) }
 }
 
-async function changeList(root: Folder, path: Array<string>, { add, changes, ...edit }: TaskEdit) {
-  const text = await (await readAt(root, path)).text()
-  const result = editTasks(text, { ...edit, add: add && taskFields(add, { status: 'todo' }), changes: changes && taskFields(changes) })
-  if (!result) {return reject(404, 'Someone else changed or removed this task.')}
-  await writeAt(root, path, result.text)
-  const tasks = parseTasks(result.text)
-  return { tasks, id: result.index === undefined ? undefined : tasks[result.index]?.id }
+async function editTasks(root: Folder, path: Array<string>, edit: TaskEdit) {
+  const { text, answer } = changeList(await (await readAt(root, path)).text(), edit)
+  await writeAt(root, path, text)
+  return answer
 }
 
 async function make(root: Folder, path: Array<string>, { folder: isFolder = false, content = '' }: { folder?: boolean; content?: string }) {
@@ -448,7 +445,7 @@ async function changeLocal(root: Folder, operation: string, path: Array<string>,
   const input = JSON.parse(String(payload.body)) as Input
   switch (operation) {
     case 'text': return changeText(root, path, input)
-    case 'list': return changeList(root, path, input)
+    case 'list': return editTasks(root, path, input)
     case 'chat': return post(root, path, me, { message: input.message.trim() })
     case 'create': return make(root, path, input)
     case 'move': return move(root, path, input.to.split('/').slice(1))

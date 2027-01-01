@@ -1,0 +1,32 @@
+## Rooms
+
+- [/] Paint the walls @demo-cem due:{{day 4}}
+    Warm white, two coats. The sample is next to the door.
+    - [x] Tape the edges
+    - [x] First coat @demo-cem
+    - [ ] Second coat @demo-cem due:{{day 4}}
+- [ ] Six tables and 24 chairs !high @demo-ada due:{{day 8}}
+    - [x] Measure the room
+    - [ ] Pick the chairs @demo-ada @demo-cem
+    - [ ] Book the delivery
+- [ ] Hang the lamps @demo-cem due:{{day 12}}
+
+## Permits
+
+- [/] Food permit !high @demo-ada due:{{day 6}}
+    - [x] Fill in the form
+    - [ ] Visit from the city due:{{day 6}}
+- [ ] Permit for two tables outside !low due:{{day 20}}
+- [x] Register the business @demo-ada
+
+## Menu
+
+- [ ] Taste five kinds of beans @demo-ada @demo-cem due:{{day 3}}
+- [ ] Find a bakery nearby due:{{day 9}}
+- [ ] Print the menu due:{{day 22}}
+
+## Opening week
+
+- [ ] Invite the neighbours @demo-cem due:{{day 21}}
+- [ ] Test day with friends !high @demo-ada @demo-cem due:{{day 27}}
+- [ ] Open the door !high @demo-ada due:{{day 30}}

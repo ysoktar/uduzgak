@@ -1,0 +1,9 @@
+{
+  "people": {
+    "demo-cem": "edit",
+    "demo-dia": "view"
+  },
+  "shares": {
+    "Money.note": "none"
+  }
+}

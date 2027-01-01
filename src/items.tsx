@@ -147,7 +147,7 @@ export async function uploadAll(files: Array<File>, folder: Node, workspace: Wor
 }
 
 /** A name typed right where the item is. Enter or clicking elsewhere saves it, Escape does not. */
-function NameField({ label, initial = '', suggestion = '', placeholder = suggestion, extension, save, cancel }: {
+export function NameField({ label, initial = '', suggestion = '', placeholder = suggestion, extension, save, cancel }: {
   label: string
   initial?: string
   /** The gray name that is used when nothing is typed. */

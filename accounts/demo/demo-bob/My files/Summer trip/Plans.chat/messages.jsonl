@@ -1,0 +1,8 @@
+{"id":1,"author":"demo-bob","created":{{ago 3000}},"filename": "Map.png", "size": 49405}
+{"id":2,"author":"demo-bob","created":{{ago 2999}},"message": "This would be the way. Too far for five days?"}
+{"id":3,"author":"demo-dia","created":{{ago 2950}},"message": "No, I like it. Can we stay longer at the beach?"}
+{"id":4,"author":"demo-ada","created":{{ago 2940}},"message": "If we skip one museum, yes."}
+{"id":5,"author":"demo-cem","created":{{ago 2930}},"message": "I vote for the beach."}
+{"id":6,"author":"demo-dia","created":{{ago 900}},"message": "Rooms in the old town are booked!"}
+{"id":7,"author":"demo-ada","created":{{ago 880}},"message": "You are the best. I call the hut tomorrow morning."}
+{"id":8,"author":"demo-bob","created":{{ago 45}},"message": "Everyone, please put your name on something in To do.list."}

@@ -8,5 +8,7 @@
 {"id":8,"author":"demo-ada","created":{{ago 1499}},"message": "First sketch of the frame. What do you think?"}
 {"id":9,"author":"demo-bob","created":{{ago 1470}},"message": "Looks good. Is there room for the camera in front?"}
 {"id":10,"author":"demo-ada","created":{{ago 1460}},"message": "Yes, 30 mm."}
-{"id":11,"author":"demo-bob","created":{{ago 130}},"message": "I will order the motors today."}
-{"id":12,"author":"demo-ada","created":{{ago 90}},"message": "Great. If they come by Friday we can test the steering on the weekend."}
+{"id":11,"author":"demo-bob","created":{{ago 700}},"message": "I split \"Order motors\" into subtasks, so you can see what is left."}
+{"id":12,"author":"demo-ada","created":{{ago 690}},"message": "2 of 3 already, good."}
+{"id":13,"author":"demo-bob","created":{{ago 130}},"message": "I will send the order today."}
+{"id":14,"author":"demo-ada","created":{{ago 90}},"message": "Great. If they come by Friday we can test the steering on the weekend."}

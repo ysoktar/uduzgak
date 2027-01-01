@@ -4,16 +4,22 @@
  *   - [ ] Order motors !high @ada due:2027-01-08
  *       Ask for the 12 V version.
  *   - [/] Test the battery @ada @bob
- *   - [x] Pick a frame
+ *       - [x] Charge it
  *
- * Lines that are not tasks stay as they are.
+ *   ## Later
+ *
+ *   - [ ] Pick a frame
+ *
+ * Indented tasks are subtasks, and headings start sections. Other lines stay as they are.
  */
 const taskLine = /^(\s*)[-*+] \[([ xX/])\] (.*\S)\s*$/
+const heading = /^#{2,6}\s+(.*\S)\s*$/
 const tag = /^(.*\S)\s+(?:!(high|low)|@([a-z0-9][a-z0-9._-]{2,31})|due:(\d{4}-\d{2}-\d{2}))$/
 const marks = { todo: ' ', doing: '/', done: 'x' }
 const statusOf = { ' ': 'todo', '/': 'doing', x: 'done' }
 
 export const maxTitle = 300
+export const maxSection = 100
 export const maxNote = 10_000
 
 export function validDate(value) {
@@ -55,11 +61,30 @@ function readNote(lines) {
   return lines.map(line => line.slice(width).replace(/^(\s*[-*+] )\\\[/, '$1[')).join('\n')
 }
 
-/** Each task with the lines it occupies. IDs survive changes to anything but the title. */
-function locate(lines) {
+/** IDs survive changes to anything but the title. */
+function counter() {
   const seen = new Map()
-  const found = []
+  return title => {
+    const nth = (seen.get(title) ?? 0) + 1
+    seen.set(title, nth)
+    return nth + ':' + title
+  }
+}
+
+/** Each task with its lines. They end at "end", and those of its subtasks at "last". */
+function locate(lines) {
+  const [taskId, sectionId] = [counter(), counter()]
+  const tasks = []
+  const sections = []
+  /** The tasks that the next line could belong to. */
+  let around = []
   for (let index = 0; index < lines.length; index++) {
+    const name = heading.exec(lines[index])?.[1]
+    if (name) {
+      sections.push({ section: { id: sectionId(name), name }, index })
+      around = []
+      continue
+    }
     const match = taskLine.exec(lines[index])
     if (!match) {continue}
     const [, indent, mark, text] = match
@@ -69,60 +94,137 @@ function locate(lines) {
       if (lines[next].search(/\S/) <= indent.length || taskLine.test(lines[next])) {break}
       end = next + 1
     }
+    around = around.filter(entry => entry.indent.length < indent.length)
+    for (const entry of around) {entry.last = end}
     const fields = readTitle(text)
-    const nth = (seen.get(fields.title) ?? 0) + 1
-    seen.set(fields.title, nth)
     const note = end > index + 1 ? readNote(lines.slice(index + 1, end)) : undefined
-    found.push({ task: { id: nth + ':' + fields.title, status: statusOf[mark.toLowerCase()], ...fields, note }, indent, index, end })
+    const task = {
+      id: taskId(fields.title), status: statusOf[mark.toLowerCase()], ...fields, note,
+      parent: around.at(-1)?.task.id, section: sections.at(-1)?.section.id,
+    }
+    const entry = { task, indent, index, end, last: end }
+    tasks.push(entry)
+    around.push(entry)
     index = end - 1
   }
-  return found
+  return { tasks, sections }
 }
 
-export function parseTasks(text) {
-  return locate(text.split(/\r?\n/)).map(({ task }) => task)
+export function readList(text) {
+  const { tasks, sections } = locate(text.split(/\r?\n/))
+  return { tasks: tasks.map(({ task }) => task), sections: sections.map(({ section }) => section) }
 }
 
-export function serializeTasks(tasks) {
-  return tasks.flatMap(task => writeTask({ status: 'todo', ...task })).map(line => line + '\n').join('')
+function writeTree({ subtasks = [], ...task }, indent) {
+  return [...writeTask(task, indent), ...subtasks.flatMap(subtask => writeTree(subtask, indent + '    '))]
 }
 
-/** Applies an edit and returns the new text. `find` returns undefined when the task is gone. */
-export function editTasks(text, { add, id, changes, remove, before }) {
-  const newline = text.includes('\r\n') ? '\r\n' : '\n'
-  const lines = text.split(/\r?\n/)
-  if (add) {
-    const around = locate(lines)
-    const at = around.findIndex(entry => entry.task.id === before)
-    if (at >= 0) {
-      lines.splice(around[at].index, 0, ...writeTask(add, around[at].indent))
-      return { text: lines.join(newline), index: at }
-    }
-    // Also when the task it should go before is gone: what someone typed must not get lost.
-    while (lines.at(-1) === '') {lines.pop()}
-    lines.push(...writeTask(add), '')
-    return { text: lines.join(newline), index: locate(lines).length - 1 }
+/** Before a line, without the empty lines there. */
+function trimmed(lines, at) {
+  let end = at
+  while (end > 0 && !lines[end - 1].trim()) {end--}
+  return end
+}
+
+/** The line after the last task of a section. No section means the tasks above the first heading. */
+function endOf(lines, { tasks, sections }, id) {
+  const last = tasks.findLast(({ task }) => task.section === id && task.parent === undefined)
+  if (last) {return last.last}
+  const at = id === undefined ? -1 : sections.findIndex(({ section }) => section.id === id)
+  return trimmed(lines, sections[at + 1]?.index ?? lines.length)
+}
+
+/** Where a task goes, and how far in. Returns nothing when what it should go to is gone. */
+function findPlace(lines, list, { before, parent, section }) {
+  const find = id => list.tasks.find(({ task }) => task.id === id)
+  if (typeof before === 'string') {
+    const next = find(before)
+    return next && { at: next.index, indent: next.indent }
   }
-  const found = locate(lines)
-  const at = found.findIndex(entry => entry.task.id === id)
-  if (at < 0) {return undefined}
-  const { task, index, end, indent } = found[at]
+  if (typeof parent === 'string') {
+    const above = find(parent)
+    return above && { at: above.last, indent: list.tasks.find(({ task }) => task.parent === parent)?.indent ?? above.indent + '    ' }
+  }
+  if (typeof section === 'string' && !list.sections.some(entry => entry.section.id === section)) {return undefined}
+  return { at: endOf(lines, list, section ?? undefined), indent: '' }
+}
+
+/** Returns the line it is at. */
+function insert(lines, at, block) {
+  // A heading needs some air on both sides, and a file ends with a line break.
+  const start = heading.test(lines[at - 1] ?? '') ? at + 1 : at
+  lines.splice(at, 0, ...start > at ? [''] : [], ...block)
+  const end = start + block.length
+  if (heading.test(lines[end] ?? '')) {lines.splice(end, 0, '')}
+  if (lines.at(-1) !== '') {lines.push('')}
+  return start
+}
+
+function changeTask(lines, { add, id, changes, remove, ...to }) {
+  const list = locate(lines)
+  if (add) {
+    // Also when the place for it is gone: what someone typed must not get lost.
+    const { at, indent } = findPlace(lines, list, to) ?? findPlace(lines, list, {})
+    return insert(lines, at, writeTree(add, indent))
+  }
+  const entry = list.tasks.find(({ task }) => task.id === id)
+  if (!entry) {return undefined}
+  const { task, index, end, last, indent } = entry
   if (remove) {
-    lines.splice(index, end - index)
-    return { text: lines.join(newline) }
+    lines.splice(index, last - index)
+    return -1
   }
   if (changes) {
     lines.splice(index, end - index, ...writeTask({ ...task, ...changes }, indent))
-    return { text: lines.join(newline), index: at }
+    return index
   }
-  if (before === id) {return { text, index: at }}
-  const target = before === null ? undefined : found.find(entry => entry.task.id === before)
-  if (before !== null && !target) {return undefined}
-  const block = lines.slice(index, end)
-  const place = target ? target.index : found.at(-1).end
-  lines.splice(place, 0, ...block)
-  lines.splice(place <= index ? index + block.length : index, block.length)
-  const order = locate(lines)
-  const moved = place <= index ? place : place - block.length
-  return { text: lines.join(newline), index: order.findIndex(entry => entry.index === moved) }
+  const above = list.tasks.find(other => other.task.id === task.parent)
+  const place = to.parent === null && above ? { at: above.last, indent: above.indent }
+    : findPlace(lines, list, to.before === null ? { section: task.section } : to)
+  if (!place) {return undefined}
+  // It cannot go inside itself.
+  if (to.parent === id || (place.at > index && place.at < last)) {return index}
+  const block = lines.splice(index, last - index).map(line => line.startsWith(indent) && line.trim() ? place.indent + line.slice(indent.length) : line)
+  return insert(lines, place.at > index ? place.at - block.length : place.at, block)
+}
+
+function changeSection(lines, { add, id, name, remove, before }) {
+  const { sections } = locate(lines)
+  const indexOf = wanted => wanted ? sections.find(({ section }) => section.id === wanted)?.index : lines.length
+  const put = (at, block) => {
+    const start = trimmed(lines, at)
+    lines.splice(start, at - start, ...start ? [''] : [], ...block, '')
+  }
+  if (add) {
+    put(indexOf(before) ?? lines.length, ['## ' + add])
+    return true
+  }
+  const at = sections.findIndex(({ section }) => section.id === id)
+  if (at < 0) {return false}
+  const { index } = sections[at]
+  if (name) {lines[index] = lines[index].replace(/^(#+\s+).*$/, (_, marks_) => marks_ + name)}
+  else if (remove) {
+    // Its tasks stay, and belong to the section above from now on.
+    const next = lines[index + 1]?.trim() === '' ? 2 : 1
+    lines.splice(index, next)
+  } else {
+    const target = indexOf(before)
+    if (target === undefined) {return false}
+    const end = sections[at + 1]?.index ?? lines.length
+    if (target >= index && target <= end) {return true}
+    const block = lines.slice(index, trimmed(lines, end))
+    lines.splice(index, end - index)
+    put(target > index ? target - (end - index) : target, block)
+  }
+  return true
+}
+
+/** Applies an edit. Returns the new text and which task changed, or nothing when the task or section is gone. */
+export function editList(text, { sections, ...edit }) {
+  const newline = text.includes('\r\n') ? '\r\n' : '\n'
+  const lines = text.split(/\r?\n/)
+  const line = sections ? changeSection(lines, sections) && -1 : changeTask(lines, edit)
+  if (line === undefined || line === false) {return undefined}
+  const index = locate(lines).tasks.findIndex(entry => entry.index === line)
+  return { text: lines.join(newline), index }
 }

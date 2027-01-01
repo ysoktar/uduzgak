@@ -217,6 +217,8 @@ button.this-computer { justify-content: flex-start; width: 100%; color: var(--on
 
 .tree ul ul { margin-left: 0.85rem; padding-left: 0.35rem; border-left: 1px solid var(--line); }
 .tree-row { position: relative; display: flex; align-items: center; border-radius: var(--radius); }
+/* Always there, to drop something on it */
+.root-row { position: sticky; z-index: 1; top: -0.125rem; background: var(--side); }
 .tree-row a { display: flex; flex: 1; align-items: center; gap: 0.45rem; min-width: 0; min-height: 2rem; padding-right: 0.4rem; border-radius: var(--radius); text-decoration: none; }
 .tree-row .name { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tree-row small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -356,7 +358,24 @@ select[data-access="inherited"] { color: var(--quiet); }
 .list > .toolbar .search { flex: 0 1 11rem; }
 .list[data-view="list"] { max-width: 52rem; }
 
-.tasks li { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; border-bottom: 1px solid var(--line); }
+.tasks li { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; margin-inline: -0.5rem; padding-inline: calc(0.5rem + var(--depth, 0) * 1.6rem) 0.5rem; border-bottom: 1px solid var(--line); }
+/* The whole task, not only its title */
+@media (hover: hover) { .tasks li:not(:has(.quick-add-form)):hover { background: var(--hover); } }
+.tasks li:has(.title-field) { background: var(--active); }
+.title-cell { display: flex; align-items: center; min-width: 0; }
+.progress .icon { transition: transform 120ms var(--ease-out); }
+.progress[aria-expanded="true"] .icon { transform: rotate(90deg); }
+.section-head { display: flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; margin-top: 1.25rem; margin-inline: -0.25rem -0.5rem; padding-right: 0.5rem; }
+.section-head h2 { min-width: 0; font-size: 1.0625rem; overflow-wrap: anywhere; }
+.section-head > .menu + *, .section-head > button:last-of-type { margin-left: auto; }
+.section-name { min-height: 2rem; padding: 0.1rem 0.3rem; border: 0; background: none; font: inherit; text-align: left; white-space: normal; cursor: text; }
+.new-section { padding-left: 1.75rem; }
+.subtasks { display: grid; gap: 0.25rem; margin-top: 1rem; }
+.subtasks h3 { font-size: 0.9375rem; }
+.subtasks li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.subtasks .quick-add { justify-self: start; padding-left: 0; font-weight: 400; }
+.subtasks + .actions { margin-top: 1.25rem; }
+.part-of { margin-bottom: 0.75rem; color: var(--quiet); }
 /* Looks like the next task, because that is what it becomes. */
 .list > section { margin-bottom: 1rem; }
 .list > section > .quick-add { width: 100%; min-height: 2.75rem; padding: 0; gap: 0.95rem; justify-content: flex-start; font-weight: 400; }
@@ -383,9 +402,9 @@ select[data-access="inherited"] { color: var(--quiet); }
 .chip > span:not(.hidden) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-title, .task-body > .title-field { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0.5rem 1rem; border: 0; font-weight: 400; line-height: 1.5; }
 .task-title { flex-wrap: wrap; justify-content: flex-start; gap: 0.15rem 0.75rem; background: none; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: text; }
-.task-body > .title-field { field-sizing: content; height: auto; outline: none; background: var(--active); resize: none; }
+.task-body > .title-field { field-sizing: content; height: auto; outline: none; background: none; resize: none; }
 .task-title:active:not(:disabled) { transform: none; }
-@media (hover: hover) { button.task-title:hover:not(:disabled) { background: var(--hover); } }
+.task-title:hover:not(:disabled) { background: none; }
 /* People on a task */
 .badges { display: inline-flex; align-items: center; min-width: 0; }
 .badge { display: inline-grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; border: 1px solid var(--page); border-radius: 50%; background: light-dark(oklch(0.89 0.06 var(--hue)), oklch(0.4 0.07 var(--hue))); color: light-dark(oklch(0.36 0.09 var(--hue)), oklch(0.93 0.04 var(--hue))); font-size: 0.6875rem; font-weight: 600; text-transform: uppercase; }
@@ -461,7 +480,7 @@ summary { padding-block: 0.4rem; color: var(--quiet); font-weight: 500; cursor: 
 .day .quick-add { width: 1.75rem; min-height: 1.75rem; padding: 0; }
 .day form { flex-basis: 100%; }
 .weekday { display: none; }
-.days ul { display: grid; gap: 2px; }
+.days ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .entry { display: block; width: 100%; min-height: 1.6rem; padding: 0.1rem 0.4rem; border: 0; border-radius: 4px; background: var(--chosen); font-size: 0.8125rem; font-weight: 400; text-align: left; overflow: hidden; text-overflow: ellipsis; }
 .entry[data-priority="high"] { color: var(--danger); }
 .entry[data-status="done"] { background: none; color: var(--quiet); text-decoration: line-through; }
@@ -492,6 +511,11 @@ summary { padding-block: 0.4rem; color: var(--quiet); font-weight: 500; cursor: 
 .markdown li[data-check="true"] { margin-left: -1.4rem; list-style: none; }
 .markdown li input { margin-right: 0.5rem; vertical-align: -0.15em; }
 .markdown pre { padding: 0.8rem 1rem; border-radius: var(--radius); background: var(--side); overflow-x: auto; }
+.markdown .table { overflow-x: auto; }
+.markdown table { border-collapse: collapse; }
+.markdown :is(th, td) { padding: 0.45rem 1.5rem 0.45rem 0; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; overflow-wrap: break-word; }
+.markdown th:not([align]) { text-align: left; }
+.markdown th { color: var(--quiet); }
 .markdown blockquote { padding-left: 1rem; border-left: 2px solid var(--line); color: var(--quiet); }
 .markdown hr { border: 0; border-top: 1px solid var(--line); }
 img, video { max-width: 100%; border-radius: var(--radius); }

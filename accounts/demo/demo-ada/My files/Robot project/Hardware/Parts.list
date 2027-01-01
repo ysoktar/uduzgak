@@ -1,5 +1,12 @@
-- [ ] Two wheels
-- [/] Camera @demo-cem due:{{day 4}}
-- [ ] Screws, M3
+## Have
+
 - [x] Frame
-- [x] Battery !high @demo-ada
+- [x] Battery @demo-ada
+
+## Need
+
+- [/] Camera @demo-cem due:{{day 4}}
+- [ ] Two motors !high @demo-bob due:{{day 2}}
+- [ ] Screws
+    - [ ] M3, 20 pieces
+    - [ ] M4, 8 pieces
