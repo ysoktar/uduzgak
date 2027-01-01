@@ -32,7 +32,7 @@ function monthAt(year: number, month: number) {
 /** Tasks by due date. Dragging one to another day changes the date. */
 export function Calendar({ tasks, editable, edit, open }: TaskViewProps & { tasks: Array<Task> }) {
   const [month, setMonth] = useState(thisMonth)
-  const undated = tasks.filter(task => !task.due && task.status !== 'done')
+  const undated = tasks.filter(task => !task.due && !task.parent && task.status !== 'done')
   const turn = (step: number) => setMonth(monthAt(month.getFullYear(), month.getMonth() + step))
   const entry = (task: Task) => <li key={task.id} {...dragSource(task, editable)}>
     <button type="button" className="entry" data-status={task.status} data-priority={task.priority} title={task.title} onClick={() => open(task)}>{task.title}</button>

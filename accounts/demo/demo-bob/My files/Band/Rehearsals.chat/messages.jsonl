@@ -2,3 +2,6 @@
 {"id":2,"author":"demo-cem","created":{{ago 1580}},"message": "Works for me. I bring the small amp."}
 {"id":3,"author":"demo-bob","created":{{ago 1570}},"message": "The riff for Short circuit is in Riff.wav."}
 {"id":4,"author":"demo-cem","created":{{ago 200}},"message": "I like it! A bit slower maybe."}
+{"id":5,"author":"demo-bob","created":{{ago 150}},"filename": "Poster.png", "size": 28904}
+{"id":6,"author":"demo-bob","created":{{ago 149}},"message": "And this is the poster. Ada can see it too, but not change it."}
+{"id":7,"author":"demo-cem","created":{{ago 60}},"message": "Print it as it is!"}

@@ -1,6 +1,6 @@
 import type { Message } from '../shared/chat-log.mjs'
 import type { FileKind } from '../shared/file-kinds.mjs'
-import type { Task, TaskEdit } from '../shared/task-list.mjs'
+import type { List, TaskEdit } from '../shared/task-list.mjs'
 import { answerFromCopy, answerLocally, localPlace } from './local'
 
 export type { Message }
@@ -72,7 +72,7 @@ interface Answers {
   server: { invalid?: boolean; folders: Array<Served> }
   contents: { files: Array<{ path: Array<string>; folder?: boolean }> }
   text: { content: string; revision: string }
-  list: { tasks: Array<Task>; id?: string }
+  list: List & { id?: string }
   chat: { messages: Array<Message>; more: boolean; meeting: number }
   people: People
 }

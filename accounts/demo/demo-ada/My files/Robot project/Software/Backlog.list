@@ -1,5 +1,13 @@
+## Driving
+
 - [/] Turn in place @demo-bob due:{{day 3}}
+    - [x] To the left
+    - [ ] To the right
 - [ ] Follow a line !high @demo-bob due:{{day 8}}
-- [ ] Stop before a wall
-- [ ] Show the battery level !low
+- [ ] Stop before a wall due:{{day 11}}
 - [x] Drive forward @demo-bob
+
+## Nice to have
+
+- [ ] Show the battery level !low
+- [ ] Play a tune at the finish !low @demo-bob

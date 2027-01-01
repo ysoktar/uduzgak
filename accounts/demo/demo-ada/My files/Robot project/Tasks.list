@@ -1,14 +1,30 @@
+## This week
+
 - [/] Order motors !high @demo-bob due:{{day 2}}
-    Ask for the 12 V version.
-- [ ] Test the battery @demo-ada due:{{day 5}}
-- [ ] Print the wheels !low
+    Ask for the 12 V version. The shop closes at six.
+    - [x] Compare three motors @demo-bob
+    - [x] Ask for the price of four
+    - [ ] Send the order @demo-bob due:{{day 2}}
 - [/] Write the steering code @demo-bob due:{{day 6}}
     The list in Software has the steps.
-- [ ] Mount the camera @demo-cem due:{{day 9}}
-- [ ] Drive across the room !high @demo-ada due:{{day 12}}
+- [ ] Test the battery @demo-ada @demo-cem due:{{day 5}}
+    - [ ] Charge it over night
+    - [ ] Run it until it is empty, and write down the time
 - [ ] Book the hall for practice @demo-ada due:{{day -1}}
     Overdue on purpose, so you can see how that looks.
-- [ ] Choose a name for the robot
+
+## Build
+
+- [ ] Mount the camera @demo-cem due:{{day 9}}
+- [ ] Print the wheels !low
+    - [ ] Front
+    - [ ] Back
 - [x] Pick a frame @demo-ada
-- [x] Compare three motors @demo-bob
+
+## Before the competition
+
+- [ ] Drive across the room !high @demo-ada @demo-bob @demo-cem due:{{day 12}}
+- [ ] Choose a name for the robot
+- [ ] Pack the toolbox due:{{day 23}}
+    Spare wheels, tape, the charger and a second cable.
 - [x] Set up this folder @demo-ada

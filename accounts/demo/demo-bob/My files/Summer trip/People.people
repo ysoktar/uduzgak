@@ -1,0 +1,11 @@
+{
+  "people": {
+    "demo-ada": "edit",
+    "demo-cem": "edit",
+    "demo-dia": "edit"
+  },
+  "shares": {
+    "Start here.md": "view",
+    "Surprise.note": "none"
+  }
+}

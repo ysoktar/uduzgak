@@ -3,12 +3,14 @@ import { kindOf } from '../shared/file-kinds.mjs'
 
 const source = new URL('demo/', import.meta.url)
 
-/** Shared folders, and who has them in the root folder from the start. The password of the second one is robots-2027. */
+/** Shared folders, and who has them in the root folder from the start. The password of Competition is robots-2027. */
 const shared = [
   { place: ['demo-ada', 'My files', 'Robot project'], connected: ['demo-bob', 'demo-cem', 'demo-dia'] },
+  { place: ['demo-ada', 'My files', 'Café opening'], connected: ['demo-cem', 'demo-dia'] },
   { place: ['demo-ada', 'Lab', 'Competition'], connected: ['demo-bob', 'demo-dia'],
     settings: { password: '-rxHHVl3_g9l-gZHE0jb4Q.PFrAHeZQ8JOmx74Ks8a6zFSBM-0E2l8XXipHJiuie862NAvHMifgdK4WS_SRitHcXTQBm9JoWle18s30Ax0lwQ', gives: 'view' } },
   { place: ['demo-bob', 'My files', 'Band'], connected: ['demo-ada', 'demo-cem'] },
+  { place: ['demo-bob', 'My files', 'Summer trip'], connected: ['demo-ada', 'demo-cem', 'demo-dia'] },
 ]
 
 /** Dates in the files count from today: {{day 2}} is a date, {{ago 90}} a moment that many minutes back. */
@@ -36,6 +38,7 @@ export function addDemoFiles(addServer) {
   const servers = new Map()
   // The first server is the one new files go to, so "My files" comes before the others.
   for (const { place: [username, name] } of shared) {
+    if (servers.has(username + '/' + name)) {continue}
     const server = addServer(username, name)
     copy(server.disk, new URL(username + '/' + encodeURIComponent(name) + '/', source), [username])
     servers.set(username + '/' + name, server)

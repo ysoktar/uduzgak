@@ -15,10 +15,10 @@ Open the address it prints and choose a demo user:
 
 | Demo user | What they show |
 | --- | --- |
-| `demo-ada` | Has two servers. Shares “Robot project” from one and “Competition” from the other |
-| `demo-bob` | Edits both, and shares “Band” |
-| `demo-cem` | Has no server. Views the robot project but edits “Hardware” in it, and edits “Band” |
-| `demo-dia` | Is on no list. Gets into “Competition” with its password, `robots-2027` |
+| `demo-ada` | The one to start with. Shares “Robot project” and “Café opening” from one server and “Competition” from another |
+| `demo-bob` | Edits the robot project and the competition, and shares “Band” and “Summer trip” |
+| `demo-cem` | Has no server. Views the robot project but edits “Hardware” in it, and edits “Band”, “Café opening” and “Summer trip” |
+| `demo-dia` | Is new. Edits “Summer trip”, views “Café opening”, and gets into “Competition” with its password, `robots-2027` |
 
 The password for all four is `uduzgak-demo`. Open a second one in a private window and watch changes arrive on both sides. On your own computer, only you can use them. Their files come from [accounts/demo](accounts/demo).
 
@@ -63,13 +63,20 @@ A server gets a copy of the folders you share through it, and of nothing else. F
 ### Task lists
 
 ```markdown
-- [ ] Order motors !high @demo-bob due:2027-01-08
+## This week
+
+- [/] Order motors !high @demo-bob due:2027-01-08
     Ask for the 12 V version.
-- [/] Test the battery
+    - [x] Compare three motors
+    - [ ] Send the order
+- [ ] Test the battery
+
+## Later
+
 - [x] Pick a frame
 ```
 
-`[ ]` is to do, `[/]` is doing and `[x]` is done. `!high` or `!low`, `@username` and `due:` belong at the end of the title, in any order, and `@` can be there for several people. Indented lines are the note. Typing the same words into “Add task” works too, and pasting several lines adds several tasks.
+`[ ]` is to do, `[/]` is doing and `[x]` is done. `!high` or `!low`, `@username` and `due:` belong at the end of the title, in any order, and `@` can be there for several people. Indented lines are the note, indented tasks are subtasks, and a heading with `##` starts a section. Typing the same words into “Add task” works too, and pasting several lines adds several tasks.
 
 ### Sharing
 

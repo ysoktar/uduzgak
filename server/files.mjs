@@ -3,8 +3,8 @@ import { messagesFile } from '../shared/chat-log.mjs'
 import { freeName, kindOf, peopleFile, portableUploadName, validName } from '../shared/file-kinds.mjs'
 import { readId } from '../shared/ids.mjs'
 import { serverVersion } from '../shared/version.mjs'
-import { checkPlace, insideChat, reject, taskFields } from '../shared/rules.mjs'
-import { editTasks, parseTasks } from '../shared/task-list.mjs'
+import { changeList, checkPlace, insideChat, reject } from '../shared/rules.mjs'
+import { readList } from '../shared/task-list.mjs'
 import { createChats } from './chats.mjs'
 import { openDisk } from './disk.mjs'
 import { readBody, readJson, sendJson } from './http.mjs'
@@ -35,10 +35,6 @@ function checkOwner(path, user) {
 
 function checkFolder(path) {
   if (path.length < 2) {reject(400, 'The root folder itself cannot be shared. Choose a folder in it.')}
-}
-
-function isObject(value) {
-  return Boolean(value) && typeof value === 'object'
 }
 
 /**
@@ -241,20 +237,12 @@ export function openFiles(root, { owner, id }) {
       return { revision: revisionOf(Buffer.from(content)) }
     },
     async list({ req, path, user }) {
-      const { add, id, changes, remove, before } = await readJson(req)
+      const edit = await readJson(req)
       open(path, user, { level: 'edit', kinds: ['list'] })
-      if (add ? !isObject(add) || add.title === undefined : typeof id !== 'string' ||
-        !(remove === true || isObject(changes) || before === null || typeof before === 'string')) {reject(400, 'That change is not valid.')}
-      const result = editTasks(disk.read(path).toString(), {
-        id, remove, before,
-        add: add && taskFields(add, { status: 'todo' }),
-        changes: changes && taskFields(changes),
-      })
-      if (!result) {reject(404, 'Someone else changed or removed this task.')}
-      if (result.text.length > maxText) {reject(413, 'This list is full. Start another one.')}
-      disk.write(path, result.text)
-      const tasks = parseTasks(result.text)
-      return { tasks, id: tasks[result.index]?.id }
+      const { text, answer } = changeList(disk.read(path).toString(), edit)
+      if (text.length > maxText) {reject(413, 'This list is full. Start another one.')}
+      disk.write(path, text)
+      return answer
     },
     async chat({ req, path, user }) {
       open(path, user, { level: 'edit', kinds: ['chat'] })
@@ -363,7 +351,7 @@ export function openFiles(root, { owner, id }) {
     },
     list: ({ path, user }) => {
       open(path, user, { kinds: ['list'] })
-      return { tasks: parseTasks(disk.read(path).toString()) }
+      return readList(disk.read(path).toString())
     },
     chat: ({ path, user, query }) => {
       open(path, user, { kinds: ['chat'] })
