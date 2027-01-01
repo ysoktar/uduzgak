@@ -1,20 +1,20 @@
 /**
- * Makes dist/uduzgak-server.exe: Node.js for Windows with the server inside it.
+ * Makes dist/uduzgak-server.exe, or the file you name: Node.js for Windows with the server inside it.
  * Works on any system, because nothing of it runs here.
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NtExecutable, NtExecutableResource, Resource } from 'resedit'
 import { build } from 'vite'
 import manifest from '../package.json' with { type: 'json' }
 
-const { version } = manifest
+const version = process.env.UDUZGAK_VERSION || manifest.version
 const here = fileURLToPath(new URL('.', import.meta.url))
-const output = join(here, '..', 'dist')
+const output = resolve(process.argv[2] ?? join(here, '..', 'dist', 'uduzgak-server.exe'))
 const work = mkdtempSync(join(tmpdir(), 'uduzgak-installer-'))
 
 /** The same version as the one that runs this, because both have to agree on what is inside. */
@@ -84,7 +84,7 @@ try {
   const blob = join(work, 'server.blob')
   writeFileSync(join(work, 'sea.json'), JSON.stringify({ main: join(work, 'server.cjs'), output: blob, disableExperimentalSEAWarning: true }))
   execFileSync(process.execPath, ['--experimental-sea-config', join(work, 'sea.json')], { stdio: ['ignore', 'ignore', 'inherit'] })
-  mkdirSync(output, { recursive: true })
-  writeFileSync(join(output, 'uduzgak-server.exe'), assemble(await downloadNode(), readFileSync(blob)))
-  process.stdout.write('dist/uduzgak-server.exe is ready\n')
+  mkdirSync(dirname(output), { recursive: true })
+  writeFileSync(output, assemble(await downloadNode(), readFileSync(blob)))
+  process.stdout.write(output + ' is ready\n')
 } finally {rmSync(work, { recursive: true, force: true })}

@@ -45,6 +45,7 @@ export function openHost({ directory, settings, app, key }) {
   return {
     code, claim,
     get claimed() {return claimed},
+    get publicKey() {return publicKey},
     get files() {return files},
     close() {files?.close()},
     handle(req, res, url) {

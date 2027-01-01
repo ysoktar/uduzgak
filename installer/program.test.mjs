@@ -1,13 +1,18 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { startService } from '../test/server.mjs'
-import { findRunning, openProgram, quitRunning } from './program.mjs'
+import { findRunning, openProgram, quitRunning, skipUpdate } from './program.mjs'
+import { isNewer, takeOver } from './update.mjs'
 
-let service, ada, base, program, tunnels
+let service, ada, base, program, tunnels, offer
+const installed = vi.fn()
+const content = Buffer.from('a newer program')
 const options = () => ({
   base, app: service.url, version: '1.2.3', port: 0, prepare: () => undefined, remove: vi.fn(), ended: vi.fn(), log: () => undefined,
+  update: { file: join(base, 'update.exe'), install: installed, pace: 20 },
   tunnel(tunnel) {
     tunnels.push(tunnel)
     return () => undefined
@@ -22,6 +27,11 @@ async function open() {
   program = await openProgram(options())
   await vi.waitFor(() => expect(tunnels).toHaveLength(1))
 }
+async function restart() {
+  program.close()
+  await open()
+  await new Promise(resolve => {setTimeout(resolve, 200)})
+}
 /** What the app does with the link on the page. */
 async function claim() {
   const link = new URLSearchParams((await page()).replaceAll('&#38;', '&').match(/#(setup=[^"]+)/)[1])
@@ -35,7 +45,9 @@ async function claim() {
 }
 
 beforeEach(async () => {
-  service = await startService()
+  installed.mockReset()
+  offer = { version: '1.2.3', sum: createHash('sha256').update(content).digest('hex'), send: (_, res) => {res.end(content)} }
+  service = await startService({ installer: offer })
   ada = await service.signUp('ada', { server: false })
   base = mkdtempSync(join(tmpdir(), 'uduzgak-installer-'))
   await open()
@@ -100,4 +112,58 @@ it('refuses an address from anyone but the server', async () => {
   const { pass } = await (await ada.account('pass?server=' + id)).json()
   expect((await service.send('address', { body: { token: pass, address: 'https://evil.example.com' } })).status).toBe(401)
   expect(await address()).toBe('https://one.example.com')
+})
+
+it('updates itself, but only to something newer that is signed and complete', async () => {
+  expect(['1.2.4', '1.10.0', '2.0.0', '1.2.3', '1.2.2', '0.9.9'].map(version => isNewer(version, '1.2.3'))).toEqual([true, true, true, false, false, false])
+  await restart()
+  offer.version = '1.2.2'
+  await restart()
+  expect(installed).not.toHaveBeenCalled()
+  offer.version = '1.3.0'
+  const { sum } = offer
+  offer.sum = '0'.repeat(64)
+  await restart()
+  expect(installed).not.toHaveBeenCalled()
+  tunnels[0].opened('https://one.example.com')
+  await claim()
+  expect(await page()).toContain('could not be downloaded')
+  offer.sum = sum
+  await restart()
+  await vi.waitFor(() => expect(installed).toHaveBeenCalledWith(false))
+  expect(readFileSync(join(base, 'update.exe'))).toEqual(content)
+})
+
+it('waits while someone uses it, and for a version that did not start here', async () => {
+  tunnels[0].opened('https://one.example.com')
+  await claim()
+  offer.version = '1.3.0'
+  skipUpdate(base, '1.3.0')
+  program.close()
+  await open()
+  tunnels[0].opened('https://one.example.com')
+  await vi.waitFor(async () => expect(await page()).toContain('did not start on this computer'))
+  expect(installed).not.toHaveBeenCalled()
+  offer.version = '1.2.3'
+  program.close()
+  await open()
+  tunnels[0].opened('https://one.example.com')
+  await fetch('http://127.0.0.1:' + tunnels[0].port + '/api/tree')
+  offer.version = '1.3.1'
+  await vi.waitFor(async () => expect(await page()).toContain('when nobody uses the server'), 3000)
+  expect(installed).not.toHaveBeenCalled()
+  expect(await (await post('update')).text()).toContain('Updating')
+  await vi.waitFor(() => expect(installed).toHaveBeenCalledWith(true))
+})
+
+it('goes back to the old version when the new one does not start', async () => {
+  const steps = []
+  const step = name => () => {steps.push(name)}
+  const parts = { stop: step('stop'), install: step('install'), launch: step('launch'), restore: step('restore'), skip: step('skip'), log: () => undefined }
+  expect(await takeOver({ ...parts, runs: () => true })).toBe(true)
+  expect(steps.splice(0)).toEqual(['stop', 'install', 'launch'])
+  expect(await takeOver({ ...parts, runs: () => false })).toBe(false)
+  expect(steps.splice(0)).toEqual(['stop', 'install', 'launch', 'stop', 'skip', 'restore', 'launch'])
+  expect(await takeOver({ ...parts, install() {throw new Error('No room')}, runs: () => true })).toBe(false)
+  expect(steps).toEqual(['stop', 'stop', 'skip', 'restore', 'launch'])
 })

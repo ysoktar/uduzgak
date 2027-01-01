@@ -29,7 +29,7 @@ jobs:
       - run: npm run journeys
       - run: npm run journeys -- --dev
 
-  # Installs the server for Windows, connects it through a real tunnel, and removes it again.
+  # Installs the server for Windows, connects it through a real tunnel, updates and removes it again.
   installer:
     runs-on: windows-latest
     timeout-minutes: 15
@@ -43,4 +43,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run installer
+      - run: node installer/build.mjs dist/newer.exe
+        env:
+          UDUZGAK_VERSION: 99.0.0
       - run: node installer/check.mjs

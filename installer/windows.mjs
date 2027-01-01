@@ -1,10 +1,13 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { copyFileSync, mkdirSync, renameSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 
 const { LOCALAPPDATA = '', APPDATA = '' } = process.env
 export const folder = join(LOCALAPPDATA, 'uduzgak-server')
 export const program = join(folder, 'uduzgak-server.exe')
+/** A newer version, while it replaces this one, and the one it replaced. */
+export const newer = join(folder, 'update.exe')
+const previous = join(folder, 'previous.exe')
 const shortcut = join(APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'uduzgak server.lnk')
 // Only for this person, so Windows asks for no administrator.
 const startup = String.raw`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`
@@ -14,20 +17,37 @@ function registry(...args) {execFileSync('reg', args, { stdio: 'ignore', windows
 
 const wait = time => new Promise(resolve => {setTimeout(resolve, time)})
 
-/** Puts this program where it stays, and has Windows start it. */
-export async function install(version) {
-  mkdirSync(folder, { recursive: true })
-  copyFileSync(process.execPath, program + '.new')
+/** Windows lets go of a program a moment after it ends. */
+async function replace(from, to) {
   for (let tries = 0; ; tries++) {
     try {
-      renameSync(program + '.new', program)
-      break
+      renameSync(from, to)
+      return
     } catch (error) {
-      // Windows lets go of a program a moment after it ends.
       if (tries > 50) {throw error}
       await wait(200)
     }
   }
+}
+
+export async function restore() {
+  if (existsSync(previous)) {await replace(previous, program)}
+}
+
+/** After an update worked. */
+export function cleanUp() {
+  for (const file of [newer, previous]) {
+    try {rmSync(file, { force: true })} catch { /* The next start does it. */ }
+  }
+}
+
+/** Puts this program where it stays, and has Windows start it. */
+export async function install(version) {
+  mkdirSync(folder, { recursive: true })
+  rmSync(previous, { force: true })
+  copyFileSync(process.execPath, program + '.new')
+  if (existsSync(program)) {await replace(program, previous)}
+  await replace(program + '.new', program)
   registry('add', startup, '/v', 'uduzgak server', '/t', 'REG_SZ', '/d', '"' + program + '" --start', '/f')
   for (const [name, value] of [['DisplayName', 'uduzgak server'], ['DisplayVersion', version], ['Publisher', 'uduzgak'], ['DisplayIcon', program],
     ['UninstallString', '"' + program + '" --remove']]) {registry('add', apps, '/v', name, '/t', 'REG_SZ', '/d', value, '/f')}
@@ -38,8 +58,8 @@ export async function install(version) {
   } catch { /* It works without one. */ }
 }
 
-export function launch(...args) {
-  spawn(program, args, { cwd: folder, detached: true, stdio: 'ignore' }).unref()
+export function launch(file, ...args) {
+  spawn(file, args, { cwd: folder, detached: true, stdio: 'ignore' }).unref()
 }
 
 /** Undoes all of it, except for the files of the person. */

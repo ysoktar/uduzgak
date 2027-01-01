@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { Resolver, resolve4, resolveNs } from 'node:dns/promises'
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 /** Cloudflare's program, which gives a computer behind a router an address. The sum is from its release notes. */
@@ -21,6 +22,19 @@ export async function downloadTunnel(path) {
   renameSync(path + '.new', path)
 }
 
+/**
+ * Whether Cloudflare has told its own name servers about a new address. Asking any other way too early
+ * makes this computer and the router remember for minutes that there is no such address.
+ */
+async function isPublished(address) {
+  try {
+    const [server] = await resolveNs('trycloudflare.com')
+    const resolver = new Resolver({ timeout: 3000, tries: 1 })
+    resolver.setServers(await resolve4(server))
+    return (await resolver.resolve4(new URL(address).hostname)).length > 0
+  } catch {return false}
+}
+
 async function answers(address) {
   try {return (await fetch(address + '/api/hello', { signal: AbortSignal.timeout(10_000) })).ok}
   catch {return false}
@@ -36,7 +50,7 @@ export function openTunnel({ program, config, port, own, opened, closed, log }) 
 
   function start() {
     // A file from another tunnel of this person must not get in the way.
-    writeFileSync(config, '')
+    writeFileSync(config, 'no-autoupdate: true\n')
     const args = ['tunnel', '--config', config, '--no-autoupdate', ...own ? ['run'] : ['--url', 'http://127.0.0.1:' + port]]
     const { TUNNEL_TOKEN: _, ...env } = process.env
     child = spawn(program, args, { env: own ? { ...env, TUNNEL_TOKEN: own.token } : env, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true })
@@ -74,10 +88,15 @@ export function openTunnel({ program, config, port, own, opened, closed, log }) 
       const { ended, connected } = start()
       const address = await Promise.race([connected, ended, wait(60_000)])
       if (address && !stopped) {
-        // A new name takes a moment to be known everywhere.
-        await wait(own ? 0 : 3000)
-        for (let tries = 0; tries < 10 && !stopped && !await answers(address); tries++) {await wait(3000)}
-        if (!stopped) {
+        // Some networks do not let anyone ask the name servers, so this goes on after a while.
+        for (let tries = 0; !own && tries < 15 && !stopped && !await isPublished(address); tries++) {await wait(2000)}
+        let works = false
+        for (let tries = 0; tries < 10 && !stopped && !works; tries++) {
+          works = await answers(address)
+          if (!works) {await wait(3000)}
+        }
+        if (!works) {log(address + ' does not answer')}
+        if (works && !stopped) {
           opened(address)
           await watch(address, ended)
           pause = 2000
