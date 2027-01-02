@@ -2,6 +2,14 @@
 
 The version is in `package.json`, on the account page, and in what a server prints. The middle number goes up when something new arrives, the last one for fixes.
 
+## 0.13.0
+
+- **A forgotten password without the recovery code.** With a confirmed email address, you get a link to choose a new password. It works once, for an hour.
+- That gives your account a new key, because nobody can open the old one. So people who share folders with you have to accept it, and your own server asks for its key again.
+- An email tells you when someone shares a folder with you. You can turn that off on your Account page.
+- Changing your email address needs your password, and the old address gets a message.
+- A website only asks for an address if it can send emails.
+
 ## 0.12.0
 
 - The main color is purple, in light and dark.

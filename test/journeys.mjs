@@ -11,6 +11,7 @@
  */
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
+import { createServer } from 'node:http'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -47,8 +48,22 @@ function start(script, args, env) {
 
 async function startServer(port) {
   const directory = mkdtempSync(join(tmpdir(), 'uduzgak-journey-'))
-  const service = start('accounts/run.mjs', [app], { UDUZGAK_DIR: directory, PORT: port })
   const url = 'http://localhost:' + port + '/'
+  const mails = []
+  // In the place of the service that delivers emails.
+  const mailbox = createServer((req, res) => {
+    let text = ''
+    req.on('data', chunk => {text += chunk})
+    req.on('end', () => {
+      mails.push(JSON.parse(text))
+      res.end('{}')
+    })
+  })
+  await new Promise(resolve => {mailbox.listen(0, '127.0.0.1', resolve)})
+  const service = start('accounts/run.mjs', [app], {
+    UDUZGAK_DIR: directory, PORT: port, UDUZGAK_APP: url,
+    RESEND_API_KEY: 'test', EMAIL_FROM: 'uduzgak <hello@example.com>', RESEND_URL: 'http://127.0.0.1:' + mailbox.address().port,
+  })
   await service.prints(/runs on/)
   const servers = join(directory, 'servers')
   const settingsOf = id => JSON.parse(readFileSync(join(servers, id, 'settings', 'server.json'), 'utf8'))
@@ -58,6 +73,15 @@ async function startServer(port) {
   const extra = []
   return {
     url, directory, files, id, robot,
+    /** The link in the newest email with some subject, once it is there. */
+    async link(subject) {
+      for (let tries = 0; tries < 100; tries++) {
+        const mail = mails.findLast(one => one.subject === subject)
+        if (mail) {return /http\S+/.exec(mail.text)[0]}
+        await new Promise(resolve => {setTimeout(resolve, 50)})
+      }
+      throw new Error('No email “' + subject + '”, only: ' + mails.map(one => one.subject).join())
+    },
     /** Ada's folder, the way the others see it. */
     shared: '#/@' + id('demo-ada') + '/Robot%20project/',
     /** A server of its own, like the ones people run at home. */
@@ -71,6 +95,8 @@ async function startServer(port) {
     },
     async stop() {
       await Promise.all([service, ...extra].map(program => program.stop()))
+      mailbox.closeAllConnections()
+      mailbox.close()
       rmSync(directory, { recursive: true, force: true })
     },
   }
@@ -100,11 +126,14 @@ async function create(page, type, name) {
 
 const secret = 'a long enough password'
 
+/** What a new server prints for its owner. */
+function keyOf(program) {return program.prints(/([\dA-Z]{5}-){4}[\dA-Z]{5}/)}
+
 /** Creates an account, and returns its recovery code. */
 async function signUp(page, username) {
   await button(page, 'Create an account').click()
   await page.getByLabel('Username').fill(username)
-  await page.getByLabel('Password').fill(secret)
+  await page.getByLabel(/^Password/).fill(secret)
   await button(page, 'Create account').click()
   const code = await page.getByLabel('Recovery code').textContent()
   assert.ok(await button(page, 'Go on').isDisabled())
@@ -637,6 +666,80 @@ const journeys = {
     await second.getByRole('alert').getByText('No folder has the ID').waitFor()
   },
 
+  /** An address, a link for a forgotten password, and what a new key means for folders and servers. */
+  async email({ user, server, visit, port }) {
+    const ada = await user('demo-ada', project + 'People.people')
+    const eve = await visit({ viewport: { width: 320, height: 700 } })
+    const main = eve.getByRole('main')
+    await signUp(eve, 'eve-new')
+    await eve.goto(server.url + '#account')
+    await button(main, 'Add an email…').click()
+    await main.getByRole('textbox', { name: 'Email' }).fill('eve@example.com')
+    await main.getByLabel('Current password').fill(secret)
+    await button(main, 'Save').last().click()
+    await main.getByText('is not confirmed yet').waitFor()
+    const confirm = await server.link('Confirm your email address')
+    await eve.goto(confirm)
+    await button(eve, 'Yes, it is mine').click()
+    await button(eve, 'Go on').click()
+    assert.equal(new URL(eve.url()).hash, '#/')
+    await eve.goto(server.url + '#account')
+    await main.getByLabel('Tell me when someone shares').waitFor()
+
+    await ada.getByLabel('Username to add').fill('eve-new')
+    await button(ada, 'Add').click()
+    await eve.goto(await server.link('demo-ada shared a folder with you'))
+    await button(main, 'Add Robot project').click()
+    await main.getByRole('link', { name: 'Tasks.list' }).waitFor()
+    const home = await server.add('eve', port + 60)
+    await eve.goto(server.url + '#setup=' + await keyOf(home) + '&address=' + encodeURIComponent('http://localhost:' + (port + 60)))
+    await button(main, 'Connect').click()
+    await main.getByText('Folders this server shares').waitFor()
+
+    // On another computer, with neither the password nor the code.
+    const other = await visit()
+    await button(other, 'I forgot my password').click()
+    await button(other, 'I do not have the code').click()
+    await other.getByLabel('Username or email').fill('eve@example.com')
+    await button(other, 'Send me a link').click()
+    await other.getByText('a link is on its way').waitFor()
+    const reset = await server.link('Choose a new password')
+    await other.goto(reset)
+    await other.getByLabel('New password').fill('another long password')
+    await button(other, 'Set the new password').click()
+    await other.getByLabel('I have kept it').check()
+    await button(other, 'Go on').click()
+    await button(other, 'Not now').click()
+    assert.equal(new URL(other.url()).hash, '#/')
+    await server.link('Your password was changed')
+    await button(eve, 'Sign in').waitFor()
+
+    // The folder opens again once its owner accepted the new key.
+    await other.goto(server.url + '#join=' + server.robot)
+    await other.getByText('This server knows you by another key').waitFor()
+    await ada.reload()
+    const row = ada.getByRole('listitem').filter({ hasText: 'eve-new' })
+    await button(row, 'Look at it… eve-new').click()
+    assert.equal(await ada.getByLabel('Code of eve-new').textContent(), await other.getByLabel('Your code').textContent())
+    await button(row, 'It is the same').click()
+    await other.getByRole('main').getByRole('link', { name: 'Tasks.list' }).waitFor()
+
+    // Her own server takes the new key after she enters the one it shows.
+    await home.stop()
+    const again = await server.add('eve', port + 60)
+    await other.goto(server.url + '#/')
+    await other.getByRole('main').getByRole('link', { name: /\.server$/ }).click()
+    await other.getByLabel('Key of the server').fill(await keyOf(again))
+    await button(other, 'Connect').click()
+    await other.getByText('Folders this server shares').waitFor()
+
+    await other.goto(server.url)
+    await other.goto(reset)
+    await other.getByLabel('New password').fill('another long password')
+    await button(other, 'Set the new password').click()
+    await other.getByRole('alert').getByText('used already').waitFor()
+  },
+
   /** Being added by name, a link for one person, comparing codes, and a forgotten password. */
   async trust({ user, server, visit }) {
     const ada = await user('demo-ada', project + 'People.people')
@@ -771,7 +874,7 @@ const journeys = {
     await lab.stop()
     rmSync(join(server.directory, 'lab', 'settings', 'server.json'))
     lab = await server.add('lab', port + 50)
-    const key = (await lab.prints(/([\dA-Z]{5}-){4}[\dA-Z]{5}/)).trim()
+    const key = await keyOf(lab)
     await ada.goto(server.url + '#/')
     await main.getByRole('link', { name: 'Attic.server' }).click()
     await main.getByLabel('Key of the server').fill(key)
@@ -860,7 +963,7 @@ const journeys = {
     await page.reload()
     await button(page, 'Create an account').click()
     await page.getByLabel('Username').fill('eva')
-    await page.getByLabel('Password').fill('a long enough password')
+    await page.getByLabel(/^Password/).fill('a long enough password')
     await page.getByLabel('Name (optional)').fill('Eva E')
     await button(page, 'Create account').click()
     await page.getByLabel('I have kept it').check()

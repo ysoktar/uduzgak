@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { demoPassword, demoUsers } from '../shared/demo-users.mjs'
 import type { Account } from './api'
 import { setConnected } from './connections'
+import { AskForLink } from './EmailLinks'
 import { messageOf } from './hooks'
 import { recover, signIn, signUp } from './identity'
 import type { Entered } from './identity'
 import { Notice } from './ui'
 
-type Way = 'sign in' | 'sign up' | 'recover'
-const names: Record<Way, string> = { 'sign in': 'Sign in', 'sign up': 'Create account', recover: 'Set the new password' }
+type Way = 'sign in' | 'sign up' | 'recover' | 'email'
+const names: Record<Way, string> = { 'sign in': 'Sign in', 'sign up': 'Create account', recover: 'Set the new password', email: '' }
 
 export function SignIn({ account, enter }: { account: Account; enter: (entered: Entered) => Promise<void> }) {
   const [way, setWay] = useState<Way>('sign in')
@@ -35,9 +36,11 @@ export function SignIn({ account, enter }: { account: Account; enter: (entered: 
     setError(undefined)
   }
 
+  if (way === 'email') {return <AskForLink back={() => change('recover')} />}
+
   return <main className="sign-in">
     <h1><span className="slash">/</span>uduzgak</h1>
-    <p>{way === 'recover' ? 'The recovery code is the one you got when you created your account. Without it nobody can open the account again, because nobody else has your key.'
+    <p>{way === 'recover' ? 'The recovery code is the one you got when you created your account.' + (account.mail ? '' : ' Without it nobody can open the account again, because nobody else has your key.')
       : location.hash.startsWith('#join=') ? 'Someone shared a folder with you. Sign in to open it.' : 'Tasks, notes and chats are files. Put them in folders, and share the folders.'}</p>
     <form onSubmit={event => {
       event.preventDefault()
@@ -56,17 +59,20 @@ export function SignIn({ account, enter }: { account: Account; enter: (entered: 
       </label>
       {creating && <>
         <label><span>Name <small>(optional)</small></span><input name="name" maxLength={80} autoComplete="name" /></label>
-        <label><span>Email <small>(optional)</small></span>
+        {account.mail && <label><span>Email <small>(optional)</small></span>
           <input name="email" type="email" maxLength={254} autoComplete="email" aria-describedby="email-hint" />
-          <small id="email-hint">Only you can see it. Nothing is sent to it yet.</small>
-        </label>
+          <small id="email-hint">For a forgotten password, and when someone shares a folder with you. Only you can see it.</small>
+        </label>}
       </>}
       {error && <Notice alert>{error}</Notice>}
       <button type="submit" className="primary" disabled={busy}>{busy ? 'One moment…' : names[way]}</button>
       {way === 'sign in' ? <>
         <button type="button" className="link" onClick={() => change('sign up')}>Create an account</button>
         <button type="button" className="link" onClick={() => change('recover')}>I forgot my password</button>
-      </> : <button type="button" className="link" onClick={() => change('sign in')}>{creating ? 'I already have an account' : 'Back'}</button>}
+      </> : <>
+        {way === 'recover' && account.mail && <button type="button" className="link" onClick={() => change('email')}>I do not have the code</button>}
+        <button type="button" className="link" onClick={() => change('sign in')}>{creating ? 'I already have an account' : 'Back'}</button>
+      </>}
     </form>
     {account.demo && way === 'sign in' && <section aria-labelledby="demo-title">
       <h2 id="demo-title">Try it with a demo user</h2>

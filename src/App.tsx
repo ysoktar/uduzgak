@@ -2,10 +2,12 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { isUnreachable, readAccount, setIdentity } from './api'
 import type { Account } from './api'
 import { Desk } from './Desk'
+import { ConfirmEmail, NewPassword, readEmailLink } from './EmailLinks'
 import { messageOf } from './hooks'
 import { findIdentity, forgetIdentities, keepIdentity } from './identity'
 import type { Entered, Identity } from './identity'
 import { usesFolder } from './local'
+import { useHash } from './paths'
 import { RecoveryStep } from './RecoveryCode'
 import { SignIn } from './SignIn'
 import { FolderStep } from './ThisComputer'
@@ -18,6 +20,7 @@ export function App() {
   /** Pages that only someone new sees. */
   const [recovery, setRecovery] = useState<string>()
   const [choosing, setChoosing] = useState(false)
+  const link = readEmailLink(useHash())
 
   function show(next: Account, identity?: Identity) {
     setIdentity(identity, load)
@@ -57,6 +60,8 @@ export function App() {
   }
   if (!account) {return null}
   const { username } = account
+  if (link?.confirm) {return <ConfirmEmail key={link.confirm} secret={link.confirm} name={link.name} />}
+  if (link?.reset) {return <NewPassword key={link.reset} secret={link.reset} name={link.name} enter={enter} />}
   if (!username) {return <SignIn account={account} enter={enter} />}
   if (recovery) {return <RecoveryStep me={username} code={recovery} done={() => setRecovery(undefined)} />}
   if (choosing) {return <FolderStep me={username} done={() => setChoosing(false)} />}

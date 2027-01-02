@@ -194,7 +194,10 @@ export function findMoved(root: Node, path: string) {
   const [server, name, ...rest] = path.split('/')
   // A folder that was just connected is known by its ID until its server has told the name.
   const id = seen.get(server + '/' + name) ?? name
-  const folder = flatten(root).find(child => child.id !== undefined && child.id === id)
+  const items = flatten(root)
+  // The same goes for the file of a server.
+  if (name === server + '.server') {return items.find(child => child.kind === 'server' && child.path.startsWith(server + '/'))?.path}
+  const folder = items.find(child => child.id !== undefined && child.id === id)
   if (!folder || folder.path === server + '/' + name) {return undefined}
   return folder.problem ? folder.path : [folder.path, ...rest].join('/')
 }

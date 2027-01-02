@@ -14,6 +14,7 @@ import { createKey, fromPassword, openKey, readGreeting, writeClaim } from '../s
 import { serverVersion } from '../shared/version.mjs'
 import { addDemoFiles } from './demo.mjs'
 import { openDirectory } from './directory.mjs'
+import { openMail } from './mail.mjs'
 
 function loadKey(path) {
   if (!existsSync(path)) {
@@ -51,10 +52,12 @@ export async function openService({
   /** Lets people on this computer keep files here, without starting a server first. */
   embed = demo === true,
   installer,
+  /** Without it, the website sends no emails and does not ask for an address. */
+  mail = openMail(process.env),
 } = {}) {
   mkdirSync(directory, { recursive: true, mode: 0o700 })
   const db = openDatabase(join(directory, 'accounts.sqlite'))
-  const accounts = openAccounts(db, { demo, embed })
+  const accounts = openAccounts(db, { demo, embed, mail })
   const places = openDirectory(db)
   /** Signs new versions of the program for Windows, and nothing else. */
   const privateKey = loadKey(join(directory, 'pass-key.pem'))
@@ -153,7 +156,7 @@ export async function openService({
     invite({ user, input }) {
       limitInvitations(user)
       const [{ username }] = accounts.people([input.person]).concat({})
-      if (username) {places.invite(input.folder, username, user)}
+      if (username && places.invite(input.folder, username, user)) {accounts.tellInvited(username, user)}
       return {}
     },
     'invite-back'({ user, input }) {

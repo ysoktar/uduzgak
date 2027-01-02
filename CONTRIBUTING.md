@@ -17,6 +17,8 @@ npm run journeys
 | `shared/` | File types, IDs, the rules for where items can be, and the task list and chat formats, used by the servers and the browser |
 | `shared/keys.mjs` | Everything with someone's secret key: locking it, signing passes, and checking the greeting of a server. Runs in the browser |
 | `accounts/` | The account service: public keys, locked keys, sessions, invitations, and the directory of servers and folders |
+| `accounts/emails.mjs` | Confirming addresses, links for forgotten passwords, and who gets which email how often |
+| `accounts/mail.mjs` | Hands an email to the service that delivers it |
 | `accounts/demo/` | What the demo users start with, as real files. Raise `dataVersion` in `accounts/service.mjs` after changing them |
 | `website/` | Docker setup of the app and the accounts |
 | `file-server/` | Docker setup of the server add-on |

@@ -160,7 +160,7 @@ To back up, copy the files and the settings. The README has the commands.
 ## Accounts
 
 - One account works for every server.
-- An email is optional. Nothing uses it yet, and a forgotten password cannot be reset. What replaces that is in [the plan for keys](#next-nobody-has-to-trust-the-website).
+- An email is optional. It is for a [forgotten password](#when-someone-forgets-their-password), and to tell someone about a folder that was shared with them.
 - Someone without a server can open folders of others, but has no place for files of their own. The app says so and offers the server add-on.
 
 ## Order of work
@@ -172,7 +172,7 @@ Each step works by itself and is checked in a real browser before the next one.
 3. **Folder passwords.** Built. Joining with one, blocking and changing it.
 4. **Several servers.** Built. Folders from different servers in one root, and what to show when one is offline.
 5. **Easy setup.** Built: a Docker setup for the file server and another for the website, setup link, address check, update notice, backup and moving. The image is built on the server for now, and not published anywhere.
-6. **Going live.** Our account service on a real server, with a recovery code and email for forgotten passwords.
+6. **Going live.** Our account service on a real server, with a recovery code and email for forgotten passwords, which are built.
 7. **Local from the start.** Built. A folder on your computer, no server needed, and copies of what servers have.
 8. **Later.** Changes made while a server is off, an installer, and servers that work without our account service.
 
@@ -189,7 +189,7 @@ Being on the same computer must not be enough to claim a server: other programs 
 
 ## Next: nobody has to trust the website
 
-Steps 1 to 3 below are built, and so is a test for each attack in step 4. What is left: email for a forgotten password, a key for releases, and an app to install.
+Steps 1 to 3 below are built, and so is a test for each attack in step 4. So is the email for a forgotten password. What is left: a key for releases, and an app to install.
 
 Before, the website said who someone is, and servers believed it. Whoever controlled the website could therefore act as anyone. Now people prove it themselves, and the website cannot.
 

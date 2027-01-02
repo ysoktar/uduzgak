@@ -105,15 +105,15 @@ it('gives new demo users to another version of the accounts', async () => {
   await expect(app.signUp('demo-eve')).rejects.toThrow('400')
 })
 
-it('keeps an optional name and email for the person alone', async () => {
+it('keeps an optional name for the person alone', async () => {
   app = await startService()
   const send = (cookie, body, as = 'ada') => app.send('account' + (body ? '/profile' : ''), { cookie, body, headers: { 'X-Account': as } })
-  await expect(app.enter('register', { username: 'zoe', password, email: 'nope' })).rejects.toThrow('400')
+  // Without a service for emails, an address would be of no use, so it is not kept.
   const ada = await app.enter('register', { username: 'ada', password, name: ' Ada L ', email: 'ada@example.com' })
-  expect(await (await send(ada.cookie)).json()).toMatchObject({ username: 'ada', name: 'Ada L', email: 'ada@example.com' })
+  expect(await (await send(ada.cookie)).json()).toMatchObject({ username: 'ada', name: 'Ada L', email: null, mail: false })
   const bob = await app.enter('register', { username: 'bob', password })
   expect(await (await bob.account('people?names=ada,nobody')).json()).toEqual({ people: [{ username: 'ada', key: ada.identity.key }] })
-  expect(await (await send(ada.cookie, { name: '', email: '' })).json()).toMatchObject({ username: 'ada', name: null, email: null })
+  expect(await (await send(ada.cookie, { name: '' })).json()).toMatchObject({ username: 'ada', name: null })
   expect((await send(ada.cookie, { name: 'x' }, 'bob')).status).toBe(401)
   expect((await send('', { name: 'x' })).status).toBe(401)
 })
