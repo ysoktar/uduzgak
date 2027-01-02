@@ -5,6 +5,7 @@ import { readId } from '../shared/ids.mjs'
 import { serverVersion } from '../shared/version.mjs'
 import { changeList, checkPlace, insideChat, reject } from '../shared/rules.mjs'
 import { readList } from '../shared/task-list.mjs'
+import { createChanges } from './changes.mjs'
 import { createChats } from './chats.mjs'
 import { openDisk } from './disk.mjs'
 import { readBody, readJson, sendJson } from './http.mjs'
@@ -19,6 +20,8 @@ const maxText = MiB
 const maxRaw = 200 * MiB
 const minFree = 500 * MiB
 const maxUndo = 1000
+/** These can change what someone may open, so everyone looks again. */
+const accessActions = new Set(['people', 'join', 'share', 'password', 'handover', 'restore'])
 
 function revisionOf(data) {
   return createHash('sha256').update(data).digest('hex').slice(0, 32)
@@ -49,6 +52,7 @@ export function openFiles(root, { owner, id }) {
   const limitFolder = createLimiter(60)
   const chats = createChats(disk)
   const meetings = createMeetings()
+  const changes = createChanges()
   const undo = new Map()
 
   function tree(folder, user) {
@@ -191,6 +195,7 @@ export function openFiles(root, { owner, id }) {
       if (to.length > path.length && path.every((name, index) => name === to[index])) {reject(400, 'A folder cannot go inside itself.')}
       checkBranch(path, user)
       disk.move(path, to)
+      changes.note({ action: 'move', path: to })
       people.invalidate()
       served.renamed(placeOf(path), placeOf(to))
       people.moveShare(path, to)
@@ -232,7 +237,8 @@ export function openFiles(root, { owner, id }) {
       if (typeof content !== 'string' || Buffer.byteLength(content) > maxText) {reject(413, 'A text file can hold up to 1 MB.')}
       open(path, user, { level: 'edit', kinds: ['note', 'doc'] })
       const current = readText(path)
-      if (current.revision !== revision) {reject(409, 'Someone else changed this file.')}
+      // Someone else was faster. The app puts both changes together and tries again.
+      if (current.revision !== revision) {return current}
       disk.write(path, content)
       return { revision: revisionOf(Buffer.from(content)) }
     },
@@ -259,7 +265,9 @@ export function openFiles(root, { owner, id }) {
     async meet({ req, path, user }) {
       const input = await readJson(req)
       open(path, user, { level: 'edit', kinds: ['chat'] })
-      return meetings.exchange(path.join('/'), input.action === 'join' ? { ...input, author: user } : input)
+      const answer = meetings.exchange(path.join('/'), input.action === 'join' ? { ...input, author: user } : input)
+      if (input.action !== 'sync') {changes.note({ action: 'chat', path })}
+      return answer
     },
     async file({ req, path, user }) {
       open(path, user, { level: 'edit', kinds: ['folder'] })
@@ -344,7 +352,18 @@ export function openFiles(root, { owner, id }) {
     },
   }
 
+  /** What a page that shows "shown" has to read again. It never learns of changes in places that are closed to the person. */
+  function matters({ action, path }, shown, user) {
+    if (accessActions.has(action)) {return 'tree'}
+    if (action === 'text' || action === 'chat') {
+      return path.join('/') === shown.join('/') && people.access(path, user) !== 'none' ? 'file' : undefined
+    }
+    return people.access(path.slice(0, -1), user) === 'none' ? undefined : 'tree'
+  }
+
   const views = {
+    changes: ({ res, path, user, query }) =>
+      changes.wait(res, query.has('since') ? Number(query.get('since')) : undefined, change => matters(change, path, user)),
     text: ({ path, user }) => {
       open(path, user, { kinds: ['note', 'doc'] })
       return readText(path)
@@ -406,7 +425,10 @@ export function openFiles(root, { owner, id }) {
 
   return {
     disk, served,
-    close() {meetings.close()},
+    close() {
+      meetings.close()
+      changes.close()
+    },
     async handle(req, res, { name, query, user }) {
       const get = req.method === 'GET'
       if (name === 'tree' && get) {
@@ -418,11 +440,15 @@ export function openFiles(root, { owner, id }) {
       }
       if (name === 'join' && !get) {
         await join(req, user)
+        changes.note({ action: 'join' })
         return sendJson(res, {})
       }
       const operations = get ? views : actions
       if (!Object.hasOwn(operations, name)) {reject(404, 'Unknown request.')}
-      const result = await operations[name]({ req, res, query, user, path: resolve(query.get('path'), user) })
+      const path = resolve(query.get('path'), user)
+      const result = await operations[name]({ req, res, query, user, path })
+      // A text that was not saved comes back with the newer one.
+      if (!get && name !== 'meet' && result.content === undefined) {changes.note({ action: name, path })}
       if (result) {sendJson(res, result)}
     },
   }

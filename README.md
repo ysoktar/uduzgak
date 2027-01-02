@@ -251,10 +251,11 @@ Back up `accounts.sqlite` and `pass-key.pem`. Servers recognize people by that k
 ## Limits
 
 - Whoever runs a server can open every file on it, also those that `People.people` keeps from others. Only put files on a server of someone you trust. If you run one, turn on disk encryption, such as BitLocker, so that a stolen computer does not give the files away.
-- Whoever runs the account service could sign in to servers as anyone, so people have to trust it.
+- Nobody can read passwords, because only a hash of each is kept. But the account service tells every server who someone is, so whoever runs it could pose as anyone. People have to trust them.
 - While the account service is down, nobody can sign in. Pages that are open keep working for a few minutes.
 - While its server is off, a folder can only be read, from the copy on your computer.
-- Changes arrive by asking the server every few seconds. Two people cannot type in one text file at the same time: the second one chooses which version to keep.
+- What others do on a server shows at once, also while you type in the same text. Changes that someone makes on the disk, with another editor, take a few seconds.
+- When two people changed the same place while the server was off, the second one chooses which text to keep.
 - A file can be 20 MB, and a call six people.
 - There is no way to reset a forgotten password.
 

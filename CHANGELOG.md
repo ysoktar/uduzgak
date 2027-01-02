@@ -2,6 +2,14 @@
 
 The version is in `package.json`, on the account page, and in what a server prints. The middle number goes up when something new arrives, the last one for fixes.
 
+## 0.9.0
+
+- Several people can type in the same note or document at the same time, and everyone's words stay. Undo only takes back your own.
+- What others do shows at once instead of after a few seconds: text, tasks, messages, files and who has access.
+- It only asks which text to keep when two people changed the same place while the server was off.
+- Sharing the first folder from your computer no longer shows it twice now and then.
+- Servers need this version too. The one for Windows updates itself.
+
 ## 0.8.0
 
 - “My tasks” at the top left shows what you have to do from every list, by date: tasks assigned to you, and everything in lists only you can open. Check them off, change them and add new ones there. They stay in their lists.

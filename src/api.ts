@@ -65,6 +65,9 @@ export interface Attendee { id: number; author: string; audio: boolean; video: b
 
 interface Connection { id: string; state: 'open' | 'missing' | 'closed' | 'password'; node?: Node; /** Its ID when it is inside other folders, whose names are not told. */ place?: string }
 
+/** What a page has to read again: the file it shows, or everything. */
+export type Changed = 'file' | 'tree'
+
 /** What a server answers, by operation. */
 interface Answers {
   tree: { version: number; children: Array<Node> }
@@ -72,6 +75,7 @@ interface Answers {
   server: { invalid?: boolean; folders: Array<Served> }
   contents: { files: Array<{ path: Array<string>; folder?: boolean }> }
   text: { content: string; revision: string }
+  changes: { count: number; changed?: Changed }
   list: List & { id?: string }
   chat: { messages: Array<Message>; more: boolean; meeting: number }
   people: People
@@ -84,7 +88,8 @@ interface Changes {
   move: { body: { to: string }; answer: object }
   delete: { body: object; answer: { undo: string } }
   restore: { body: { id: string }; answer: object }
-  text: { body: { content: string; revision: string }; answer: { revision: string } }
+  /** When someone else was faster, nothing is saved and their text comes back. */
+  text: { body: { content: string; revision: string }; answer: { revision: string; content?: string } }
   list: { body: TaskEdit; answer: Answers['list'] }
   chat: { body: { message: string }; answer: Message }
   people: { body: { leave: true } | { access: Access | null; person?: string; item?: string }; answer: People }
@@ -173,12 +178,12 @@ export function ownerOf(path: string) {
 
 export interface Payload { body: BodyInit; type?: string; name?: string; keepalive?: boolean }
 
-async function request(url: URL, headers: Record<string, string>, payload?: Payload, patience?: number): Promise<Response> {
+async function request(url: URL, headers: Record<string, string>, payload?: Payload, signal?: AbortSignal): Promise<Response> {
   let response: Response
   try {
     response = await fetch(url, {
       method: payload ? 'POST' : 'GET', body: payload?.body, keepalive: payload?.keepalive,
-      signal: patience ? AbortSignal.timeout(patience) : undefined,
+      signal,
       headers: {
         ...headers, ...payload && { 'Content-Type': payload.type ?? 'application/json' },
         ...payload?.name && { 'X-Filename': encodeURIComponent(payload.name) },
@@ -241,7 +246,7 @@ async function send(operation: string, path: string, payload?: Payload, patience
     const answer = await copy()
     if (answer) {return answer}
   }
-  try {return await sendToServer(name, path, query, payload, patience)}
+  try {return await sendToServer(name, path, query, payload, patience ? AbortSignal.timeout(patience) : undefined)}
   catch (error) {
     const answer = isUnreachable(error) ? await copy() : undefined
     if (answer) {return answer}
@@ -249,14 +254,14 @@ async function send(operation: string, path: string, payload?: Payload, patience
   }
 }
 
-async function sendToServer(name: string, path: string, query: string, payload?: Payload, patience?: number): Promise<Response> {
+async function sendToServer(name: string, path: string, query: string, payload?: Payload, signal?: AbortSignal): Promise<Response> {
   const server = serverOf(path)
   const known = servers.get(server)
   if (!known) {throw new ApiError(404, 'This is no longer here, or it is not shared with you.')}
   const url = new URL(known.address + '/api/' + name, location.href)
   url.search = query
   url.searchParams.set('path', toServer(path))
-  const attempt = async () => request(url, { Authorization: 'Bearer ' + await passFor(server) }, payload, patience)
+  const attempt = async () => request(url, { Authorization: 'Bearer ' + await passFor(server) }, payload, signal)
   try {return await attempt()}
   catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) {throw error}
@@ -278,6 +283,16 @@ export async function change<Name extends keyof Changes>(operation: Name, path: 
 /** Adds a file to a folder, or attaches it to a chat. */
 export async function upload(operation: 'file' | 'chat', path: string, file: File) {
   await send(operation, path, { body: file, type: 'application/octet-stream', name: file.name })
+}
+
+/** The text itself, never a copy, which could be older than what someone is typing. */
+export async function readText(path: string): Promise<Answers['text']> {
+  return serverOf(path) === localPlace ? read('text', path) : answerOf(await sendToServer('text', path, ''))
+}
+
+/** Waits until something changed on the server of this item, or for a while. */
+export async function readChanges(path: string, since: number | undefined, signal: AbortSignal): Promise<Answers['changes']> {
+  return answerOf(await sendToServer('changes', path, since ? 'since=' + since : '', undefined, AbortSignal.any([signal, AbortSignal.timeout(40_000)])))
 }
 
 /** Reads from the server itself, never from a copy. Only the owner may use "raw", which includes every kind of file. */
