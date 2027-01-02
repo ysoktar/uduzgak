@@ -332,6 +332,11 @@ const journeys = {
       await ada.getByRole('checkbox', { name: task }).waitFor({ state: 'detached' })
     }
     await choose(ada, 'Print the wheels', 'Move up')
+    // A menu closes when its row moves, so the next one waits for that.
+    await ada.waitForFunction(() => {
+      const titles = [...document.querySelectorAll('.tasks input[type=checkbox]')].map(box => box.getAttribute('aria-label'))
+      return titles.indexOf('Print the wheels') < titles.indexOf('Test the battery')
+    })
     await choose(ada, 'Test the battery', 'Delete')
     await button(ada, 'Undo').click()
     await ada.getByRole('checkbox', { name: 'Test the battery' }).waitFor()
