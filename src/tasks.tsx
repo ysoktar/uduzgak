@@ -166,19 +166,23 @@ interface AddProps {
   add: (task: Draft) => Promise<string | undefined>
   /** Shows the date, person and priority too. */
   names?: Array<string>
+  /** The date it starts with. */
+  due?: string
+  /** More to choose, below the title. */
+  children?: ReactNode
 }
 
 /** The field for a new task. Enter adds it and waits for the next one. Going elsewhere adds it too, and Escape does not. */
-export function AddForm({ label, add, names, one = false, close }: AddProps & { one?: boolean; close: () => void }) {
+export function AddForm({ label, add, names, due, children, one = false, close }: AddProps & { one?: boolean; close: () => void }) {
   const [title, setTitle] = useState('')
-  const [details, setDetails] = useState<Details>({})
+  const [details, setDetails] = useState<Details>({ due })
   const form = useRef<HTMLFormElement>(null)
   const input = useRef<HTMLInputElement>(null)
 
   async function save(again: boolean) {
     const text = title.trim()
     setTitle('')
-    setDetails({})
+    setDetails({ due })
     if (!text || !again) {close()}
     if (text && !await add({ title: text, ...details })) {
       setTitle(text)
@@ -232,6 +236,7 @@ export function AddForm({ label, add, names, one = false, close }: AddProps & { 
       // Typing goes on in the field. Choosing people or typing a date may take a while longer.
       if (!changes.assignees && document.activeElement?.tagName === 'BUTTON') {input.current?.focus()}
     }} />}
+    {children}
   </form>
 }
 

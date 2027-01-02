@@ -25,6 +25,7 @@ Name some to run only those: `npm run journeys -- share tasks`. They build the a
 | `share` | What the People file allows is what others see, while they watch |
 | `tasks` | Adding and changing in place, list, board, calendar and filter, two people at once, and the Markdown they write |
 | `outline` | Subtasks and sections: adding, folding, dragging, moving, undoing a deletion |
+| `mine` | “My tasks”: whose tasks it shows, changing and adding them there, in the right list |
 | `text` | Autosave, conflicts, changes made on disk, no HTML from Markdown |
 | `chat` | Messages, attachments, view-only access, a video call |
 | `connect` | Folder IDs and links, passwords, being removed, `Connected.folders` on a second device |

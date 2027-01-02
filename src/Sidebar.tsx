@@ -111,6 +111,7 @@ export function Sidebar({ name, path, open, close, signOut }: { name: string; pa
           onChange={event => setQuery(event.target.value)}
           onKeyDown={event => {if (event.key === 'Escape') {setQuery('')}}} />
       </label>
+      <a className="side-link" href="#tasks" aria-current={location.hash === '#tasks' ? 'page' : undefined}><Icon name="list" /><span>My tasks</span></a>
       <nav aria-label="Files">
         {query.trim() ? <Results query={query.trim()} /> : <ul className="tree">
           <li>
@@ -122,8 +123,8 @@ export function Sidebar({ name, path, open, close, signOut }: { name: string; pa
           </li>
         </ul>}
       </nav>
-      {workspace.folder.state === 'none' ? <button type="button" className="this-computer primary" onClick={() => {void workspace.perform(() => chooseFolder(me))}}><Icon name="folder" /><span>Choose your folder</span></button>
-        : <a className="this-computer" href="#computer" aria-current={location.hash === '#computer' ? 'page' : undefined}><Icon name="server" /><span>This computer</span><small>{folderStates[workspace.folder.state]}</small></a>}
+      {workspace.folder.state === 'none' ? <button type="button" className="side-link primary" onClick={() => {void workspace.perform(() => chooseFolder(me))}}><Icon name="folder" /><span>Choose your folder</span></button>
+        : <a className="side-link" href="#computer" aria-current={location.hash === '#computer' ? 'page' : undefined}><Icon name="server" /><span>This computer</span><small>{folderStates[workspace.folder.state]}</small></a>}
       <footer><a href="#account" title={'Account of ' + me} aria-current={location.hash === '#account' ? 'page' : undefined}>{name || me}</a><button type="button" className="quiet" onClick={signOut}>Sign out</button></footer>
     </aside>
   </>

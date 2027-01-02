@@ -13,6 +13,7 @@ import { Icon } from './icons'
 import { ItemMenu, mayRename, RenameField } from './items'
 import { localPlace } from './local'
 import { ListView } from './ListView'
+import { MyTasksView } from './MyTasksView'
 import { hrefOf, pathOf, useHash } from './paths'
 import { PeopleView } from './PeopleView'
 import { ServerView } from './ServerView'
@@ -71,7 +72,7 @@ export function Desk({ me, name: called, embed, enter }: { me: string; name: str
   const path = pathOf(hash, home)
   const setup = hash.startsWith('#setup')
   // Pages that are not a file.
-  const page = setup ? 'Set up a server' : { '#computer': 'This computer', '#account': 'Account' }[hash]
+  const page = setup ? 'Set up a server' : { '#tasks': 'My tasks', '#computer': 'This computer', '#account': 'Account' }[hash]
   const [stored, setTarget] = useStored('uduzgak.target.' + me)
   const moved = root && !findNode(root, path) ? findMoved(root, path) : undefined
   const node = root && (findNode(root, moved ?? path) ?? findClosed(root, path))
@@ -145,7 +146,7 @@ export function Desk({ me, name: called, embed, enter }: { me: string; name: str
           {!page && node && node !== root && <ItemMenu node={node} rename={() => setRenaming(path)} />}
         </header>
         {error && <Notice alert>{error}</Notice>}
-        {setup ? <SetupView key={hash} hash={hash} /> : hash === '#computer' ? <ThisComputer /> : hash === '#account' ? <AccountView enter={enter} /> : node ? <ItemView key={node.path + (node.problem ?? '')} node={node} /> : <div className="empty">
+        {setup ? <SetupView key={hash} hash={hash} /> : hash === '#tasks' ? <MyTasksView /> : hash === '#computer' ? <ThisComputer /> : hash === '#account' ? <AccountView enter={enter} /> : node ? <ItemView key={node.path + (node.problem ?? '')} node={node} /> : <div className="empty">
           <FolderNotice />
           <p>This was moved or deleted, or it is no longer shared with you.</p>
           <a className="button" href="#/">Open the root folder</a>
