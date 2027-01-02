@@ -1,6 +1,6 @@
 # Plan: folders on anyone's server
 
-Steps 1 to 5 below are built, and the [README](README.md) describes how to use them. So are the files on your own computer. Password reset is still to come.
+Steps 1 to 5 below are built, and the [README](README.md) describes how to use them. So are the files on your own computer. Help with a forgotten password is still to come.
 
 ## The idea
 
@@ -135,7 +135,7 @@ Also:
 What this does not protect against:
 
 - Whoever runs a server can read the files on it.
-- We could misuse the account service to act as someone, so people have to trust us with accounts.
+- We could misuse the account service to act as someone, so people have to trust us with accounts. [A plan for that](#next-nobody-has-to-trust-the-website) is below.
 - If the account service is down, nobody can sign in or connect. Open sessions work until their pass runs out.
 - Only the person who runs a server can back it up. The setup has to say so.
 
@@ -159,7 +159,7 @@ To back up, copy the files and the settings. The README has the commands.
 ## Accounts
 
 - One account works for every server.
-- An email will be optional and only used to reset the password. That comes with going live, because it needs a mail service. Until then the sign-up says that a password cannot be reset.
+- An email is optional. Nothing uses it yet, and a forgotten password cannot be reset. What replaces that is in [the plan for keys](#next-nobody-has-to-trust-the-website).
 - Someone without a server can open folders of others, but has no place for files of their own. The app says so and offers the server add-on.
 
 ## Order of work
@@ -171,7 +171,7 @@ Each step works by itself and is checked in a real browser before the next one.
 3. **Folder passwords.** Built. Joining with one, blocking and changing it.
 4. **Several servers.** Built. Folders from different servers in one root, and what to show when one is offline.
 5. **Easy setup.** Built: a Docker setup for the file server and another for the website, setup link, address check, update notice, backup and moving. The image is built on the server for now, and not published anywhere.
-6. **Going live.** Our account service on a real server, with password reset by email.
+6. **Going live.** Our account service on a real server, with a recovery code and email for forgotten passwords.
 7. **Local from the start.** Built. A folder on your computer, no server needed, and copies of what servers have.
 8. **Later.** Changes made while a server is off, an installer, and servers that work without our account service.
 
@@ -186,7 +186,135 @@ It installs itself, connects with one click and gets an address on its own. What
 
 Being on the same computer must not be enough to claim a server: other programs and web pages can reach `localhost` too. So its page has a secret address.
 
-## Next: changes made while a server is off
+## Next: nobody has to trust the website
+
+**Not built yet.** Today the website says who someone is, and servers believe it. Whoever controls the website could therefore act as anyone. In this plan people prove it themselves, and the website cannot.
+
+### What changes for people
+
+- Signing up and signing in look the same: a username and a password.
+- At sign-up you get a **recovery code** to keep. With it, a forgotten password costs you nothing.
+- If you added an **email**, you can also get back in without the code. People who share folders with you then have to let you in again.
+- You let someone in by sending them a **personal link**. Typing a username still works.
+- Everyone has a **code**, like `4T9WX-0C7HM-QZ2RD-81KVA-E6N3P`. It is not a secret. Two people can compare it to be sure of each other.
+
+### The idea
+
+Everyone has a pair of keys, made in their browser. The **secret key** signs, and never leaves their devices unlocked. The **public key** checks signatures, and anyone may have it. The code above is a short form of the public key.
+
+| | Knows today | Knows after this |
+| --- | --- | --- |
+| **Website** | Your password, each time you sign in. It can sign as anyone. | Your public key, and your secret key locked with your password. It can sign as nobody. |
+| **Server** | Your username, on the word of the website | Your username and your public key, which it remembers |
+| **Your browser** | Nothing of its own | Your secret key |
+
+### Signing up and signing in
+
+1. The browser makes the keys.
+2. It turns the password into two values, slowly, so that guessing is expensive. One **opens the lock** and stays in the browser. The other **signs in to the website**, which keeps only a hash of it. Neither can be calculated from the other.
+3. The website stores the public key and the locked secret key.
+4. On a new device the browser signs in, gets the locked key and opens it with the password.
+5. The browser keeps the key in a form that pages can use but not copy. Signing out deletes it.
+
+The recovery code locks a second copy of the same key. Changing the password only changes the lock, so servers notice nothing.
+
+### Signing in to a server
+
+Servers check signed passes already. What is new is who signs them:
+
+1. The browser asks the server to prove which server it is. The server signs the answer with a key of its own, together with its address.
+2. The browser signs a pass: who you are, **the address of this server**, and that it ends in a few minutes.
+3. The server checks it with the public key that it remembers for your username. Then `People.people` decides, as today.
+
+The address matters. Otherwise the website could send you to a wrong server, which passes your sign-in on to the right one. A server only accepts passes with an address that its owner gave it.
+
+Servers that you used before then also work while the website is down.
+
+### How a server learns whose key is whose
+
+This is the one moment when someone could slip in a wrong key. So there are three ways, and People shows which one was used:
+
+| Way | What happens | Trust in the website |
+| --- | --- | --- |
+| **Personal link**, suggested first | Ada makes a link for Bob and sends it herself. It works once, for a week. Bob's browser shows it to the server together with his key. | None |
+| **Folder password** | Whoever knows it gets in, and the server remembers their key. | None, if the link came from Ada |
+| **Username** | Ada types `bob`. The server takes the key that the website names, and People shows “not confirmed”. | The first time. Comparing codes confirms it. |
+
+- Links also contain the code of the **owner**, so the browser knows that it reached a server of Ada's and not of someone else. The owner signs which servers are theirs, so a folder can still move between them.
+- What follows `#` in a link is not sent to the website.
+- A server keeps one key for each person, for all its folders. When a folder moves to another server, the keys of its people go along.
+- **A different key for a known name is refused.** The owner sees “bob has a new key” and can accept it, after asking Bob.
+
+### When someone forgets their password
+
+| They have | What happens |
+| --- | --- |
+| The **recovery code** | It opens the second copy of their key, and they choose a new password. Everything works as before. |
+| Only an **email** | They get a link that works once, for an hour. They choose a new password, and their browser makes a **new key**. Owners see “bob has a new key” and accept it. On their own server, they connect again with the key that the server shows. |
+| Neither | The account is lost. Files on their computer and on their server stay. |
+
+An email cannot bring the old key back. If it could, the website could open everyone's key too, and people would have to trust it again.
+
+- The email is optional, and has to be confirmed with a link before it can be used.
+- The page says “If this account has an email, we sent a link”, whether or not there is one. Otherwise anyone could find out who has an account.
+- When a password or an email changes, the old address gets a message about it.
+- Requests are limited, for each account and for each connection, so nobody can flood a mailbox.
+
+What sending emails needs:
+
+- **A sending service.** Email sent straight from a computer at home is mostly blocked or ends up in spam. Resend fits: an ordinary web request, no extra library, and up to 100 emails a day for free.
+- **A few DNS records** for `uduzgak.com` at Cloudflare. They show that the service may send for the domain.
+- **Its key** in `website/.env`, next to the key of the tunnel. It is never in the repository.
+- **A sender address**, such as `hello@uduzgak.com`. Cloudflare can forward replies to an ordinary mailbox for free.
+- **A note for users** that the sending service sees their address when an email is sent.
+
+A website without these settings works as well. It does not ask for an email, and says that only the recovery code helps.
+
+### The program for Windows
+
+It updates itself with what the website signs, so whoever controls the website could put any program on those servers. That would undo everything above.
+
+Releases get a key of their own, which is not on the website. It stays on the computer where you make releases, with a backup somewhere safe. Installed programs accept only updates signed with it.
+
+### What this does not solve
+
+- **The website delivers the app.** A dishonest one could send a changed app that steals passwords when people type them. Only an app that people install, signed with the key for releases, prevents that. It is the last step, because everything else has to exist first.
+- **Whoever runs a server can read its files**, and could change them or write in someone's name there. They cannot act as that person on any other server.
+- **Cloudflare can read what passes through a tunnel**, as today.
+- **Weak passwords.** Whoever runs the website could try passwords on the locked keys. So 12 characters stay the minimum, and the sign-up suggests a few random words.
+- **Losing both the password and the recovery code** loses the key. An email gives you a new one, and owners have to accept it.
+- **A stolen, unlocked device** can act as you until you get a new key and the owners accept it.
+
+### What goes away
+
+- `pass-key.pem`, the key that can sign as anyone
+- Passwords on their way to the website
+- The separate token with which a server reports a new address. It signs that with its own key.
+
+### Order of work
+
+Steps 1 to 4 come out together, because half of them protects nobody.
+
+1. **Keys.** Sign-up, sign-in, changing the password, the recovery code, and the email for a forgotten password.
+2. **Passes from the browser.** Servers remember keys and their own addresses, and have a key of their own.
+3. **Personal links**, “not confirmed” and “has a new key” in People.
+4. **Checks.** A test for each attack: a website that names a wrong key, sends people to a wrong server, or hands out an old lock, and a pass that is used twice, too late or elsewhere.
+5. **A key for releases**, before more people install the program for Windows.
+6. **An app to install.**
+
+With steps 1 to 4 all accounts are deleted and the demo users are made again. Files stay where they are. Servers have to be connected again, and folders shared again with new IDs.
+
+### To decide
+
+| Question | Suggestion |
+| --- | --- |
+| Can people be added by username alone? | Yes, shown as “not confirmed”. Otherwise nobody can be added before they open a link. |
+| Is the recovery code required? | Everyone sees it once and confirms that they kept it. |
+| Which service sends the emails? | Resend. Brevo sends more for free, 300 a day, but adds its own mark to each email. |
+| How is the password made slow to guess? | The method used now (scrypt), from a small, well-checked library. What browsers have built in is easier to guess with graphics cards. |
+| Which kind of key? | ECDSA with P-256. Every browser and Node.js have it built in. |
+
+## Later: changes made while a server is off
 
 For now copies are read-only while their server is off. This is how sending changes back should work.
 
