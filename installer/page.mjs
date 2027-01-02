@@ -1,9 +1,9 @@
 const style = `:root{color-scheme:light dark;font:16px/1.6 system-ui,sans-serif}body{max-width:34rem;margin:12vh auto;padding:0 1.25rem}
-h1{font-size:1.5rem;margin:0 0 1rem}h2{font-size:1.05rem;margin:2.5rem 0 .5rem}.slash{color:light-dark(#1f5c47,#7dd3b0)}small,dt{color:light-dark(#5b6661,#a3aca8)}
+h1{font-size:1.5rem;margin:0 0 1rem}h2{font-size:1.05rem;margin:2.5rem 0 .5rem}.slash{color:light-dark(#643da4,#c5b0f9)}small,dt{color:light-dark(#5f5b68,#a9a5b3)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1.25rem}dd{margin:0;overflow-wrap:anywhere}label{display:grid;gap:.25rem;margin:.75rem 0}
-input{font:inherit;padding:.5rem .7rem;border:1px solid light-dark(#8b9590,#6b7571);border-radius:.5rem;background:transparent;color:inherit}
-.button,button{display:inline-block;font:inherit;padding:.5rem 1rem;border:1px solid light-dark(#c9d0cc,#48524d);border-radius:.5rem;background:transparent;color:inherit;text-decoration:none;cursor:pointer}
-.main{background:#1f5c47;border-color:#1f5c47;color:#fff}p.problem{color:light-dark(#a62b2b,#ff9a8f)}form{margin:1rem 0}summary{cursor:pointer}li{margin:.35rem 0}`
+input{font:inherit;padding:.5rem .7rem;border:1px solid light-dark(#8e8a98,#736f7d);border-radius:.5rem;background:transparent;color:inherit}
+.button,button{display:inline-block;font:inherit;padding:.5rem 1rem;border:1px solid light-dark(#cfccd6,#4e4a57);border-radius:.5rem;background:transparent;color:inherit;text-decoration:none;cursor:pointer}
+.main{background:#643da4;border-color:#643da4;color:#fff}p.problem{color:light-dark(#a62b2b,#ff9a8f)}form{margin:1rem 0}summary{cursor:pointer}li{margin:.35rem 0}`
 
 export function escape(text) {
   return String(text).replaceAll(/[&<>"]/g, sign => '&#' + sign.codePointAt(0) + ';')
