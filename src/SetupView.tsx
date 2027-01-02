@@ -59,7 +59,7 @@ function Connect({ file, stored, link }: { file?: Node; stored: string; link: UR
   }
   return <section aria-labelledby="connect-title">
     <h2 id="connect-title">{invited ? 'Connect this server to ' + me : 'Connect it'}</h2>
-    {invited && <p>It will keep the folders you share through it. Only continue if you started it yourself: whoever runs a server can read what is on it.</p>}
+    {invited && <p>It will keep the folders you share through it. Only continue if you started it yourself, because whoever runs a server can open every file on it.</p>}
     <form className="account-form" onSubmit={event => {
       event.preventDefault()
       void connect(new FormData(event.currentTarget))

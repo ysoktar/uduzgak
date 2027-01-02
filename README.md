@@ -250,7 +250,7 @@ Back up `accounts.sqlite` and `pass-key.pem`. Servers recognize people by that k
 
 ## Limits
 
-- Files are not encrypted on disk. Whoever runs a server can read what is on it.
+- Whoever runs a server can open every file on it, also those that `People.people` keeps from others. Only put files on a server of someone you trust. If you run one, turn on disk encryption, such as BitLocker, so that a stolen computer does not give the files away.
 - Whoever runs the account service could sign in to servers as anyone, so people have to trust it.
 - While the account service is down, nobody can sign in. Pages that are open keep working for a few minutes.
 - While its server is off, a folder can only be read, from the copy on your computer.

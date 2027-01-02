@@ -50,7 +50,11 @@ try {
   const link = new URLSearchParams(await until('the page has the link with the key', async () => (await page()).replaceAll('&#38;', '&').match(/#(setup=[^"]+)/)?.[1], 120))
   const address = link.get('address')
   assert.match(address, /^https:\/\/[a-z\d-]+\.trycloudflare\.com$/)
-  assert.ok((await fetch(address + '/api/hello')).ok)
+  // Cloudflare knows a new address in some places a little earlier than in others.
+  const answers = async () => {
+    try {return (await fetch(address + '/api/hello')).ok} catch {return false}
+  }
+  await until('the address leads to the server', answers)
 
   const { id, token } = await (await ada.account('server-add', { address })).json()
   const { pass } = await (await ada.account('pass?server=' + id)).json()
