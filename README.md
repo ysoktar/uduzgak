@@ -22,7 +22,7 @@ Open the address it prints and choose a demo user:
 
 The password for all four is `uduzgak-demo`. Open a second one in a private window and watch changes arrive on both sides. On your own computer, only you can use them. Their files come from [accounts/demo](accounts/demo).
 
-A new account needs no server. The first step asks which folder on your computer to keep your files in. A name and an email address are optional, and only you can see them. Your account is behind your name at the bottom left.
+A new account needs no server. The first step asks which folder on your computer to keep your files in. A name and an email address are optional, and only you can see them. The address is for a forgotten password, and for a message when someone shares a folder with you. Your account is behind your name at the bottom left.
 
 ## How it fits together
 
@@ -237,6 +237,17 @@ docker compose up -d --build
 
 Backing up and moving work the same way too, with `docker compose build website` on the new computer. The backup has everyone's locked keys and email addresses, so keep it private.
 
+#### Emails
+
+Emails are optional. Without them the website asks for no addresses, and only the recovery code helps with a forgotten password. They go through [Resend](https://resend.com), which is free for up to 100 a day, because mailboxes refuse most emails that come straight from a computer at home.
+
+1. Create an account at Resend. Under “Domains”, add your domain and choose “Sign in to Cloudflare”. That adds the DNS records for you.
+2. Under “API Keys”, create a key with “Sending access” for that domain only.
+3. Put it into `.env` after `RESEND_API_KEY=`. If your domain is not `uduzgak.com`, fill in the two lines below it as well.
+4. Run `docker compose up -d`.
+
+Resend sees the address and the text of what it delivers. That is never a file, or the name of a folder, because the website does not know them. Links for a new password pass through it too, so someone with access to it could take over an account on the website. They would still have a new key, which servers refuse until the owners accept it.
+
 Both can run on one computer. They still only meet over the internet, so either can move away later.
 
 ### Without Docker
@@ -260,6 +271,9 @@ uduzgak.example.com {
 | `UDUZGAK_PROXY` | `1` when your proxy runs on another computer or in another container | Off |
 | `UDUZGAK_DEMO` | `0` turns off the demo users and “Keep files here”. `public` lets everyone use the demo users, without uploads, and puts their files back every day. The Docker setup does that for now | On |
 | `PORT` | Port for `npm start` | `4173` |
+| `RESEND_API_KEY` | The key for sending emails. The two below are needed with it | No emails |
+| `EMAIL_FROM` | Who emails come from, like `uduzgak <hello@example.com>` | |
+| `UDUZGAK_APP` | The address of the website, which links in emails lead to | |
 
 Back up `accounts.sqlite`, which has everyone's locked keys, and `pass-key.pem`, which signs new versions of the program for Windows.
 
@@ -273,6 +287,6 @@ Back up `accounts.sqlite`, which has everyone's locked keys, and `pass-key.pem`,
 - What others do on a server shows at once, also while you type in the same text. Changes that someone makes on the disk, with another editor, take a few seconds.
 - When two people changed the same place while the server was off, the second one chooses which text to keep.
 - A file can be 20 MB, and a call six people.
-- A forgotten password needs the recovery code from when the account was made. Without that, nobody can open the account again.
+- A forgotten password needs the recovery code from when the account was made. With a confirmed email address you can also get a link, but then your account has a new key, and people who share folders with you have to accept it. With neither, nobody can open the account again.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains the code.

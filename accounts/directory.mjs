@@ -126,11 +126,11 @@ export function openDirectory(db) {
           WHERE person=? ORDER BY invitations.rowid`).all(user),
       }
     },
-    /** Tells someone that they can open a folder now. Who it is from follows from the folder. */
+    /** Tells someone that they can open a folder now, and returns whether that is news. Who it is from follows from the folder. */
     invite(folder, person, user) {
       owned(folderRow.get(readId(folder) ?? '')?.server, user)
-      if (db.prepare('SELECT count(*) AS n FROM invitations WHERE person=?').get(person).n >= maxInvitations) {return}
-      db.prepare('INSERT OR IGNORE INTO invitations VALUES (?,?)').run(person, folder)
+      if (db.prepare('SELECT count(*) AS n FROM invitations WHERE person=?').get(person).n >= maxInvitations) {return false}
+      return db.prepare('INSERT OR IGNORE INTO invitations VALUES (?,?)').run(person, folder).changes > 0
     },
     /** Nobody else has to know whether it was accepted, so nothing else is kept. */
     endInvitation: (folder, person) => db.prepare('DELETE FROM invitations WHERE person=? AND folder=?').run(person, folder),

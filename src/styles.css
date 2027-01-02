@@ -169,6 +169,11 @@ label > * { font-weight: 400; }
 .sign-in > * + * { margin-top: 1.25rem; }
 .sign-in h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 .sign-in h1 + p { margin-top: 0.5rem; color: var(--quiet); text-wrap: pretty; }
+/* An email address can be longer than a phone is wide. */
+.address { overflow-wrap: anywhere; }
+
+/* A short list inside a text. */
+.points { display: grid; gap: 0.35rem; padding-left: 1.1rem; list-style: disc; color: var(--quiet); }
 .sign-in form { display: grid; gap: 1rem; }
 .sign-in section { padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .sign-in section > * + * { margin-top: 0.5rem; }

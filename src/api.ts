@@ -48,6 +48,12 @@ export interface Account {
   /** Optional, and only visible to the person themselves. */
   name?: string | null
   email?: string | null
+  /** Whether they opened the link that was sent to that address. */
+  confirmed?: boolean
+  /** Whether they want an email when someone shares a folder. Only with a confirmed address. */
+  news?: boolean
+  /** Whether this website can send emails at all. */
+  mail?: boolean
   /** The folders a demo user starts with. */
   folders?: Array<{ id: string }>
   embed: boolean
@@ -143,7 +149,13 @@ interface AccountChanges {
   'account/recover': { body: { username: string; proof: string; lock?: Lock }; answer: Account }
   'account/unlock': { body: { current: string }; answer: Account }
   'account/recovery': { body: { current: string; lock: Lock }; answer: Account }
-  'account/profile': { body: { name: string; email: string }; answer: Account }
+  'account/reset': { body: Lock & { username: string; key: string; recovery: Lock; secret: string }; answer: Account }
+  'account/forgot': { body: { name: string }; answer: Account }
+  'account/confirm': { body: { secret: string }; answer: Account }
+  'account/profile': { body: { name: string }; answer: Account }
+  'account/email': { body: { current: string; email: string }; answer: Account }
+  'account/email-link': { body: object; answer: Account }
+  'account/news': { body: { on: boolean }; answer: Account }
   'account/password': { body: { current: string; lock: Lock }; answer: Account }
   'account/logout': { body: object; answer: Account }
   'server-add': { body: { address: string; key: string } | { local: true }; answer: { id: string; code?: string } }

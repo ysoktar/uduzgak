@@ -25,16 +25,25 @@ export async function matchesPassword(password, sealed) {
   return hash?.length === supplied.length && timingSafeEqual(hash, supplied)
 }
 
-/** Allows a number of attempts a minute for each key, such as an address. */
-export function createLimiter(allowed) {
+/** Counts for each key, such as an address, and says whether that is still within what is allowed in some time. */
+export function createCounter(allowed, time) {
   const attempts = new Map()
   return key => {
     const now = Date.now()
     for (const [name, value] of attempts) {
       if (value.until <= now) {attempts.delete(name)}
     }
-    const slot = attempts.get(key) ?? { count: 0, until: now + 60_000 }
-    if (++slot.count > allowed || attempts.size >= 4096) {reject(429, 'Too many attempts. Wait a minute and try again.')}
+    const slot = attempts.get(key) ?? { count: 0, until: now + time }
+    if (++slot.count > allowed || attempts.size >= 4096) {return false}
     attempts.set(key, slot)
+    return true
+  }
+}
+
+/** Allows a number of attempts a minute for each key. */
+export function createLimiter(allowed) {
+  const fits = createCounter(allowed, 60_000)
+  return key => {
+    if (!fits(key)) {reject(429, 'Too many attempts. Wait a minute and try again.')}
   }
 }

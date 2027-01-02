@@ -3,7 +3,7 @@ import { newKey } from '../shared/ids.mjs'
 import { changeAccount, myCode, readAccount } from './api'
 import type { Account } from './api'
 import { useLive } from './hooks'
-import { changePassword, renewRecovery } from './identity'
+import { changeEmail, changePassword, renewRecovery } from './identity'
 import { RecoveryCode } from './RecoveryCode'
 import { Notice } from './ui'
 import { useWorkspace } from './workspace'
@@ -14,14 +14,63 @@ function Profile({ account, enter }: { account: Account; enter: (account: Accoun
     event.preventDefault()
     const data = new FormData(event.currentTarget)
     void perform(async () => {
-      enter(await changeAccount('account/profile', { name: String(data.get('name')), email: String(data.get('email')) }))
+      enter(await changeAccount('account/profile', { name: String(data.get('name')) }))
     }).then(done => {if (done) {notify('Saved your account.')}})
   }}>
     <label>Name<input name="name" key={account.name} defaultValue={account.name ?? ''} maxLength={80} autoComplete="name" placeholder="Optional" /></label>
-    <label>Email<input name="email" key={account.email} type="email" defaultValue={account.email ?? ''} maxLength={254} autoComplete="email" placeholder="Optional" /></label>
-    <p className="hint">Nobody else can see these, and nothing is sent to the address yet.</p>
+    <p className="hint">Nobody else can see it.</p>
     <div className="toolbar"><button type="submit" className="primary">Save</button></div>
   </form>
+}
+
+/** What the address is for, and whether it works. Changing it needs the password, because whoever has the mailbox can take over the account. */
+function Email({ account, show }: { account: Account; show: (account: Account) => void }) {
+  const { me, perform, notify } = useWorkspace()
+  const [changing, setChanging] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const { email, confirmed } = account
+  const sent = 'We sent a link to that address. Open it to confirm the address.'
+  if (changing) {
+    return <form className="account-form" onSubmit={event => {
+      event.preventDefault()
+      const data = new FormData(event.currentTarget)
+      const next = String(data.get('email')).trim()
+      setBusy(true)
+      void perform(async () => show(await changeEmail(me, String(data.get('current')), next))).then(async done => {
+        setBusy(false)
+        if (!done) {return}
+        setChanging(false)
+        notify(next ? sent : 'Removed your email address.')
+      })
+    }}>
+      <input type="hidden" name="username" autoComplete="username" value={me} />
+      <label>Email<input name="email" type="email" defaultValue={email ?? ''} autoFocus maxLength={254} autoComplete="email" placeholder="None" /></label>
+      <label>Current password<input name="current" type="password" required maxLength={256} autoComplete="current-password" /></label>
+      <div className="toolbar">
+        <button type="submit" className="primary" disabled={busy}>{busy ? 'One moment…' : 'Save'}</button>
+        <button type="button" onClick={() => setChanging(false)}>Cancel</button>
+      </div>
+    </form>
+  }
+  return <>
+    {email ? <p><strong className="address">{email}</strong>{confirmed ? '' : ' is not confirmed yet. Open the link we sent to it.'}</p>
+      : <p>With an email address, you can choose a new password even without your recovery code. We can also tell you when someone shares a folder with you.</p>}
+    <div className="toolbar">
+      {email && !confirmed && <button type="button" className="primary" disabled={busy} onClick={() => {
+        setBusy(true)
+        void perform(async () => show(await changeAccount('account/email-link', {}))).then(done => {
+          setBusy(false)
+          if (done) {notify(sent)}
+        })
+      }}>Send a link</button>}
+      <button type="button" onClick={() => setChanging(true)}>{email ? 'Change email…' : 'Add an email…'}</button>
+    </div>
+    {account.news !== undefined && <label className="check"><input type="checkbox" checked={account.news} onChange={event => {
+      const on = event.target.checked
+      void perform(async () => show(await changeAccount('account/news', { on })))
+    }} />Tell me when someone shares a folder with me</label>}
+    <p className="hint">Nobody else can see your address. Resend, the service that delivers our emails, sees it when it delivers one.</p>
+  </>
 }
 
 /** Both need the current password, because only it opens the lock around your key. */
@@ -39,7 +88,7 @@ function Secrets() {
   }
   if (!changing) {
     return <>
-      <p>Your password opens your key on a new device. If you forget it, only the recovery code helps.</p>
+      <p>Your password opens your key on a new device. If you forget it, the recovery code helps.</p>
       <div className="toolbar">
         <button type="button" onClick={() => setChanging('password')}>Change password…</button>
         <button type="button" onClick={() => setChanging('code')}>New recovery code…</button>
@@ -86,6 +135,10 @@ export function AccountView({ enter }: { enter: (account: Account) => void }) {
         enter(next)
       }} />
     </section>
+    {account.mail && !me.startsWith('demo-') && <section aria-labelledby="email-title">
+      <h2 id="email-title">Email</h2>
+      <Email account={account} show={set} />
+    </section>}
     <section aria-labelledby="code-title">
       <h2 id="code-title">Your code</h2>
       <p>It stands for your key, which proves to servers that you are you. When someone asks for your code, tell them this one yourself, not through someone else. It is not a secret.</p>

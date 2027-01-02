@@ -20,7 +20,7 @@ export function RecoveryStep({ me, code, done }: { me: string; code: string; don
   const [kept, setKept] = useState(false)
   return <main className="sign-in">
     <h1>Keep this recovery code</h1>
-    <p>If you ever forget your password, this code opens your account. Nobody can send you another one, because nobody else can open your account, not even we.</p>
+    <p>If you ever forget your password, this code opens your account. Nobody can send you another one, because nobody else can open your key, not even we.</p>
     <RecoveryCode me={me} code={code} />
     <p className="hint">Write it down or put it in your password manager. Whoever has it can sign in as you.</p>
     <label className="check"><input type="checkbox" checked={kept} onChange={event => setKept(event.target.checked)} />I have kept it somewhere safe</label>

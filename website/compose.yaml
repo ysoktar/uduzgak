@@ -9,6 +9,11 @@ services:
     environment:
       # Visitors arrive through the tunnel, so their address comes from there.
       UDUZGAK_PROXY: 1
+      # Without a key for Resend, the website sends no emails and does not ask for addresses.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: "${EMAIL_FROM:-uduzgak <hello@uduzgak.com>}"
+      # Links in emails lead here.
+      UDUZGAK_APP: ${UDUZGAK_APP:-https://uduzgak.com}
     volumes:
       - accounts:/accounts
 

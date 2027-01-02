@@ -48,6 +48,17 @@ export async function recover(name: string, code: string, password: string): Pro
   return { account: await changeAccount('account/recover', { username, proof, lock: await lockAgain(locked, spare, next) }), identity }
 }
 
+/** With a link from an email. Nobody can open the old key without a password or code, so this makes a new one. */
+export async function resetPassword(username: string, secret: string, password: string): Promise<Entered> {
+  checkPassword(password)
+  const { account: made, identity, code } = await createKey(await fromPassword(username, password))
+  return { account: await changeAccount('account/reset', { ...made, secret }), identity, code }
+}
+
+export async function changeEmail(username: string, current: string, email: string) {
+  return changeAccount('account/email', { current: (await fromPassword(username, current)).proof, email })
+}
+
 async function unlock(username: string, password: string) {
   const opener = await fromPassword(username, password)
   const { locked = '' } = await changeAccount('account/unlock', { current: opener.proof })
