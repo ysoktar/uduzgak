@@ -7,21 +7,26 @@ export function createChanges() {
   // Starts higher after a restart, so a page that waited before reads everything again.
   let count = Date.now()
   const recent = []
+  /** What happened up to here is not in the list any more. */
+  let forgotten = count
   const waiting = new Set()
 
   return {
     note(change) {
+      // Only the last move of a cursor counts, and many of them must not push out the rest.
+      const before = change.action === 'here' ? recent.findIndex(({ action, file, user }) => action === 'here' && file === change.file && user === change.user) : -1
+      if (before !== -1) {recent.splice(before, 1)}
       recent.push({ ...change, count: ++count })
-      if (recent.length > kept) {recent.shift()}
+      if (recent.length > kept) {forgotten = recent.shift().count}
       for (const look of waiting) {look()}
     },
     /** Answers as soon as something changed that "matters", which says what to read again. */
     wait(res, since, matters) {
       function found() {
         if (!Number.isSafeInteger(since) || since === count) {return}
-        if (since < (recent[0]?.count ?? count + 1) - 1 || since > count) {return 'tree'}
+        if (since < forgotten || since > count) {return 'tree'}
         const reasons = new Set(recent.flatMap(change => change.count > since ? [matters(change)] : []))
-        return ['tree', 'file'].find(reason => reasons.has(reason))
+        return ['tree', 'file', 'here'].find(reason => reasons.has(reason))
       }
       return new Promise(resolve => {
         const timer = setTimeout(() => finish(), Number.isSafeInteger(since) ? patience : 0)

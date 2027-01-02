@@ -108,6 +108,16 @@ async function typeAt(field, place, text) {
   await field.pressSequentially(text, { delay: 45 })
 }
 
+/** The text in front of the cursor that someone sees of the other person. */
+function placeOf(page) {
+  return page.evaluate(() => {
+    const range = document.createRange()
+    range.setStart(document.querySelector('.cursors'), 0)
+    range.setEndBefore(document.querySelector('.cursor'))
+    return range.toString()
+  })
+}
+
 const journeys = {
   /** Folders and files: create, rename, move, delete, undo, find. */
   async files({ user, server }) {
@@ -305,6 +315,16 @@ const journeys = {
     await ada.getByLabel('Filter tasks').fill('@demo-bob paint')
     assert.equal(await ada.getByRole('checkbox').count(), 1)
     await ada.getByLabel('Filter tasks').fill('')
+    // Each sees which task the other one is at, in every view.
+    await ada.locator('.top .others').getByText('demo-bob', { exact: true }).waitFor()
+    await button(bob, 'Order motors').click()
+    await ada.getByRole('listitem').filter({ hasText: 'Order motors' }).getByTitle('demo-bob is here').waitFor()
+    await ada.getByText('Board', { exact: true }).click()
+    await ada.getByRole('region', { name: 'To do' }).getByTitle('demo-bob is here').waitFor()
+    await ada.getByText('List', { exact: true }).click()
+    await bob.keyboard.press('Escape')
+    await bob.getByLabel('Filter tasks').focus()
+    await ada.getByTitle('demo-bob is here').waitFor({ state: 'detached' })
     // A click on the title changes it in place. Enter goes on with a new task below it.
     await button(ada, 'Sand the edges').click()
     await ada.getByLabel('Title').fill('Sand all edges !low')
@@ -483,6 +503,13 @@ const journeys = {
     await Promise.all([typeAt(fields[0], 'Ada:', ' the robot should find its way home'), typeAt(fields[1], 'Bob:', ' and it should not fall down the stairs')])
     const both = 'Ada: the robot should find its way home\n\nBob: and it should not fall down the stairs\n'
     for (const page of [ada, bob]) {await page.waitForFunction(text => document.querySelector('textarea').value === text, both)}
+    // Each sees where the other one is.
+    for (const [page, name] of [[ada, 'demo-bob'], [bob, 'demo-ada']]) {
+      await page.locator('.cursor').getByText(name, { exact: true }).waitFor({ state: 'attached' })
+      await page.locator('.others').getByText(name, { exact: true }).waitFor()
+    }
+    assert.match(await placeOf(ada), /down the stairs$/)
+    assert.match(await placeOf(bob), /way home$/)
     // Each one's undo takes back only their own words.
     await ada.keyboard.press('Control+z')
     await bob.waitForFunction(text => document.querySelector('textarea').value.length < text.length, both)
@@ -502,6 +529,7 @@ const journeys = {
     assert.ok(Date.now() - started < 1500, 'It took ' + (Date.now() - started) + ' ms')
 
     await ada.goto(new URL('#/Draft.md', ada.url()).href)
+    await bob.locator('.others').waitFor({ state: 'detached' })
     await ada.getByText('Edit', { exact: true }).click()
     // Leaving right after typing still saves.
     await ada.getByRole('textbox', { name: 'Draft.md' }).fill('Last words')
@@ -518,8 +546,10 @@ const journeys = {
     const cem = await user('demo-cem', '#join=' + server.robot)
     await cem.getByRole('main').getByRole('link', { name: 'General.chat' }).click()
     await ada.getByLabel('Message', { exact: true }).fill('Lunch?')
+    await bob.getByText('demo-ada is typing…').waitFor()
     await ada.keyboard.press('Enter')
     await bob.getByText('Lunch?').waitFor()
+    await bob.getByText('demo-ada is typing…').waitFor({ state: 'detached' })
     await cem.getByText('Lunch?').waitFor()
     await cem.getByText('You can read this chat').waitFor()
     await bob.locator('input[type=file]').setInputFiles('public/icon.svg')

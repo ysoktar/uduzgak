@@ -10,6 +10,7 @@ import { createChats } from './chats.mjs'
 import { openDisk } from './disk.mjs'
 import { readBody, readJson, sendJson } from './http.mjs'
 import { createMeetings } from './meet.mjs'
+import { createPresence } from './presence.mjs'
 import { createLimiter, matchesPassword, sealPassword } from './passwords.mjs'
 import { allows, createPeople, everythingElse, isLevel, serializeRules } from './people.mjs'
 import { isServerFile, openServed, placeOf } from './served.mjs'
@@ -53,6 +54,7 @@ export function openFiles(root, { owner, id }) {
   const chats = createChats(disk)
   const meetings = createMeetings()
   const changes = createChanges()
+  const presence = createPresence((file, user) => changes.note({ action: 'here', file, user }))
   const undo = new Map()
 
   function tree(folder, user) {
@@ -269,6 +271,13 @@ export function openFiles(root, { owner, id }) {
       if (input.action !== 'sync') {changes.note({ action: 'chat', path })}
       return answer
     },
+    /** Where someone is in a file. Reading it is enough to be seen. */
+    async here({ req, path, user }) {
+      const input = await readJson(req, 4096)
+      open(path, user, { kinds: ['note', 'doc', 'list', 'chat', 'people'] })
+      presence.set(path.join('/'), user, input)
+      return {}
+    },
     async file({ req, path, user }) {
       open(path, user, { level: 'edit', kinds: ['folder'] })
       const { name, bytes } = await receive(req, path)
@@ -353,7 +362,8 @@ export function openFiles(root, { owner, id }) {
   }
 
   /** What a page that shows "shown" has to read again. It never learns of changes in places that are closed to the person. */
-  function matters({ action, path }, shown, user) {
+  function matters({ action, path, file, user: by }, shown, user) {
+    if (action === 'here') {return by !== user && file === shown.join('/') ? 'here' : undefined}
     if (accessActions.has(action)) {return 'tree'}
     if (action === 'text' || action === 'chat') {
       return path.join('/') === shown.join('/') && people.access(path, user) !== 'none' ? 'file' : undefined
@@ -362,8 +372,13 @@ export function openFiles(root, { owner, id }) {
   }
 
   const views = {
-    changes: ({ res, path, user, query }) =>
-      changes.wait(res, query.has('since') ? Number(query.get('since')) : undefined, change => matters(change, path, user)),
+    async changes({ res, path, user, query }) {
+      const answer = await changes.wait(res, query.has('since') ? Number(query.get('since')) : undefined, change => matters(change, path, user))
+      if (res.destroyed) {return}
+      // Someone who lost access a moment ago neither sees the others nor is seen.
+      const here = people.access(path, user) === 'none' ? [] : presence.list(path.join('/')).filter(({ name: other }) => other !== user && people.access(path, other) !== 'none')
+      return { ...answer, here }
+    },
     text: ({ path, user }) => {
       open(path, user, { kinds: ['note', 'doc'] })
       return readText(path)
@@ -428,6 +443,7 @@ export function openFiles(root, { owner, id }) {
     close() {
       meetings.close()
       changes.close()
+      presence.close()
     },
     async handle(req, res, { name, query, user }) {
       const get = req.method === 'GET'
@@ -448,7 +464,7 @@ export function openFiles(root, { owner, id }) {
       const path = resolve(query.get('path'), user)
       const result = await operations[name]({ req, res, query, user, path })
       // A text that was not saved comes back with the newer one.
-      if (!get && name !== 'meet' && result.content === undefined) {changes.note({ action: name, path })}
+      if (!get && !['meet', 'here'].includes(name) && result.content === undefined) {changes.note({ action: name, path })}
       if (result) {sendJson(res, result)}
     },
   }

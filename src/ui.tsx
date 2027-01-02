@@ -91,7 +91,7 @@ export function Menu({ label, children, trigger, title, className = 'quiet squar
   </>
 }
 
-export function Dialog({ title, close, children, side = false }: { title: ReactNode; close: () => void; children: ReactNode; side?: boolean }) {
+export function Dialog({ title, close, children, side = false, task }: { title: ReactNode; close: () => void; children: ReactNode; side?: boolean; /** The task it is about. */ task?: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
@@ -101,7 +101,7 @@ export function Dialog({ title, close, children, side = false }: { title: ReactN
     if (!side) {element?.querySelector('input')?.focus()}
     return () => element?.close()
   }, [side])
-  return <dialog ref={dialog} aria-labelledby={id} className={side ? 'side' : undefined}
+  return <dialog ref={dialog} data-task={task} aria-labelledby={id} className={side ? 'side' : undefined}
     onClose={event => {
       // In development React mounts twice, so the event of the first close arrives when the dialog is open again.
       if (event.target === dialog.current && !dialog.current.open) {close()}

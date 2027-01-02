@@ -65,6 +65,9 @@ export interface Attendee { id: number; author: string; audio: boolean; video: b
 
 interface Connection { id: string; state: 'open' | 'missing' | 'closed' | 'password'; node?: Node; /** Its ID when it is inside other folders, whose names are not told. */ place?: string }
 
+/** Someone else who has the file open. Their cursor is in the version of the text that "revision" names. In other files "spot" says where they are. */
+export interface Here { name: string; at?: number; end?: number; revision?: string; spot?: string }
+
 /** What a page has to read again: the file it shows, or everything. */
 export type Changed = 'file' | 'tree'
 
@@ -75,7 +78,7 @@ interface Answers {
   server: { invalid?: boolean; folders: Array<Served> }
   contents: { files: Array<{ path: Array<string>; folder?: boolean }> }
   text: { content: string; revision: string }
-  changes: { count: number; changed?: Changed }
+  changes: { count: number; changed?: Changed | 'here'; here: Array<Here> }
   list: List & { id?: string }
   chat: { messages: Array<Message>; more: boolean; meeting: number }
   people: People
@@ -90,6 +93,7 @@ interface Changes {
   restore: { body: { id: string }; answer: object }
   /** When someone else was faster, nothing is saved and their text comes back. */
   text: { body: { content: string; revision: string }; answer: { revision: string; content?: string } }
+  here: { body: Omit<Here, 'name'> & { page: string; gone?: true }; answer: object }
   list: { body: TaskEdit; answer: Answers['list'] }
   chat: { body: { message: string }; answer: Message }
   people: { body: { leave: true } | { access: Access | null; person?: string; item?: string }; answer: People }
@@ -277,7 +281,7 @@ export async function read<Name extends keyof Answers>(operation: Name, path: st
 export async function change<Name extends keyof Changes>(operation: Name, path: string, body: Changes[Name]['body']): Promise<Changes[Name]['answer']> {
   const text = JSON.stringify('to' in body ? { to: toServer(body.to) } : body)
   // Lets the last edit finish while the tab closes. Browsers allow this for up to 64 KB.
-  return answerOf(await send(operation, path, { body: text, keepalive: operation === 'text' && text.length < 20_000 }))
+  return answerOf(await send(operation, path, { body: text, keepalive: ['text', 'here'].includes(operation) && text.length < 20_000 }))
 }
 
 /** Adds a file to a folder, or attaches it to a chat. */

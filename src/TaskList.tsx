@@ -5,6 +5,7 @@ import type { Section, Task } from '../shared/task-list.mjs'
 import { useStored } from './hooks'
 import { Icon } from './icons'
 import { NameField } from './items'
+import { OthersAt } from './Others'
 import { AddButton, AddForm, columns, dragSource, dropTarget, Fields, progressOf } from './tasks'
 import type { Draft, Edit, TaskViewProps } from './tasks'
 import { Menu } from './ui'
@@ -89,6 +90,7 @@ export function TaskRow({ task, parent, above, below, depth, next, place, ...lis
         </button> : <button type="button" className="quiet chip progress" aria-expanded={!isFolded(task.id)} title="Show or hide the subtasks" onClick={() => fold(task.id)}>
           <Icon name="chevron" />{progress}<span className="hidden"> subtasks of {task.title} done</span>
         </button>)}
+        <OthersAt spot={task.id} />
         {place}
       </div>
       <span className="task-note" data-empty={!task.note}>{(editable || task.note) && <button type="button" className="quiet chip" title="Note" onClick={() => open(task)}>

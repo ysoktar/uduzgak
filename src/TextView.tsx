@@ -1,38 +1,83 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { Node } from './api'
 import { usePolling } from './hooks'
 import { Markdown } from './markdown'
+import { offerSpot, spotMoved, useOthers } from './presence'
+import { colorOf } from './tasks'
 import { openTextDocument } from './text-document'
-import type { TextDocument } from './text-document'
+import type { Cursor, TextDocument } from './text-document'
 import { Notice } from './ui'
 
 const stateNames = { saved: 'Saved', saving: 'Saving…', conflict: 'Not saved', failed: 'Not saved' }
 
+/** The same text once more, invisible, behind the field. Only the cursors and selections of the others show. */
+function Cursors({ text, cursors }: { text: string; cursors: Array<Cursor> }) {
+  const places = [...new Set([0, text.length, ...cursors.flatMap(({ at, end }) => [at, end])])].toSorted((a, b) => a - b)
+  return <>{places.map((place, index) => {
+    const next = places[index + 1] ?? place
+    const selecting = cursors.find(({ at, end }) => Math.min(at, end) <= place && Math.max(at, end) >= next && next > place)
+    return <Fragment key={index}>
+      {cursors.map(({ name, end, moves }) => end === place && <span key={name} className="cursor" style={colorOf(name)}>
+        {/* A new one each time, so the name shows again for a moment. */}
+        <span key={moves} className="who" data-below={!text.slice(0, place).includes('\n')}>{name}</span>
+      </span>)}
+      {selecting ? <mark style={colorOf(selecting.name)}>{text.slice(place, next)}</mark> : text.slice(place, next)}
+    </Fragment>
+  })}{'\n'}</>
+}
+
 /** React would put the cursor at the end whenever someone else types, so the field takes each change itself. */
-function Editor({ document, label, placeholder }: { document: TextDocument; label: string; placeholder: string }) {
+function Editor({ document, text, cursors, label, placeholder }: { document: TextDocument; text: string; cursors: Array<Cursor>; label: string; placeholder: string }) {
   const field = useRef<HTMLTextAreaElement>(null)
   const [initial] = useState(() => document.state().text)
+  const behind = useRef<HTMLDivElement>(null)
+  const shown = cursors.length > 0
   useEffect(() => document.follow((edit, own) => {
     const element = field.current
     if (!element) {return}
     for (const { at, remove, insert } of edit.toReversed()) {element.setRangeText(insert, at, at + remove, own ? 'end' : 'preserve')}
   }), [document])
-  return <textarea ref={field} aria-label={label} defaultValue={initial} placeholder={placeholder} spellCheck
-    onInput={event => document.type(event.currentTarget.value)}
-    onCompositionStart={() => document.compose(true)}
-    onCompositionEnd={() => document.compose(false)}
-    onKeyDown={event => {
-      // The browser forgets what was typed when someone else's text arrives.
-      const key = event.key.toLowerCase()
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || !['z', 'y'].includes(key)) {return}
-      event.preventDefault()
-      if (key === 'y' || event.shiftKey) {document.redo()} else {document.undo()}
-    }} />
+  useEffect(() => {
+    function select() {
+      const element = field.current
+      if (!element || window.document.activeElement !== element) {return}
+      const { selectionStart, selectionEnd, selectionDirection } = element
+      if (selectionDirection === 'backward') {document.select(selectionEnd, selectionStart)} else {document.select(selectionStart, selectionEnd)}
+    }
+    window.document.addEventListener('selectionchange', select)
+    return () => {
+      window.document.removeEventListener('selectionchange', select)
+      document.select()
+    }
+  }, [document])
+  function scroll() {
+    if (behind.current && field.current) {behind.current.scrollTop = field.current.scrollTop}
+  }
+  useEffect(scroll, [shown, text])
+  return <div className="editor">
+    {shown && <div ref={behind} className="cursors" aria-hidden="true"><Cursors text={text} cursors={cursors} /></div>}
+    <textarea ref={field} aria-label={label} defaultValue={initial} placeholder={placeholder} spellCheck
+      onScroll={scroll}
+      onInput={event => document.type(event.currentTarget.value)}
+      onCompositionStart={() => document.compose(true)}
+      onCompositionEnd={() => document.compose(false)}
+      onKeyDown={event => {
+        // The browser forgets what was typed when someone else's text arrives.
+        const key = event.key.toLowerCase()
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || !['z', 'y'].includes(key)) {return}
+        event.preventDefault()
+        if (key === 'y' || event.shiftKey) {document.redo()} else {document.undo()}
+      }} />
+  </div>
 }
 
 export function TextView({ node }: { node: Node }) {
   const [document] = useState(() => openTextDocument(node.path))
-  const { text, status, error } = useSyncExternalStore(document.subscribe, document.state)
+  const others = useOthers()
+  useEffect(() => document.point(others), [document, others])
+  useEffect(() => offerSpot(document.cursor), [document])
+  useEffect(() => document.onCursor(spotMoved), [document])
+  const { text, status, error, cursors } = useSyncExternalStore(document.subscribe, document.state)
   usePolling(document.load, 4)
   useEffect(() => {
     function leave(event: BeforeUnloadEvent) {
@@ -71,6 +116,6 @@ export function TextView({ node }: { node: Node }) {
     </div>}
     {showReader ? <article>{formatted ? <Markdown text={text} /> : <pre className="plain">{text}</pre>}
       {!text.trim() && <p className="empty">This file is empty.</p>}</article>
-      : <Editor document={document} label={node.name} placeholder={formatted ? '# Heading\n\nWrite in Markdown.' : 'Write something.'} />}
+      : <Editor document={document} text={text} cursors={cursors} label={node.name} placeholder={formatted ? '# Heading\n\nWrite in Markdown.' : 'Write something.'} />}
   </div>
 }

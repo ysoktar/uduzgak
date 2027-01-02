@@ -2,6 +2,12 @@
 
 The version is in `package.json`, on the account page, and in what a server prints. The middle number goes up when something new arrives, the last one for fixes.
 
+## 0.10.0
+
+- Next to the name of a list, chat, note, document or People file you see who else has it open.
+- In a text you see the cursors and selections of the others, in a list the task each of them is at, and in a chat who is typing.
+- Servers need this version too. The one for Windows updates itself.
+
 ## 0.9.0
 
 - Several people can type in the same note or document at the same time, and everyone's words stay. Undo only takes back your own.

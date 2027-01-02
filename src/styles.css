@@ -510,8 +510,24 @@ summary { padding-block: 0.4rem; color: var(--quiet); font-weight: 500; cursor: 
 .text, .file-view { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: 46rem; }
 .save-state { font-size: 0.875rem; }
 /* Writing happens on the page itself. The caret shows the focus. */
-.text > textarea, .text > textarea:focus { border-color: transparent; background: none; }
-.text > textarea { flex: 1; min-height: 20rem; padding: 0; font: 0.9375rem/1.65 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: none; }
+.editor { position: relative; display: flex; flex: 1; min-height: 20rem; }
+.editor > textarea, .editor > textarea:focus { border-color: transparent; background: none; }
+.editor > textarea { position: relative; flex: 1; padding: 0; resize: none; }
+/* Both wrap their lines in the same places only while everything here is the same for both. */
+.editor > textarea, .cursors { font: 0.9375rem/1.65 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: normal; scrollbar-gutter: stable; tab-size: 8; }
+.cursors { position: absolute; inset: 0; overflow: hidden; border: 1px solid transparent; color: transparent; overflow-wrap: break-word; white-space: pre-wrap; }
+.cursors mark { background: light-dark(oklch(0.9 0.07 var(--hue)), oklch(0.38 0.07 var(--hue))); color: inherit; }
+.cursor { position: relative; }
+.cursor::before { content: ""; position: absolute; inset-block: -0.1em; left: -1px; width: 2px; background: light-dark(oklch(0.6 0.16 var(--hue)), oklch(0.75 0.13 var(--hue))); }
+.who { flex: none; padding: 0 0.35rem; border-radius: 3px; background: light-dark(oklch(0.5 0.14 var(--hue)), oklch(0.8 0.1 var(--hue))); color: light-dark(white, black); font: 500 0.6875rem/1.5 system-ui, sans-serif; white-space: nowrap; }
+.cursor > .who { position: absolute; bottom: 100%; left: -1px; animation: who 2.5s forwards; }
+.cursor > .who[data-below="true"] { top: 100%; bottom: auto; }
+@keyframes who { 80% { opacity: 1; } to { opacity: 0; } }
+.title-cell > .who { align-self: center; margin-right: 0.5rem; }
+.card > .who, .days .who { justify-self: start; }
+.dialog-body h2 > .who { margin-left: 0.6rem; vertical-align: middle; }
+.others { flex: none; color: var(--quiet); font-size: 0.875rem; }
+.typing { min-height: 1.5rem; color: var(--quiet); font-size: 0.8125rem; }
 .plain { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
 .markdown { font-size: 1.0625rem; line-height: 1.65; overflow-wrap: anywhere; }
 .markdown > div + div { margin-top: 1rem; }
@@ -600,7 +616,8 @@ img { height: auto; outline: 1px solid light-dark(oklch(0 0 0 / 0.1), oklch(1 0 
   .tree-row .square { width: 2.25rem; }
   .switch label { padding-block: 0.5rem; }
   /* Smaller text makes iOS zoom into a focused field. */
-  input:not([type="checkbox"], [type="radio"]), select, textarea, .text > textarea { font-size: 1rem; }
+  .others .badge-name { display: none; }
+  input:not([type="checkbox"], [type="radio"]), select, textarea, .editor > textarea, .cursors { font-size: 1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

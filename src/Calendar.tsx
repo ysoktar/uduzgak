@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Task } from '../shared/task-list.mjs'
 import { isoDate } from './format'
 import { Icon } from './icons'
+import { OthersAt } from './Others'
 import { dragSource, dropTarget, QuickAdd, Tags } from './tasks'
 import type { TaskViewProps } from './tasks'
 
@@ -36,6 +37,7 @@ export function Calendar({ tasks, editable, edit, open }: TaskViewProps & { task
   const turn = (step: number) => setMonth(monthAt(month.getFullYear(), month.getMonth() + step))
   const entry = (task: Task) => <li key={task.id} {...dragSource(task, editable)}>
     <button type="button" className="entry" data-status={task.status} data-priority={task.priority} title={task.title} onClick={() => open(task)}>{task.title}</button>
+    <OthersAt spot={task.id} />
   </li>
 
   return <div className="calendar">
@@ -63,7 +65,7 @@ export function Calendar({ tasks, editable, edit, open }: TaskViewProps & { task
     {undated.length > 0 && <section className="undated" aria-label="No date" {...(editable ? dropTarget(id => {void edit({ id, changes: { due: null } })}) : {})}>
       <h2>No date <span className="count">{undated.length}</span></h2>
       <ul>{undated.map(task => <li key={task.id} {...dragSource(task, editable)}>
-        <button type="button" className="card" onClick={() => open(task)}>{task.title}<Tags task={task} /></button>
+        <button type="button" className="card" onClick={() => open(task)}>{task.title}<OthersAt spot={task.id} /><Tags task={task} /></button>
       </li>)}</ul>
     </section>}
   </div>
