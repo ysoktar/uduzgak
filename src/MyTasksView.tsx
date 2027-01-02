@@ -66,7 +66,7 @@ function useLists() {
     }))
     setReady(true)
   }
-  usePolling(load, 5)
+  usePolling(load, 5, 'tree')
   const changed = useEffectEvent(() => {void load()})
   useEffect(() => {
     const timer = setTimeout(changed)

@@ -98,6 +98,16 @@ async function create(page, type, name) {
   await page.getByLabel(/^Name of the new/).waitFor({ state: 'detached' })
 }
 
+/** Clicks right after some words in a text, and types there as fast as a person does. */
+async function typeAt(field, place, text) {
+  await field.evaluate((element, after) => {
+    const at = element.value.indexOf(after) + after.length
+    element.focus()
+    element.setSelectionRange(at, at)
+  }, place)
+  await field.pressSequentially(text, { delay: 45 })
+}
+
 const journeys = {
   /** Folders and files: create, rename, move, delete, undo, find. */
   async files({ user, server }) {
@@ -448,7 +458,7 @@ const journeys = {
     await ada.getByRole('checkbox', { name: 'Order motors' }).waitFor()
   },
 
-  /** Two people type in one document. Nobody's text disappears. */
+  /** Two people type in one text at the same time. Nobody's words disappear. */
   async text({ user, server }) {
     const ada = await user('demo-ada')
     await create(ada, 'Document', 'Draft')
@@ -460,15 +470,39 @@ const journeys = {
 
     await ada.getByText('Edit', { exact: true }).click()
     const path = server.files('demo-ada', 'Draft.md')
-    writeFileSync(path, 'From another editor')
-    await ada.getByRole('textbox', { name: 'Draft.md' }).fill('Mine')
-    await ada.getByText('Someone else changed this file').waitFor()
-    assert.equal(readFileSync(path, 'utf8'), 'From another editor')
-    await button(ada, 'Keep my text').click()
-    await ada.getByText('Saved', { exact: true }).waitFor()
-    assert.equal(readFileSync(path, 'utf8'), 'Mine')
     writeFileSync(path, 'Changed on disk')
     await ada.waitForFunction(() => document.querySelector('textarea').value === 'Changed on disk')
+
+    // Two people type at the same time, in different places and in the same one.
+    const plan = server.files('demo-ada', 'Robot project', 'Together.note')
+    writeFileSync(plan, 'Ada:\n\nBob:\n')
+    const bob = await user('demo-bob', '#join=' + server.robot)
+    await bob.getByRole('main').getByRole('link', { name: 'Together.note' }).click()
+    await ada.goto(new URL(project + 'Together.note', ada.url()).href)
+    const fields = [ada, bob].map(page => page.getByRole('textbox', { name: 'Together.note' }))
+    await Promise.all([typeAt(fields[0], 'Ada:', ' the robot should find its way home'), typeAt(fields[1], 'Bob:', ' and it should not fall down the stairs')])
+    const both = 'Ada: the robot should find its way home\n\nBob: and it should not fall down the stairs\n'
+    for (const page of [ada, bob]) {await page.waitForFunction(text => document.querySelector('textarea').value === text, both)}
+    // Each one's undo takes back only their own words.
+    await ada.keyboard.press('Control+z')
+    await bob.waitForFunction(text => document.querySelector('textarea').value.length < text.length, both)
+    assert.match(await fields[1].inputValue(), /\n\nBob: and it should not fall down the stairs\n$/)
+    await ada.keyboard.press('Control+Shift+z')
+    await bob.waitForFunction(text => document.querySelector('textarea').value === text, both)
+    await Promise.all([typeAt(fields[0], 'stairs', ' one two three'), typeAt(fields[1], 'stairs', ' 1 2 3 4 5 6')])
+    await ada.waitForFunction(() => document.querySelector('textarea').value.length === 111)
+    await bob.waitForFunction(text => document.querySelector('textarea').value === text, await fields[0].inputValue())
+    assert.match(await fields[0].inputValue(), / one two three/)
+    await ada.getByText('Saved', { exact: true }).waitFor()
+    assert.equal(readFileSync(plan, 'utf8'), await fields[0].inputValue())
+    // What one person does shows at once for the other.
+    const started = Date.now()
+    await fields[0].pressSequentially('!')
+    await bob.waitForFunction(() => document.querySelector('textarea').value.includes('!'))
+    assert.ok(Date.now() - started < 1500, 'It took ' + (Date.now() - started) + ' ms')
+
+    await ada.goto(new URL('#/Draft.md', ada.url()).href)
+    await ada.getByText('Edit', { exact: true }).click()
     // Leaving right after typing still saves.
     await ada.getByRole('textbox', { name: 'Draft.md' }).fill('Last words')
     await ada.getByRole('link', { name: 'Root folder' }).first().click()

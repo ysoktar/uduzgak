@@ -164,6 +164,7 @@ export interface Copy {
 const copiesFile = ['.uduzgak', 'copies.json']
 let copies: Array<Copy> = []
 let copiesAt = 0
+/** Odd while this tab writes the list. */
 let saves = 0
 /** When something last became a copy or stopped being one. What servers said before that is out of date. */
 let changedAt = 0
@@ -173,10 +174,10 @@ export function copiesChangedAt() {return changedAt}
 export async function loadCopies(root: Folder) {
   const before = saves
   const file = await readAt(root, copiesFile).catch(() => undefined)
-  if (file?.lastModified === copiesAt) {return}
+  if ((file?.lastModified ?? 0) === copiesAt) {return}
   const found = file ? parseCopies(await file.text()) : []
-  // This tab saved a newer list in the meantime.
-  if (saves !== before) {return}
+  // This tab has a newer list, or is writing it.
+  if (saves !== before || before % 2) {return}
   copiesAt = file?.lastModified ?? 0
   copies = found
 }
@@ -193,9 +194,10 @@ export function knownCopies() {return copies}
 export async function saveCopies(root: Folder, next: Array<Copy>) {
   copies = next
   saves++
-  await writeAt(root, copiesFile, JSON.stringify({ copies }) + '\n')
-  copiesAt = (await readAt(root, copiesFile)).lastModified
-  saves++
+  try {
+    await writeAt(root, copiesFile, JSON.stringify({ copies }) + '\n')
+    copiesAt = (await readAt(root, copiesFile)).lastModified
+  } finally {saves++}
 }
 
 /** From now on a server has it, and what is here is the copy. */
@@ -361,7 +363,8 @@ export function writeAddress(name: string, address: string) {
 }
 
 async function changeText(root: Folder, path: Array<string>, { content, revision }: { content: string; revision: string }) {
-  if ((await readText(root, path)).revision !== revision) {reject(409, 'Someone else changed this file.')}
+  const current = await readText(root, path)
+  if (current.revision !== revision) {return current}
   await writeAt(root, path, content)
   return { revision: await revisionOf(new TextEncoder().encode(content).buffer) }
 }

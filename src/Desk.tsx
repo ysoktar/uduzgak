@@ -12,6 +12,7 @@ import { messageOf, useLive, useStored } from './hooks'
 import { Icon } from './icons'
 import { ItemMenu, mayRename, RenameField } from './items'
 import { localPlace } from './local'
+import { useChanges } from './live'
 import { ListView } from './ListView'
 import { MyTasksView } from './MyTasksView'
 import { hrefOf, pathOf, useHash } from './paths'
@@ -64,7 +65,7 @@ function PathHeading({ root, node, renaming, setRenaming }: { root: Node; node: 
 }
 
 export function Desk({ me, name: called, embed, enter }: { me: string; name: string; embed: boolean; enter: (account: Account) => void }) {
-  const { data, error, reload } = useLive(() => loadRoot(me), 4)
+  const { data, error, reload } = useLive(() => loadRoot(me), 4, 'tree')
   const root = data?.node
   const home = data?.home ?? ''
   const [toast, setToast] = useState<Toast>()
@@ -76,6 +77,7 @@ export function Desk({ me, name: called, embed, enter }: { me: string; name: str
   const [stored, setTarget] = useStored('uduzgak.target.' + me)
   const moved = root && !findNode(root, path) ? findMoved(root, path) : undefined
   const node = root && (findNode(root, moved ?? path) ?? findClosed(root, path))
+  useChanges(page || !node?.path || node.problem || node.copy ? home : node.path)
   // Opening another item closes the sidebar on small screens.
   const [sidebarAt, setSidebarAt] = useState<string>()
   const sidebar = sidebarAt === path

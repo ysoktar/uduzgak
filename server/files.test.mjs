@@ -168,8 +168,35 @@ it('protects text from overwriting someone else’s change', async () => {
   const path = 'ada/Robot/Plan.md'
   const { revision } = await ada.json('text', path)
   const saved = await ada.json('text', path, { content: '# Plan', revision })
-  expect(await ada.status('text', path, { content: 'Old', revision })).toBe(409)
+  expect(await ada.json('text', path, { content: 'Old', revision })).toEqual({ content: '# Plan', revision: saved.revision })
   expect(await ada.json('text', path)).toEqual({ content: '# Plan', revision: saved.revision })
+})
+
+it('tells a page at once what changed, and only where the person has access', async () => {
+  await share('bob', 'view')
+  await ada.call('create', 'ada/Private', { folder: true })
+  const plan = 'ada/Robot/Plan.md'
+  const wait = async (since, path = plan) => bob.json('changes?since=' + since, path)
+  const { count, changed } = await bob.json('changes', plan)
+  expect(changed).toBeUndefined()
+  const waiting = wait(count)
+  // Nothing that bob may know of.
+  await ada.call('create', 'ada/Private/Secret.note', { content: 'x' })
+  const { revision } = await ada.json('text', plan)
+  await ada.call('text', plan, { content: 'New', revision })
+  const first = await waiting
+  expect(first).toEqual({ count: count + 2, changed: 'file' })
+  await ada.call('chat', 'ada/Robot/Talk.chat', { message: 'Hi' })
+  await ada.call('create', 'ada/Robot/More.md', {})
+  expect((await wait(first.count)).changed).toBe('tree')
+  // It missed too much, for example because the server was restarted.
+  expect((await wait(1)).changed).toBe('tree')
+  await ada.call('people', 'ada/Robot', { person: 'bob', access: null })
+  const closed = await wait(first.count + 2)
+  expect(closed.changed).toBe('tree')
+  const nothing = wait(closed.count)
+  await ada.call('text', plan, { content: 'Newer', revision: (await ada.json('text', plan)).revision })
+  expect(await Promise.race([nothing, settle().then(() => 'silence')])).toBe('silence')
 })
 
 it('edits a list through its text file', async () => {
