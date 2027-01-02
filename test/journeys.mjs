@@ -397,6 +397,52 @@ const journeys = {
     await onDisk('- [ ] Test\n    - [ ] Print\n- [ ] Order\n    - [x] Compare\n    - [ ] Send !high\n    - [ ] Unpack\n\n## Soon\n\n- [ ] Paint\n')
   },
 
+  /** Your tasks from every list on one page. */
+  async mine({ user, server }) {
+    const path = server.files('demo-ada', 'Robot project', 'Tasks.list')
+    writeFileSync(path, '- [ ] Order motors\n- [ ] Old thing @demo-bob due:2020-01-02\n- [ ] For Ada @demo-ada\n  - [ ] Her part\n- [ ] Both of us @demo-ada @demo-bob\n')
+    const bob = await user('demo-bob', '#join=' + server.robot)
+    await bob.getByRole('main').getByRole('link', { name: 'Tasks.list' }).waitFor()
+    await bob.getByRole('link', { name: 'My tasks' }).click()
+    await bob.getByLabel('Filter tasks').fill('robot project/tasks')
+    await bob.getByRole('checkbox', { name: 'Both of us' }).waitFor()
+    await bob.getByRole('region', { name: 'Late' }).getByRole('checkbox', { name: 'Old thing' }).waitFor()
+    assert.equal(await bob.getByRole('checkbox').count(), 2)
+    await bob.getByLabel('Filter tasks').fill('')
+
+    // Changes here are changes in the list, and the other way around.
+    await button(bob, 'Both of us').click()
+    await bob.getByLabel('Title').fill('Both of us today')
+    await bob.keyboard.press('Enter')
+    const both = bob.getByRole('listitem').filter({ has: bob.getByRole('checkbox', { name: 'Both of us today' }) })
+    await both.hover()
+    await button(both, 'Add a date').click()
+    await bob.getByRole('button', { name: /^Today/ }).click()
+    await bob.getByRole('region', { name: 'Today' }).getByRole('checkbox', { name: 'Both of us today' }).waitFor()
+    await bob.getByRole('checkbox', { name: 'Old thing' }).click()
+    await bob.getByText(/^Done/).click()
+    await bob.getByRole('checkbox', { name: 'Old thing', checked: true }).waitFor()
+    writeFileSync(path, readFileSync(path, 'utf8') + '- [ ] Just for Bob @demo-bob\n')
+    await bob.getByRole('region', { name: 'No date' }).getByRole('checkbox', { name: 'Just for Bob' }).waitFor()
+
+    // A new task goes into the chosen list, and is yours in a list of others.
+    await button(bob, 'Add a task for today').click()
+    await bob.getByLabel('List for the new task').selectOption({ label: 'Robot project/Tasks' })
+    await bob.getByRole('textbox', { name: 'Add a task for today' }).fill('Call the shop')
+    await bob.keyboard.press('Enter')
+    await bob.getByRole('region', { name: 'Today' }).getByRole('checkbox', { name: 'Call the shop' }).waitFor()
+    assert.match(readFileSync(path, 'utf8'), /- \[x\] Old thing .*\n[^]*Both of us today @demo-ada @demo-bob due:\S+\n[^]*Call the shop @demo-bob due:\S+\n/)
+    await bob.keyboard.press('Escape')
+
+    // Ada shares this folder, so what belongs to nobody is not hers.
+    const ada = await user('demo-ada', '#tasks')
+    await ada.getByRole('checkbox', { name: 'For Ada' }).waitFor()
+    await ada.getByRole('checkbox', { name: 'Both of us today' }).waitFor()
+    for (const name of ['Order motors', 'Her part', 'Just for Bob']) {assert.equal(await ada.getByRole('checkbox', { name }).count(), 0)}
+    await ada.getByRole('link', { name: 'Robot project/Tasks' }).first().click()
+    await ada.getByRole('checkbox', { name: 'Order motors' }).waitFor()
+  },
+
   /** Two people type in one document. Nobody's text disappears. */
   async text({ user, server }) {
     const ada = await user('demo-ada')

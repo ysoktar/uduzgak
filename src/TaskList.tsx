@@ -1,4 +1,5 @@
 import { Fragment, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { maxTitle, readTitle } from '../shared/task-list.mjs'
 import type { Section, Task } from '../shared/task-list.mjs'
 import { useStored } from './hooks'
@@ -62,15 +63,18 @@ function indent(depth: number) {
   return style
 }
 
-function TaskRow({ task, parent, above, below, depth, next, ...list }: ListProps & { task: Task; parent?: Task; above?: Task; below?: Task; depth: number; next: () => void }) {
+/** With a "place" it is not among the tasks of its list, so it cannot move there. */
+export function TaskRow({ task, parent, above, below, depth, next, place, ...list }: ListProps & {
+  task: Task; parent?: Task; above?: Task; below?: Task; depth: number; next: () => void; place?: ReactNode
+}) {
   const { editable, edit, open, names, keyOf, subtasksOf, setSpot, isFolded, fold } = list
   const [editing, setEditing] = useState(false)
   // The new title shows while it is being saved.
   const [saving, setSaving] = useState<string>()
   const [cancelled, setCancelled] = useState(false)
   const progress = progressOf(subtasksOf(task))
-  return <li data-status={task.status} style={indent(depth)} {...dragSource(task, editable && !editing)}
-    {...(editable ? dropTarget(id => {void edit({ id, before: task.id })}) : {})}>
+  return <li data-status={task.status} style={indent(depth)} {...dragSource(task, editable && !editing && !place)}
+    {...(editable && !place ? dropTarget(id => {void edit({ id, before: task.id })}) : {})}>
     <Check task={task} editable={editable} edit={edit} />
     <div className="task-body">
       <div className="title-cell">
@@ -80,9 +84,12 @@ function TaskRow({ task, parent, above, below, depth, next, ...list }: ListProps
           setEditing(false)
         }} /> : <button type="button" className="task-title" autoFocus={cancelled} title={editable ? 'Change the title' : undefined}
           onClick={() => {if (editable) {setEditing(true)} else {open(task)}}}><span>{saving ?? task.title}</span></button>}
-        {progress && <button type="button" className="quiet chip progress" aria-expanded={!isFolded(task.id)} title="Show or hide the subtasks" onClick={() => fold(task.id)}>
+        {progress && (place ? <button type="button" className="quiet chip progress" title="Subtasks" onClick={() => open(task)}>
+          <Icon name="list" />{progress}<span className="hidden"> subtasks of {task.title} done</span>
+        </button> : <button type="button" className="quiet chip progress" aria-expanded={!isFolded(task.id)} title="Show or hide the subtasks" onClick={() => fold(task.id)}>
           <Icon name="chevron" />{progress}<span className="hidden"> subtasks of {task.title} done</span>
-        </button>}
+        </button>)}
+        {place}
       </div>
       <span className="task-note" data-empty={!task.note}>{(editable || task.note) && <button type="button" className="quiet chip" title="Note" onClick={() => open(task)}>
         <Icon name="note" /><span className="hidden">{task.note ? 'Open the note' : 'Add a note'}</span>
@@ -91,7 +98,7 @@ function TaskRow({ task, parent, above, below, depth, next, ...list }: ListProps
     </div>
     {editable && <Menu label={'Actions for ' + task.title}>
       <button type="button" onClick={() => open(task)}>Open</button>
-      {!depth && <button type="button" onClick={() => {
+      {!depth && !place && <button type="button" onClick={() => {
         if (isFolded(task.id)) {fold(task.id)}
         setSpot({ parent: keyOf(task) })
       }}>Add a subtask</button>}

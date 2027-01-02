@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { maxNote, maxTitle } from '../shared/task-list.mjs'
-import type { List, NewTask, Task, TaskEdit } from '../shared/task-list.mjs'
-import { change, read } from './api'
-import type { Node, People } from './api'
+import type { Task } from '../shared/task-list.mjs'
+import { read } from './api'
+import type { Node } from './api'
 import { Calendar } from './Calendar'
+import { createEdits, readNames } from './edits'
 import { useLive, useStored } from './hooks'
 import { Icon } from './icons'
-import { parentOf } from './paths'
 import { Check, TaskList } from './TaskList'
 import { Badge, columns, dragSource, dropTarget, everyone, progressOf, QuickAdd, Tags } from './tasks'
 import type { Edit, TaskViewProps } from './tasks'
@@ -29,15 +29,14 @@ function Board({ tasks, sections, editable, edit, open, names, keyOf, subtasksOf
   })}</div>
 }
 
-/** You and everyone in the folder. */
 function useNames(node: Node) {
   const { me } = useWorkspace()
-  const [people, setPeople] = useState<People>()
+  const [names, setNames] = useState([me])
   useEffect(() => {
-    void read('people', parentOf(node.path)).then(setPeople, () => undefined)
-  }, [node.path])
-  const members = people ? [people.owner, ...people.members.flatMap(member => member.access === 'none' ? [] : [member.username])] : []
-  return [...new Set([me, ...members])]
+    void readNames(node, me).then(setNames)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the place matters
+  }, [node.path, me])
+  return names
 }
 
 function readForm(data: FormData) {
@@ -50,7 +49,7 @@ function readForm(data: FormData) {
 }
 
 /** Everything about one task. Each field saves itself when you leave it. */
-function TaskDialog({ task, parent, names, sections, editable, edit, open, keyOf, subtasksOf, close }: TaskViewProps & { task: Task; parent?: Task; close: () => void }) {
+export function TaskDialog({ task, parent, names, sections, editable, edit, open, keyOf, subtasksOf, close }: TaskViewProps & { task: Task; parent?: Task; close: () => void }) {
   const subtasks = subtasksOf(task)
   const form = useRef<HTMLFormElement>(null)
   const saved = useRef<ReturnType<typeof readForm>>(undefined)
@@ -117,78 +116,9 @@ function TaskDialog({ task, parent, names, sections, editable, edit, open, keyOf
 const views = [{ id: 'list', name: 'List' }, { id: 'board', name: 'Board' }, { id: 'calendar', name: 'Calendar' }] as const
 
 /** Matches every word, in the title, the note or a tag as it is written in the file. */
-function matches(task: Task, filter: string) {
-  const text = [task.title, task.note, task.priority && '!' + task.priority, ...task.assignees?.map(name => '@' + name) ?? [], task.due].join(' ').toLowerCase()
+export function matches(task: Task, filter: string, place = '') {
+  const text = [place, task.title, task.note, task.priority && '!' + task.priority, ...task.assignees?.map(name => '@' + name) ?? [], task.due].join(' ').toLowerCase()
   return filter.toLowerCase().split(/\s+/).every(word => text.includes(word))
-}
-
-/** The ID of a task contains its title. These numbers stay the same when it changes, so its field and its menus stay open. */
-class TaskKeys {
-  private keys = new Map<string, number>()
-  private last = 0
-  of(id: string) {
-    const key = this.keys.get(id) ?? ++this.last
-    this.keys.set(id, key)
-    return key
-  }
-  /** The present ID. */
-  idOf(key: number) {return [...this.keys].find(([, other]) => other === key)?.[0]}
-  rename(from: string, to: string) {
-    const key = this.of(from)
-    this.keys.delete(from)
-    this.keys.set(to, key)
-  }
-}
-
-/** A task with everything below it, and where it is, so that deleting it can be undone. */
-function rescue(tasks: Array<Task>, id?: string): TaskEdit | undefined {
-  const task = tasks.find(other => other.id === id)
-  if (!task) {return undefined}
-  const withSubtasks = ({ id: own, parent: _, section: __, ...fields }: Task): NewTask =>
-    ({ ...fields, subtasks: tasks.flatMap(other => other.parent === own ? [withSubtasks(other)] : []) })
-  const siblings = tasks.filter(({ parent, section }) => parent === task.parent && section === task.section)
-  const next = siblings[siblings.indexOf(task) + 1]?.id
-  return { add: withSubtasks(task), ...next ? { before: next } : task.parent ? { parent: task.parent } : { section: task.section ?? null } }
-}
-
-/** Sends one change after the other, because a change of the title also changes the ID that the next one needs. */
-function useEdits(node: Node, set: (list: List) => void) {
-  const { perform, notify } = useWorkspace()
-  const [keys] = useState(() => new TaskKeys())
-  const queue = useRef<Promise<unknown>>(Promise.resolve())
-
-  async function apply(body: TaskEdit) {
-    const { id, ...list } = await change('list', node.path, body)
-    if (body.changes && body.id && id && id !== body.id) {keys.rename(body.id, id)}
-    set(list)
-    return id ?? body.id ?? ''
-  }
-  async function send(body: TaskEdit) {
-    let changed: string | undefined
-    let undo: TaskEdit | undefined
-    await perform(async () => {
-      if (body.remove) {undo = rescue((await read('list', node.path)).tasks, body.id)}
-      changed = await apply(body)
-    })
-    const again = undo
-    if (changed !== undefined && again?.add) {
-      notify('Deleted “' + again.add.title + '”.', async () => {
-        await apply(again)
-        return {}
-      })
-    }
-    return changed
-  }
-  const edit: Edit = body => {
-    const [id, before, parent] = [body.id, body.before, body.parent].map(known => known ? keys.of(known) : undefined)
-    const sent = queue.current.then(() => send({
-      ...body, ...(id && { id: keys.idOf(id) ?? body.id }), ...(before && { before: keys.idOf(before) ?? body.before }),
-      ...(parent && { parent: keys.idOf(parent) ?? body.parent }),
-    }))
-    queue.current = sent.catch(() => undefined)
-    return sent
-  }
-  return { edit, keyOf: ({ id }: Task) => keys.of(id) }
 }
 
 /** What matches, with the tasks around it and the subtasks in it. */
@@ -207,7 +137,8 @@ export function ListView({ node }: { node: Node }) {
   const [filter, setFilter] = useState('')
   const [opened, setOpened] = useState<{ key: number; task: Task }>()
   const names = useNames(node)
-  const { edit: send, keyOf } = useEdits(node, set)
+  const workspace = useWorkspace()
+  const [{ edit: send, keyOf }] = useState(() => createEdits(node.path, set, workspace))
   const editable = node.access === 'edit'
   if (!list) {return error ? <Notice alert>{error}</Notice> : null}
   const { tasks, sections } = list

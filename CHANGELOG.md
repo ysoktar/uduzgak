@@ -2,6 +2,10 @@
 
 The version is in `package.json`, on the account page, and in what a server prints. The middle number goes up when something new arrives, the last one for fixes.
 
+## 0.8.0
+
+- “My tasks” at the top left shows what you have to do from every list, by date: tasks assigned to you, and everything in lists only you can open. Check them off, change them and add new ones there. They stay in their lists.
+
 ## 0.7.0
 
 - The server for Windows updates itself when nobody uses it. Version 0.6.0 cannot do that yet, so download it once more.

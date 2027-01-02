@@ -48,6 +48,8 @@ Everyone has one root folder, `/`. It holds what is on your computer and on your
 | `Connected.folders` | The folders of others in your root folder | Kept by your browser, JSON when you download it |
 | anything else | Upload, with a preview for images, sound, video and text | The file itself |
 
+“My tasks” gathers your tasks from every list. It stores nothing itself.
+
 Press “+” on a folder to add something to it. Type a name, or click elsewhere to keep the gray one.
 
 You can change these files with any editor while the server runs.
