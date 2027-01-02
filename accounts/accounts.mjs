@@ -1,7 +1,8 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { demoPassword, demoUsers } from '../shared/demo-users.mjs'
+import { validUsername } from '../shared/ids.mjs'
 import { clientAddress, localRequest, readJson, reject, sendJson } from '../server/http.mjs'
-import { createLimiter, hashPassword } from '../server/passwords.mjs'
+import { parseKey } from '../server/passes.mjs'
+import { createLimiter } from '../server/passwords.mjs'
 
 const lifetime = 30 * 24 * 60 * 60
 const digest = value => createHash('sha256').update(value).digest('hex')
@@ -19,10 +20,13 @@ function checkOrigin(req) {
   return secure
 }
 
-function checkPassword(password) {
-  if (typeof password !== 'string' || password.length < 12 || password.length > 256) {
-    reject(400, 'A password needs at least 12 characters.')
-  }
+/** The website never sees a password or a secret key. It gets proofs that were made from them, and the key behind a lock. */
+function isProof(value) {return typeof value === 'string' && /^[\w-]{43}$/.test(value)}
+
+function readLock(value) {
+  const { proof, locked } = value ?? {}
+  if (!isProof(proof) || typeof locked !== 'string' || !/^[\w-]{100,2000}$/.test(locked)) {reject(400, 'The website could not read that. Load the page again.')}
+  return { proof: digest(proof), locked }
 }
 
 /** Both are optional, and only the person themselves can see them. */
@@ -34,15 +38,17 @@ function readProfile({ name = '', email = '' }) {
   return { name: name.trim() || null, email: email.trim() || null }
 }
 
-function rejectLogin() {
-  return reject(401, 'Wrong username or password.')
+/** A proof is as hard to guess as the password is slow to try, so one quick hash of it is enough here. */
+function matches(user, proof, column = 'proof') {
+  return Boolean(user) && isProof(proof) && timingSafeEqual(Buffer.from(digest(proof)), Buffer.from(user[column]))
 }
 
-/** Usernames, passwords and sessions. Usernames never change, because People files contain them. */
+/** Usernames, public keys and sessions. Usernames never change, because People files contain them. */
 export function openAccounts(db, { demo, embed }) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
-      username TEXT PRIMARY KEY, salt BLOB NOT NULL, password_hash BLOB NOT NULL, name TEXT, email TEXT
+      username TEXT PRIMARY KEY, key TEXT NOT NULL, name TEXT, email TEXT,
+      proof TEXT NOT NULL, locked TEXT NOT NULL, recovery_proof TEXT NOT NULL, recovery_locked TEXT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS demo_users (username TEXT PRIMARY KEY REFERENCES users(username));
     CREATE TABLE IF NOT EXISTS demo_folders (username TEXT NOT NULL REFERENCES users(username), folder TEXT NOT NULL);
@@ -52,70 +58,65 @@ export function openAccounts(db, { demo, embed }) {
     CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires);
   `)
   const isDemo = db.prepare('SELECT 1 FROM demo_users WHERE username=?')
+  const userRow = db.prepare('SELECT * FROM users WHERE username=?')
   const limit = createLimiter(20)
 
-  function addUser(username, salt, hash) {
-    if (!db.prepare('INSERT OR IGNORE INTO users (username, salt, password_hash) VALUES (?,?,?)').run(username, salt, hash).changes) {
+  function addUser(username, { key, recovery, ...password }, { name, email }) {
+    if (!parseKey(key)) {reject(400, 'That is not a key.')}
+    const [own, spare] = [readLock(password), readLock(recovery)]
+    if (!db.prepare('INSERT OR IGNORE INTO users VALUES (?,?,?,?,?,?,?,?)').run(username, key, name, email, own.proof, own.locked, spare.proof, spare.locked).changes) {
       reject(409, '“' + username + '” is taken. Try another username.')
     }
   }
 
   function findUser(value) {
-    const name = typeof value === 'string' ? value.trim().toLowerCase() : ''
-    return db.prepare('SELECT username FROM users WHERE username=?').get(name)?.username
+    return userRow.get(typeof value === 'string' ? value.trim().toLowerCase() : '')
   }
 
-  async function register(req, { username: value, password, ...rest }) {
-    const username = typeof value === 'string' ? value.trim().toLowerCase() : ''
-    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username) || username.endsWith('.')) {
-      reject(400, 'Use 3 to 32 letters, numbers, dots, dashes or underscores for the username.')
-    }
-    if (username.startsWith('demo-')) {reject(400, 'Names that start with “demo-” are for the demo users.')}
-    checkPassword(password)
-    const profile = readProfile(rest)
-    const salt = randomBytes(16)
-    addUser(username, salt, await hashPassword(password, salt))
-    setProfile(username, profile)
-    return username
-  }
-
-  function setProfile(username, { name, email }) {
-    db.prepare('UPDATE users SET name=?, email=? WHERE username=?').run(name, email, username)
-  }
-
-  async function matches(username, password) {
-    const user = username && db.prepare('SELECT salt,password_hash FROM users WHERE username=?').get(username)
-    // Unknown names take as long as wrong passwords.
-    const hash = await hashPassword(password, user?.salt ?? randomBytes(16))
-    return Boolean(user) && timingSafeEqual(hash, user.password_hash)
+  function setLock(username, lock, session = '') {
+    const { proof, locked } = readLock(lock)
+    db.prepare('UPDATE users SET proof=?, locked=? WHERE username=?').run(proof, locked, username)
+    // Whoever knew the old password is out.
+    db.prepare('DELETE FROM sessions WHERE username=? AND hash<>?').run(username, session)
   }
 
   /** What someone who is signed in can change about their own account. */
   const changes = {
-    profile(username, form) {
-      if (isDemo.get(username)) {reject(400, 'Everyone can use the demo users, so their accounts stay as they are.')}
-      setProfile(username, readProfile(form))
+    profile(user, form) {
+      const { name, email } = readProfile(form)
+      db.prepare('UPDATE users SET name=?, email=? WHERE username=?').run(name, email, user.username)
     },
-    async password(username, { current, password }, session) {
-      if (isDemo.get(username)) {reject(400, 'The demo users share one password.')}
-      limit('password ' + username)
-      checkPassword(password)
-      if (typeof current !== 'string' || current.length > 256 || !await matches(username, current)) {reject(403, 'That is not your current password.')}
-      const salt = randomBytes(16)
-      const hash = await hashPassword(password, salt)
-      db.prepare('UPDATE users SET salt=?, password_hash=? WHERE username=?').run(salt, hash, username)
-      // Whoever knew the old one is out.
-      db.prepare('DELETE FROM sessions WHERE username=? AND hash<>?').run(username, session)
+    password: (user, { lock }, session) => setLock(user.username, lock, session),
+    recovery(user, { lock }) {
+      const { proof, locked } = readLock(lock)
+      db.prepare('UPDATE users SET recovery_proof=?, recovery_locked=? WHERE username=?').run(proof, locked, user.username)
     },
+    /** The locked key, to put another lock on it. */
+    unlock: user => ({ locked: user.locked }),
   }
 
-  async function login(req, { username: value, password }) {
-    if (typeof password !== 'string' || password.length > 256) {rejectLogin()}
-    const username = findUser(value)
-    if (username && isDemo.get(username)) {
-      return demo && (demo === 'public' || localRequest(req)) && password === demoPassword ? username : rejectLogin()
-    }
-    return await matches(username, password) ? username : rejectLogin()
+  /** Ways to get a session. They return the username, and what the browser needs to open the key. */
+  const entrances = {
+    register(req, { username, ...form }) {
+      if (!validUsername(username)) {reject(400, 'Use 3 to 32 letters, numbers, dots, dashes or underscores for the username.')}
+      if (username.startsWith('demo-')) {reject(400, 'Names that start with “demo-” are for the demo users.')}
+      addUser(username, form, readProfile(form))
+      return { username }
+    },
+    login(req, { username, proof }) {
+      const user = findUser(username)
+      const closed = user && isDemo.get(user.username) && !(demo && (demo === 'public' || localRequest(req)))
+      if (closed || !matches(user, proof)) {reject(401, 'Wrong username or password.')}
+      return { username: user.username, locked: user.locked }
+    },
+    /** The first step only hands out the locked key. The second comes with a lock for the new password. */
+    recover(req, { username, proof, lock }) {
+      const user = findUser(username)
+      if (!matches(user, proof, 'recovery_proof') || isDemo.get(user.username)) {reject(401, 'Wrong username or recovery code.')}
+      if (!lock) {return { locked: user.recovery_locked }}
+      setLock(user.username, lock)
+      return { username: user.username }
+    },
   }
 
   function sessionOf(req) {
@@ -134,17 +135,16 @@ export function openAccounts(db, { demo, embed }) {
   }
 
   return {
-    findUser, identify,
+    identify,
+    /** Which keys belong to some usernames, as far as the website knows. */
+    people: names => names.flatMap(name => findUser(name) ?? []).map(({ username, key }) => ({ username, key })),
     isDemo: username => Boolean(isDemo.get(username)),
     hasDemoUsers: () => Boolean(db.prepare('SELECT 1 FROM demo_users').get()),
-    addDemoUsers() {
-      for (const { username, name } of demoUsers) {
-        // This random hash matches no password. Demo sign-in has its own check, for this computer only.
-        addUser(username, randomBytes(16), randomBytes(64))
-        setProfile(username, { name, email: null })
-        db.prepare('INSERT INTO demo_users VALUES (?)').run(username)
-      }
+    addDemoUser(account, name) {
+      addUser(account.username, account, { name, email: null })
+      db.prepare('INSERT INTO demo_users VALUES (?)').run(account.username)
     },
+    lockedKey: username => userRow.get(username).locked,
     /** The folders demo users have from the start. Everyone else's list stays in their browser. */
     setDemoFolders(entries) {
       db.exec('DELETE FROM demo_folders')
@@ -154,20 +154,25 @@ export function openAccounts(db, { demo, embed }) {
       const secure = checkOrigin(req)
       const session = sessionOf(req)
       let { user } = session
+      let extra = {}
       function setCookie(value, age) {
         res.setHeader('Set-Cookie', 'uduzgak=' + value + '; Path=/api/; HttpOnly; SameSite=Strict; Max-Age=' + age + (secure ? '; Secure' : ''))
       }
       if (req.method === 'POST' && Object.hasOwn(changes, action)) {
         identify(req)
-        await changes[action](user, await readJson(req, 4096), session.hash)
+        if (isDemo.get(user)) {reject(400, 'Everyone can use the demo users, so their accounts stay as they are.')}
+        const form = await readJson(req, 8192)
+        const row = userRow.get(user)
+        if (action !== 'profile') {
+          limit('password ' + user)
+          if (!matches(row, form.current)) {reject(403, 'That is not your current password.')}
+        }
+        extra = changes[action](row, form, session.hash) ?? {}
       } else if (req.method === 'POST') {
-        const authenticate = { register, login }[action]
-        if (!authenticate && action !== 'logout') {reject(404, 'Unknown request.')}
-        const form = await readJson(req, 4096)
-        if (authenticate) {
-          limit(clientAddress(req))
-          user = await authenticate(req, form)
-        } else {user = undefined}
+        if (!Object.hasOwn(entrances, action) && action !== 'logout') {reject(404, 'Unknown request.')}
+        const form = await readJson(req, 8192)
+        if (action !== 'logout') {limit(clientAddress(req))}
+        ({ username: user, ...extra } = action === 'logout' ? {} : entrances[action](req, form))
         db.prepare('DELETE FROM sessions WHERE hash=? OR expires<=?').run(session.hash ?? '', Date.now())
         if (user) {
           const token = randomBytes(32).toString('base64url')
@@ -177,8 +182,8 @@ export function openAccounts(db, { demo, embed }) {
       }
       const local = localRequest(req)
       const folders = action === 'login' && isDemo.get(user) ? db.prepare('SELECT folder AS id FROM demo_folders WHERE username=? ORDER BY rowid').all(user) : undefined
-      const profile = user ? db.prepare('SELECT name, email FROM users WHERE username=?').get(user) : {}
-      sendJson(res, { username: user ?? null, ...profile, folders, embed: embed && local, demo: demo === 'public' ? demo : demo && local })
+      const { key, name, email } = userRow.get(user ?? '') ?? {}
+      sendJson(res, { username: user ?? null, key, name, email, folders, ...extra, embed: embed && local, demo: demo === 'public' ? demo : demo && local })
     },
   }
 }

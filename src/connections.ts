@@ -1,7 +1,6 @@
-import { readId } from '../shared/ids.mjs'
-import { serverVersion } from '../shared/version.mjs'
-import { ApiError, isUnreachable, change, changeAccount, copyFile, read, readAccount, saveFile, serverOf, setServer, setSilent } from './api'
-import type { Node, Place, Problem } from './api'
+import { readId, readInvite } from '../shared/ids.mjs'
+import { ApiError, isUnreachable, change, changeAccount, claimServer, copyFile, greet, myCode, ownerCodeOf, problemOf, read, readAccount, saveFile, serverOf, setServer, setSilent } from './api'
+import type { Access, FolderPlace, Node, People, Place, Problem } from './api'
 import { adopt, copiesFrom, copiesLock, describeFolder, findFolder, knownCopies, localPlace, release, usesFolder } from './local'
 import { copyNow, keepCopies } from './copies'
 import type { LocalFolder } from './local'
@@ -10,8 +9,11 @@ import { arrange, flatten, isLocal } from './workspace'
 /** The app keeps this file, not a server. It lists the folders of others that you connected to. */
 export const foldersFile = 'Connected.folders'
 
-/** The last known name and owner say which folder it is while its server is off. */
-export interface Connected { id: string; name?: string; owner?: string }
+/**
+ * The last known name and owner say which folder it is while its server is off.
+ * "key" is the code of the owner, so no other server can take the place of theirs.
+ */
+export interface Connected { id: string; name?: string; owner?: string; key?: string }
 
 function key(me: string) {return 'uduzgak.folders.' + me}
 
@@ -22,9 +24,9 @@ export function parseConnected(text: string): Array<Connected> {
   try {data = JSON.parse(text)} catch {throw new ApiError(400, 'That is not a list of folders.')}
   const { folders } = (data ?? {}) as { folders?: unknown }
   if (!Array.isArray(folders)) {throw new ApiError(400, 'That is not a list of folders.')}
-  return folders.flatMap((entry: { id?: unknown; name?: unknown; owner?: unknown } | null) => {
+  return folders.flatMap((entry: { id?: unknown; name?: unknown; owner?: unknown; key?: unknown } | null) => {
     const id = readId(entry?.id)
-    return id ? [{ id, name: textOf(entry?.name), owner: textOf(entry?.owner) }] : []
+    return id ? [{ id, name: textOf(entry?.name), owner: textOf(entry?.owner), key: textOf(entry?.key) }] : []
   })
 }
 
@@ -56,8 +58,17 @@ export function connect(me: string, added: Array<Connected>) {
   return fresh.length
 }
 
+/** Returns what "connect" needs to undo it. */
 export function disconnect(me: string, id: string) {
-  writeConnected(me, readConnected(me).filter(entry => entry.id !== id))
+  const folders = readConnected(me)
+  writeConnected(me, folders.filter(entry => entry.id !== id))
+  return folders.filter(entry => entry.id === id)
+}
+
+/** From now on the folder belongs to whoever owns its server now, because you asked its owner about their new key. */
+export function acceptOwner(me: string, id: string, server: string) {
+  writeConnected(me, readConnected(me).map(entry => entry.id === id ? { ...entry, key: ownerCodeOf(server) } : entry))
+  wake(server)
 }
 
 export function saveConnected(me: string) {
@@ -68,7 +79,7 @@ type Places = Awaited<ReturnType<typeof ask>>
 let places: { asked: string; until: number; answer: Places } | undefined
 function ask(query: string) {return readAccount('places', { folders: query })}
 
-/** Asks again the next time. Folders and servers rarely move, so a refresh does not. */
+/** Asks again the next time. Otherwise a refresh only asks every few seconds, which is soon enough for a new invitation. */
 export function forgetPlaces() {
   if (places) {places.until = 0}
 }
@@ -79,11 +90,11 @@ async function findPlaces(me: string, ids: Array<string>) {
   if (places?.asked === asked && places.until > Date.now()) {return places.answer}
   try {
     const answer = await ask(query)
-    places = { asked, until: Date.now() + 30_000, answer }
+    places = { asked, until: Date.now() + 8000, answer }
     localStorage.setItem('uduzgak.places.' + me, JSON.stringify(answer))
     return answer
   } catch (error) {
-    // The servers work without the account service, for as long as the passes last.
+    // The servers work without the account service.
     if (!isUnreachable(error)) {throw error}
     if (places?.asked === asked) {return places.answer}
     const stored = localStorage.getItem('uduzgak.places.' + me)
@@ -94,26 +105,28 @@ async function findPlaces(me: string, ids: Array<string>) {
 }
 
 /** A server that did not answer gets a pause, so the others stay fast. */
-const resting = new Map<string, number>()
+const resting = new Map<string, { until: number; problem: Problem }>()
 export function wake(server: string) {
   resting.delete(server)
   forgetPlaces()
 }
 
-async function answerFrom<Answer>(server: string, load: () => Promise<Answer>): Promise<Answer | undefined> {
-  if ((resting.get(server) ?? 0) > Date.now()) {return undefined}
+async function answerFrom<Answer>(server: string, load: () => Promise<Answer>): Promise<{ answer?: Answer; problem: Problem }> {
+  const rest = resting.get(server)
+  if (rest && rest.until > Date.now()) {return rest}
   try {
     const answer = await load()
     resting.delete(server)
     setSilent(server, false)
-    return answer
+    return { answer, problem: 'offline' }
   } catch (error) {
     if (!(error instanceof ApiError)) {throw error}
     // Whatever is wrong with one server, the rest of the root folder still opens.
-    resting.set(server, Date.now() + 10_000)
+    const problem = problemOf(error)
+    resting.set(server, { until: Date.now() + 10_000, problem })
     setSilent(server, true)
     forgetPlaces()
-    return undefined
+    return { problem }
   }
 }
 
@@ -124,31 +137,34 @@ const latest = new Map<string, Array<Node>>()
 
 async function loadServer({ id }: Place, me: string): Promise<Array<Node>> {
   const names = 'uduzgak.server.' + id
-  const answer = await answerFrom(id, () => read('tree', id, '', patience))
+  const { answer, problem } = await answerFrom(id, () => read('tree', id, '', patience))
   if (!answer) {
     const name = localStorage.getItem(names) ?? id + '.server'
     const copies = copiesFrom(id)
     const items = copies.length ? copies : latest.get(me + ' ' + id)?.filter(node => node.kind !== 'server') ?? []
-    return [...items, { name, path: id + '/' + name, kind: 'server', access: 'view', modified: 0, problem: 'offline' }]
+    return [...items, { name, path: id + '/' + name, kind: 'server', access: 'view', modified: 0, problem: problem === 'stranger' ? 'key' : problem }]
   }
   const file = answer.children.find(node => node.kind === 'server')
   if (file) {localStorage.setItem(names, file.name)}
-  if (file && answer.version < serverVersion) {file.problem = 'outdated'}
   const nodes = arrange(answer.children, id)
   latest.set(me + ' ' + id, nodes)
   return nodes
 }
 
 async function loadConnected(server: string, folders: Array<Connected>, me: string): Promise<Array<Node>> {
-  const answer = await answerFrom(server, () => read('connect', server, 'folders=' + folders.map(({ id }) => id).join(','), patience))
+  const { answer, problem } = await answerFrom(server, () => read('connect', server, 'folders=' + folders.map(({ id }) => id).join(','), patience))
   const owner = answer?.owner ?? folders.find(entry => entry.owner)?.owner
+  const code = ownerCodeOf(server)
   return folders.map(entry => {
+    if (problem === 'stranger' || (answer && entry.key && entry.key !== code)) {return closedNode(entry, server, 'stranger')}
     const found = answer?.folders.find(({ id }) => id === entry.id)
     // It may have moved to another server.
     if (found?.state === 'missing') {forgetPlaces()}
     if (found?.node && owner) {
       entry.name = found.node.name
       entry.owner = owner
+      // From now on only this owner counts.
+      entry.key = code
       const nodes = arrange([{ ...found.node, path: server + '/' + (found.place ?? found.node.name) }], server)
       latest.set(me + ' ' + entry.id, nodes)
       return nodes[0]
@@ -157,7 +173,7 @@ async function loadConnected(server: string, folders: Array<Connected>, me: stri
     if (copy) {return copy}
     const before = found ? undefined : latest.get(me + ' ' + entry.id)
     if (before) {return { ...before[0], problem: 'offline' as const }}
-    return closedNode(entry, server, found ? found.state === 'open' ? 'missing' : found.state : 'offline')
+    return closedNode(entry, server, found ? found.state === 'open' ? 'missing' : found.state : problem)
   })
 }
 
@@ -183,11 +199,47 @@ export function findMoved(root: Node, path: string) {
   return folder.problem ? folder.path : [folder.path, ...rest].join('/')
 }
 
-export interface Root { node: Node; home: string; servers: Array<Place>; folder: LocalFolder }
+/** A folder that someone shared with you, and that you have not answered yet. */
+export interface Invitation { id: string; name: string; owner: string; server: string }
+
+const invited = new Map<string, { until: number; found?: Invitation }>()
+
+/** The website only says where. What the folder is called, and whether it is open to you, comes from its server. */
+async function readInvitations(me: string, waiting: Array<FolderPlace>, connected: Array<Connected>, own: Set<string>): Promise<Array<Invitation>> {
+  const found = await Promise.all(waiting.map(async ({ id, server, address }) => {
+    if (own.has(server)) {return undefined}
+    if (connected.some(entry => entry.id === id)) {
+      await endInvitation(id)
+      return undefined
+    }
+    const known = invited.get(me + id)
+    if (known && known.until > Date.now()) {return known.found}
+    if (!ownerCodeOf(server)) {setServer(server, { address, owner: '' })}
+    const { answer } = await answerFrom(server, () => read('connect', server, 'folders=' + id, patience))
+    const node = answer?.folders[0].node
+    const next = answer && node ? { id, server, name: node.name, owner: answer.owner } : undefined
+    invited.set(me + id, { until: Date.now() + 30_000, found: next })
+    return next
+  }))
+  return found.flatMap(invitation => invitation ?? [])
+}
+
+export async function endInvitation(folder: string) {
+  await changeAccount('invite-end', { folder })
+  forgetPlaces()
+}
+
+export async function acceptInvitation(me: string, { id, name, owner, server }: Invitation) {
+  connect(me, [{ id, name, owner, key: ownerCodeOf(server) }])
+  await endInvitation(id)
+  return server + '/' + id
+}
+
+export interface Root { node: Node; home: string; servers: Array<Place>; folder: LocalFolder; invitations: Array<Invitation> }
 
 /** What only this computer has. Copies of what servers have come from the servers. */
 async function loadFolder({ state }: LocalFolder, me: string): Promise<Array<Node>> {
-  setServer(localPlace, '', me)
+  setServer(localPlace, { address: '', owner: me })
   if (state !== 'ready') {return []}
   return arrange((await describeFolder()).map(node => node.kind === 'server' ? { ...node, problem: 'setup' as const } : node), localPlace)
 }
@@ -211,13 +263,13 @@ export async function loadRoot(me: string): Promise<Root> {
   const asked = Date.now()
   const folder = await findFolder(me)
   let certain = true
-  const { servers, folders } = await findPlaces(me, connected.map(({ id }) => id)).catch((error: unknown) => {
+  const { servers, folders, invitations: waiting } = await findPlaces(me, connected.map(({ id }) => id)).catch((error: unknown) => {
     // Your own files need nobody else.
     if (!isUnreachable(error) || !['ready', 'locked', 'missing'].includes(folder.state)) {throw error}
     certain = false
-    return { servers: [], folders: [] }
+    return { servers: [], folders: [], invitations: [] }
   })
-  for (const { id, address } of servers) {setServer(id, address, me)}
+  for (const { id, address } of servers) {setServer(id, { address, owner: me, codes: [myCode()] })}
   const own = new Set(servers.map(({ id }) => id))
   const byServer = new Map<string, Array<Connected>>()
   const lost: Array<Node> = []
@@ -229,26 +281,24 @@ export async function loadRoot(me: string): Promise<Root> {
     }
     // Your own folder is in the root folder already.
     if (own.has(place.server)) {continue}
-    if (!byServer.has(place.server)) {setServer(place.server, place.address, entry.owner ?? '')}
-    byServer.set(place.server, [...byServer.get(place.server) ?? [], entry])
+    const before = byServer.get(place.server) ?? []
+    before.push(entry)
+    byServer.set(place.server, before)
+    const codes = before.flatMap(({ key: code }) => code ?? [])
+    setServer(place.server, { address: place.address, owner: before.find(({ owner }) => owner)?.owner ?? '', codes: codes.length === before.length ? codes : undefined })
   }
   const [local, ownChildren, others] = await Promise.all([
     loadFolder(folder, me),
     Promise.all(servers.map(server => loadServer(server, me))),
-    Promise.all([...byServer].map(async ([server, entries]) => {
-      const nodes = await loadConnected(server, entries, me)
-      const owner = entries.find(entry => entry.owner)?.owner
-      const place = folders.find(folder => folder.server === server)
-      if (owner && place) {setServer(server, place.address, owner)}
-      return nodes
-    })),
+    Promise.all([...byServer].map(([server, entries]) => loadConnected(server, entries, me))),
   ])
   rememberNames(me, connected)
   const file: Array<Node> = connected.length ? [{ name: foldersFile, path: foldersFile, kind: 'folders', access: 'view', modified: 0 }] : []
   const children = arrange([...putInPlace(local, ownChildren.flat()), ...others.flat(), ...lost, ...file], '')
   const all = usesFolder(me) ? [...servers, { id: localPlace, address: '' }] : servers
   for (const { id, path } of children.flatMap(child => [child, ...flatten(child)])) {if (id && !path.endsWith('/' + id)) {seen.set(path, id)}}
-  const root: Root = { node: { name: '/', path: '', kind: 'folder', access: 'edit', modified: 0, children }, home: all[0]?.id ?? '', servers: all, folder }
+  const invitations = await readInvitations(me, waiting, connected, own)
+  const root: Root = { invitations, node: { name: '/', path: '', kind: 'folder', access: 'edit', modified: 0, children }, home: all[0]?.id ?? '', servers: all, folder }
   if (folder.state === 'ready' && certain) {void keepCopies(me, root, asked)}
   return root
 }
@@ -256,41 +306,83 @@ export async function loadRoot(me: string): Promise<Root> {
 /** Someone may have connected or disconnected a folder while the servers answered. */
 function rememberNames(me: string, seen: Array<Connected>) {
   const now = readConnected(me)
-  const next = now.map(entry => seen.find(({ id }) => id === entry.id) ?? entry)
+  const next = now.map(entry => {
+    const { name = entry.name, owner = entry.owner, key: code } = seen.find(({ id }) => id === entry.id) ?? {}
+    return { ...entry, name, owner, key: entry.key ?? code }
+  })
   if (serialize(next) !== serialize(now)) {writeConnected(me, next)}
 }
 
-/** Takes over a server with the key it shows. From then on it only accepts this account as its owner. */
-export async function connectServer(me: string, { name, address, key }: { name: string; address: string; key: string }) {
-  const { id, token } = await changeAccount('server-add', { address })
-  try {
-    setServer(id, address, me)
-    await change('claim', id, { code: key, name, token })
-  } catch (error) {
-    await changeAccount('server-remove', { id })
+/** Takes over a server with the key it shows. From then on it only accepts you as its owner. With a new key of your own, it keeps everything. */
+export async function connectServer({ name, address, key: code }: { name: string; address: string; key: string }) {
+  const greeting = await greet(address)
+  const { servers } = await readAccount('places', { folders: '' })
+  const mine = servers.find(server => server.address === address)?.id
+  const id = mine ?? (await changeAccount('server-add', { address, key: greeting.key })).id
+  try {await claimServer(address, { greeting, id, code, name })}
+  catch (error) {
+    if (!mine) {await changeAccount('server-remove', { id })}
     throw error
   }
+  if (mine && !address.startsWith('/')) {await changeAccount('server-address', { id, address, key: greeting.key })}
   wake(id)
   return id
 }
 
+/** Starts a server inside the app, on the computer that runs it. */
+export async function startHere(name: string) {
+  const { id, code = '' } = await changeAccount('server-add', { local: true })
+  forgetPlaces()
+  await connectServer({ name, address: '/servers/' + id, key: code })
+}
+
 /** Connects by an ID or link, and returns where the folder is. */
 export async function connectTo(me: string, text: string) {
-  const id = readId(text)
+  const { id, from, once } = readInvite(text)
   if (!id) {throw new ApiError(400, 'A folder ID looks like R4T8-K2M9. Ask the person who shares it.')}
   const { servers, folders: [place] } = await readAccount('places', { folders: id })
   if (!place) {throw new ApiError(404, 'No folder has the ID ' + id + '. Ask the person who shares it.')}
-  if (!servers.some(server => server.id === place.server)) {connect(me, [{ id }])}
   resting.delete(place.server)
+  if (!servers.some(server => server.id === place.server)) {
+    const code = readConnected(me).find(entry => entry.id === id)?.key ?? from
+    setServer(place.server, { address: place.address, owner: '', codes: code ? [code] : undefined })
+    if (once) {await change('join', place.server, { folder: id, once })}
+    connect(me, [{ id, key: code }])
+  }
   return { id, server: place.server }
+}
+
+/** Gives a server the keys of people on a list that someone wrote by hand. Without them nobody gets in with those names. */
+export async function teachKeys(folder: string, people: People) {
+  const names = people.members.filter(({ here, access, key: known }) => here && access !== 'none' && !known).map(({ username }) => username)
+  if (!names.length) {return people}
+  let answer = people
+  const { people: found } = await readAccount('people', { names: names.join(',') })
+  for (const { username, key: theirs } of found) {answer = await change('people', folder, { person: username, key: theirs })}
+  return answer
+}
+
+/** Adds someone by their username. They see it in their app. The server takes the key that the website names, until you compare codes. */
+export async function addPerson(folder: string, name: string, access: Access) {
+  const { people: [person] } = await readAccount('people', { names: name })
+  if (!person) {throw new ApiError(404, 'No account is called “' + name + '”. Ask them for their exact username.')}
+  const people = await change('people', folder, { person: person.username, access, key: person.key })
+  if (people.invite && access !== 'none') {await changeAccount('invite', { folder: people.invite.id, person: person.username })}
+  return people
 }
 
 /** Lets people into a folder of your root. A folder gets its ID the first time. */
 export async function share(path: string) {
   const { needsId } = await change('share', path, {})
-  if (!needsId) {return}
-  const { id } = await changeAccount('folder-add', { server: serverOf(path) })
-  await change('share', path, { id })
+  if (needsId) {
+    const { id } = await changeAccount('folder-add', { server: serverOf(path) })
+    await change('share', path, { id })
+  }
+  const { invite, members } = await teachKeys(path, await read('people', path))
+  if (!invite) {return}
+  for (const { username, access } of members) {
+    if (access !== 'none') {await changeAccount('invite', { folder: invite.id, person: username })}
+  }
 }
 
 /**

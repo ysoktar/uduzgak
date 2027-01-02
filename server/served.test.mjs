@@ -1,10 +1,6 @@
-import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { createServer } from 'node:http'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { startService } from '../test/server.mjs'
-import { openHost } from './host.mjs'
 
 let app, ada, bob, robot
 beforeEach(async () => {
@@ -131,18 +127,6 @@ it('hands a folder over to another server exactly as it is', async () => {
   expect(await bob.status('create', 'ada/Copy/New.note', {})).toBe(200)
 })
 
-it('accepts a pass only on its own server and only while it is valid', async () => {
-  const eve = await app.signUp('eve')
-  const [adas, eves] = ['ada', 'eve'].map(name => app.homes.get(name))
-  const call = async (server, pass) => (await app.request(app.url + '/servers/' + server + '/api/connect?folders=' + robot, { headers: { Authorization: 'Bearer ' + pass } })).status
-  const pass = await eve.passFor(adas)
-  expect(await call(adas, pass)).toBe(200)
-  expect(await call(eves, pass)).toBe(401)
-  const [body, signature] = pass.split('.')
-  const forged = Buffer.from(JSON.stringify({ user: 'ada', server: adas, expires: Date.now() + 1e6 })).toString('base64url')
-  for (const wrong of [forged + '.' + signature, body, body + '.', 'x.y', '']) {expect(await call(adas, wrong)).toBe(401)}
-})
-
 it('lets only the owner of a server change where it and its folders are', async () => {
   const id = app.homes.get('ada')
   const status = accountStatus
@@ -154,53 +138,10 @@ it('lets only the owner of a server change where it and its folders are', async 
   for (const address of ['http://files.example.com', 'https://files.example.com/x', 'ftp://x', 'nonsense', undefined]) {
     expect([address, await status(bob, 'server-add', { address })]).toEqual([address, 400])
   }
-  const { id: own } = await (await bob.account('server-add', { address: 'https://127.0.0.1' })).json()
+  const { id: own } = await (await bob.account('server-add', { address: 'https://127.0.0.1', key: bob.identity.key })).json()
   expect(await (await bob.account('reachable?server=' + own)).json()).toEqual({ reachable: false })
   await bob.account('server-remove', { id: own })
-  expect(await status(bob, 'pass?server=' + own)).toBe(404)
   expect(await (await bob.account('places?folders=' + robot + ',nothing')).json()).toMatchObject({ folders: [{ id: robot, server: id }] })
-})
-
-it('connects a server of its own with the code it printed, and answers only the app', async () => {
-  const directory = mkdtempSync(join(tmpdir(), 'uduzgak-host-'))
-  const options = { directory: join(directory, 'files'), settings: join(directory, 'settings', 'server.json'), app: 'https://app.example', key: (await (await fetch(app.url + '/api/key')).json()).key }
-  let host = openHost(options)
-  const server = createServer((req, res) => {void host.handle(req, res, req.url)})
-  await new Promise(resolve => {server.listen(0, '127.0.0.1', resolve)})
-  const address = 'http://127.0.0.1:' + server.address().port
-  try {
-    const { id } = await (await ada.account('server-add', { address })).json()
-    const headers = { Authorization: 'Bearer ' + await ada.passFor(id) }
-    const request = (path, body) => app.request(address + '/api/' + path, { headers, body })
-    const status = async (...args) => (await request(...args)).status
-    expect(await status('tree')).toBe(409)
-    expect(await status('claim', { code: 'wrong', name: 'Lab' })).toBe(403)
-    expect(await status('claim', { code: host.code, name: 'Lab' })).toBe(200)
-    expect(await status('claim', { code: host.code, name: 'Lab' })).toBe(409)
-    host.close()
-    host = openHost(options)
-    const answer = await app.request(address + '/api/tree', { headers: { ...headers, Origin: 'https://app.example' } })
-    expect((await answer.json()).children.map(node => node.name)).toEqual(['Lab.server'])
-    expect(answer.headers.get('access-control-allow-origin')).toBe('https://app.example')
-    // Connected anew, it keeps the files and offers nothing. Each start has another key.
-    const before = host.code
-    host.close()
-    rmSync(options.settings)
-    host = openHost(options)
-    expect(host.code).not.toBe(before)
-    expect(await status('claim', { code: before, name: 'Lab' })).toBe(403)
-    expect(await status('claim', { code: host.code.toLowerCase().replaceAll('-', ' '), name: 'Attic' })).toBe(200)
-    expect((await (await request('tree')).json()).children.map(node => node.name)).toEqual(['Attic.server'])
-    const other = await fetch(address + '/api/tree', { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } })
-    expect(other.headers.get('access-control-allow-origin')).toBeNull()
-  } finally {
-    host.close()
-    await new Promise(resolve => {
-      server.close(resolve)
-      server.closeAllConnections()
-    })
-    rmSync(directory, { recursive: true, force: true })
-  }
 })
 
 it('shares a folder anywhere, without telling where it is', async () => {

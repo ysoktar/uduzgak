@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { messagesFile } from '../shared/chat-log.mjs'
 import { freeName, kindOf, peopleFile, portableUploadName, validName } from '../shared/file-kinds.mjs'
-import { readId } from '../shared/ids.mjs'
+import { newId, newKey, readId, readKey, validUsername } from '../shared/ids.mjs'
 import { serverVersion } from '../shared/version.mjs'
 import { changeList, checkPlace, insideChat, reject } from '../shared/rules.mjs'
 import { readList } from '../shared/task-list.mjs'
@@ -9,7 +9,9 @@ import { createChanges } from './changes.mjs'
 import { createChats } from './chats.mjs'
 import { openDisk } from './disk.mjs'
 import { readBody, readJson, sendJson } from './http.mjs'
+import { isKnownKey } from './keys.mjs'
 import { createMeetings } from './meet.mjs'
+import { parseKey } from './passes.mjs'
 import { createPresence } from './presence.mjs'
 import { createLimiter, matchesPassword, sealPassword } from './passwords.mjs'
 import { allows, createPeople, everythingElse, isLevel, serializeRules } from './people.mjs'
@@ -22,10 +24,26 @@ const maxRaw = 200 * MiB
 const minFree = 500 * MiB
 const maxUndo = 1000
 /** These can change what someone may open, so everyone looks again. */
-const accessActions = new Set(['people', 'join', 'share', 'password', 'handover', 'restore'])
+const accessActions = new Set(['people', 'join', 'share', 'password', 'link', 'handover', 'restore'])
+const linkLifetime = 7 * 24 * 60 * 60_000
+const maxLinks = 50
 
 function revisionOf(data) {
   return createHash('sha256').update(data).digest('hex').slice(0, 32)
+}
+
+/** The server keeps only this of a personal link. Nobody can guess one, so it needs no slow hash. */
+function linkHash(secret) {
+  return createHash('sha256').update(readKey(secret)).digest('hex')
+}
+
+function isLink(link) {
+  return readId(link?.id) === link?.id && /^[0-9a-f]{64}$/.test(link.hash) && ['view', 'edit'].includes(link.gives) && Number.isSafeInteger(link.until)
+}
+
+/** Personal links that still work. */
+function linksOf(entry) {
+  return entry?.links?.filter(({ until }) => until > Date.now()) ?? []
 }
 
 function parsePath(text) {
@@ -45,7 +63,7 @@ function checkFolder(path) {
  * Everything the owner keeps, as ordinary files in one directory.
  * Paths in requests start with the username of the owner.
  */
-export function openFiles(root, { owner, id }) {
+export function openFiles(root, { owner, id }, keys) {
   const disk = openDisk(root, owner)
   const served = openServed(disk, owner, id)
   const people = createPeople(disk, served, owner)
@@ -143,12 +161,13 @@ export function openFiles(root, { owner, id }) {
     return { content: data.toString(), revision: revisionOf(data) }
   }
 
-  /** What a folder looks like to someone who knows its ID. */
-  function connect(folder, user) {
+  /** What a folder looks like to someone who knows its ID. Only a name that comes with its key gets in. */
+  function connect(folder, user, standing = 'known') {
     const entry = served.find(folder)
     const path = entry && [owner, ...entry.name.split('/')]
     if (!entry || disk.kind(path) !== 'folder') {return { id: folder, state: 'missing' }}
-    const access = people.access(path, user)
+    if (standing === 'other') {return { id: folder, state: 'key' }}
+    const access = standing === 'known' ? people.access(path, user) : 'none'
     if (access !== 'none') {
       // The names of the folders around it are nobody else's business, so its ID stands for them.
       const place = path.length === 2 ? entry.name : folder
@@ -168,8 +187,23 @@ export function openFiles(root, { owner, id }) {
 
   function describePeople(path, user) {
     const entry = served.entryOf(placeOf(path))
-    const invite = entry && served.offers(placeOf(path)) ? { id: entry.id, password: Boolean(entry.password), gives: entry.gives ?? 'view' } : undefined
-    return { ...people.describe(path, user), invite }
+    const links = linksOf(entry).map(({ id: link, gives, until }) => ({ id: link, gives, until }))
+    const invite = entry && served.offers(placeOf(path)) ? { id: entry.id, password: Boolean(entry.password), gives: entry.gives ?? 'view', links: user === owner ? links : [] } : undefined
+    const described = people.describe(path, user)
+    return { ...described, invite, members: user === owner ? described.members.map(member => ({ ...member, ...keys.get(member.username) })) : described.members }
+  }
+
+  /** "sure" means that the owner asked the person. Otherwise it is only what the website says, which never replaces the key of someone who is in. */
+  function learn(person, { key, sure }) {
+    if (!parseKey(key)) {reject(400, 'That is not a key.')}
+    if (sure === true) {
+      keys.set(person, { key, via: 'code' })
+      return
+    }
+    const known = keys.get(person)
+    if (known?.key === key) {return}
+    if (known && people.levelsOf(person).some(level => level !== 'none')) {reject(409, 'This server knows ' + person + ' by another key.')}
+    keys.set(person, { key, via: 'name' })
   }
 
   // Reading a body takes time, so each action checks access again right before it writes.
@@ -301,6 +335,11 @@ export function openFiles(root, { owner, id }) {
       if (input.password !== undefined && !/^[\w-]{22}\.[\w-]{86}$/.test(input.password)) {reject(400, 'That is not a password line.')}
       if (!disk.exists([...path, peopleFile])) {make([...path, peopleFile], {})}
       served.offer(placeOf(path), folder, input.password ? { password: input.password, gives: input.gives === 'edit' ? 'edit' : 'view' } : {})
+      // Both come from another server of the same owner.
+      if (Array.isArray(input.links) && input.links.every(isLink)) {served.change(placeOf(path), { links: input.links.slice(0, maxLinks) })}
+      for (const [name, entry] of Object.entries(input.keys ?? {})) {
+        if (validUsername(name) && name !== owner && isKnownKey(entry) && !keys.get(name)) {keys.set(name, entry)}
+      }
       return {}
     },
     /** The settings of a shared folder, for the server it moves to. Nobody else can open it from now on. */
@@ -308,10 +347,11 @@ export function openFiles(root, { owner, id }) {
       await readJson(req)
       checkOwner(path, user)
       checkFolder(path)
-      const { id: folder, password, gives, off } = served.entryOf(placeOf(path)) ?? {}
+      const { id: folder, password, gives, links, off } = served.entryOf(placeOf(path)) ?? {}
       if (!folder || off) {return {}}
       served.withdraw(placeOf(path))
-      return { id: folder, password, gives }
+      const known = [...people.namesIn(path)].flatMap(name => keys.get(name) ? [[name, keys.get(name)]] : [])
+      return { id: folder, password, gives, links, keys: Object.fromEntries(known) }
     },
     /** Writes one file of an item that moves here from another server of the same owner, exactly as it was. */
     async raw({ req, path, user }) {
@@ -338,6 +378,24 @@ export function openFiles(root, { owner, id }) {
       served.change(placeOf(path), { password: sealed, gives: password ? gives : undefined })
       return describePeople(path, user)
     },
+    /** Makes a link that lets one person in, or takes one back. Only its maker ever sees it. */
+    async link({ req, path, user }) {
+      const { gives, cancel } = await readJson(req)
+      checkOwner(path, user)
+      checkFolder(path)
+      const name = placeOf(path)
+      if (!served.offers(name)) {reject(409, 'Share this folder first.')}
+      const links = linksOf(served.entryOf(name))
+      if (cancel !== undefined) {
+        served.change(name, { links: links.filter(({ id: link }) => link !== cancel) })
+        return { people: describePeople(path, user) }
+      }
+      if (!['view', 'edit'].includes(gives)) {reject(400, 'Choose what the link gives.')}
+      if (links.length >= maxLinks) {reject(409, 'There are ' + maxLinks + ' links that nobody used yet. Cancel some first.')}
+      const once = newKey()
+      served.change(name, { links: [...links, { id: newId(), hash: linkHash(once), gives, until: Date.now() + linkLifetime }] })
+      return { once, people: describePeople(path, user) }
+    },
     async people({ req, path, user }) {
       const input = await readJson(req)
       open(path, user, { kinds: ['folder'] })
@@ -346,12 +404,15 @@ export function openFiles(root, { owner, id }) {
         return {}
       }
       checkOwner(path, user)
-      if (input.access !== null && !isLevel(input.access)) {reject(400, 'Choose what they can do.')}
+      if (input.access !== null && !isLevel(input.access) && !(input.access === undefined && input.key !== undefined)) {reject(400, 'Choose what they can do.')}
       if (input.person !== undefined) {
-        // The app looks usernames up at the account service first. Removing takes any name typed into the file by hand.
+        // Removing takes any name typed into the file by hand.
         const { person } = input
-        if (typeof person !== 'string' || (input.access !== null && !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(person))) {reject(400, 'That is not a username.')}
+        if (typeof person !== 'string' || (input.access !== null && !validUsername(person))) {reject(400, 'That is not a username.')}
         if (person === user) {reject(400, 'This is your folder. You always have access.')}
+        if (input.key !== undefined) {learn(person, input)}
+        if (input.access === undefined) {return describePeople(path, user)}
+        if (input.access !== null && input.access !== 'none' && !keys.get(person)) {reject(400, 'This server does not know the key of ' + person + ' yet.')}
         // Someone who knows the password could come straight back, so they are blocked first.
         const returns = input.access === null && served.entryOf(placeOf(path))?.password &&
           people.rulesOf(path)?.people?.get(person) !== 'none'
@@ -423,19 +484,54 @@ export function openFiles(root, { owner, id }) {
     },
   }
 
-  async function join(req, user) {
-    const { folder, password } = await readJson(req, 4096)
+  /** Someone who is on the list, but whose key is missing, could be anyone. */
+  function checkNew(user, standing) {
+    if (standing === 'other') {reject(403, 'This server knows you by another key. Ask ' + owner + ' to accept your new one.')}
+    if (standing === 'new' && people.levelsOf(user).length) {reject(403, 'This server does not have your key yet. Ask ' + owner + ' to open the People file of the folder.')}
+  }
+
+  /** Lets in who has a personal link or the password of a folder, and remembers their key. */
+  async function join(req, { user, key, standing }) {
+    const { folder, password, once } = await readJson(req, 4096)
+    if (user === owner && standing === 'known') {return}
+    if (once !== undefined) {
+      enterByLink({ user, key, standing, folder, once })
+      return
+    }
     if (typeof password !== 'string' || password.length > 256) {reject(403, 'That is not the password.')}
-    const { state } = connect(folder, user)
+    const { state } = connect(folder, user, standing)
     if (state === 'open') {return}
+    checkNew(user, standing)
     if (state !== 'password') {reject(403, 'Ask the owner to add you to this folder.')}
-    limitPerson(user)
+    limitPerson(key)
     limitFolder(folder)
     if (!await matchesPassword(password, served.find(folder).password)) {reject(403, 'That is not the password.')}
     // The owner may have closed it, or blocked this person, while the password was checked.
-    if (connect(folder, user).state !== 'password') {reject(403, 'Ask the owner to add you to this folder.')}
+    if (connect(folder, user, standing).state !== 'password') {reject(403, 'Ask the owner to add you to this folder.')}
     const { name, gives } = served.find(folder)
+    const known = keys.get(user)
+    // Two people may have chosen the same name at the same moment.
+    if (known && known.key !== key) {reject(403, 'Somebody else uses your name here. Ask the owner.')}
+    if (!known) {keys.set(user, { key, via: 'password' })}
     people.setPerson([owner, ...name.split('/')], user, gives ?? 'view')
+  }
+
+  /** It came from the owner, so it also proves that the key and the name belong together. */
+  function enterByLink({ user, key, standing, folder, once }) {
+    limitFolder(folder + ' links')
+    checkNew(user, standing)
+    const entry = served.find(folder)
+    const path = entry && [owner, ...entry.name.split('/')]
+    const link = typeof once === 'string' ? linksOf(entry).find(({ hash }) => hash === linkHash(once)) : undefined
+    const access = path && standing === 'known' ? people.access(path, user) : 'none'
+    if (!link) {
+      if (access !== 'none') {return}
+      reject(403, 'This link was used already, or it is too old. Ask for a new one.')
+    }
+    if (people.rulesOf(path)?.people?.get(user) === 'none') {reject(403, 'Ask the owner to add you to this folder.')}
+    served.change(entry.name, { links: linksOf(entry).filter(other => other !== link) })
+    keys.set(user, { key, via: 'link' })
+    if (!allows(access, link.gives)) {people.setPerson(path, user, link.gives)}
   }
 
   return {
@@ -445,20 +541,22 @@ export function openFiles(root, { owner, id }) {
       changes.close()
       presence.close()
     },
-    async handle(req, res, { name, query, user }) {
+    async handle(req, res, { name, query, user, key, standing }) {
       const get = req.method === 'GET'
       if (name === 'tree' && get) {
-        if (user !== owner) {reject(403, 'Only ' + owner + ' can open this.')}
+        if (user !== owner || standing !== 'known') {reject(403, 'Only ' + owner + ' can open this.')}
         return sendJson(res, { version: serverVersion, children: tree([owner], user) })
       }
       if (name === 'connect' && get) {
-        return sendJson(res, { owner, folders: (query.get('folders') ?? '').split(',').slice(0, 200).map(folder => connect(folder, user)) })
+        return sendJson(res, { owner, folders: (query.get('folders') ?? '').split(',').slice(0, 200).map(folder => connect(folder, user, standing)) })
       }
       if (name === 'join' && !get) {
-        await join(req, user)
+        await join(req, { user, key, standing })
         changes.note({ action: 'join' })
         return sendJson(res, {})
       }
+      // Anyone can write any name on a pass, so a name without its key counts for nothing.
+      if (standing !== 'known') {reject(standing === 'other' ? 403 : 404, standing === 'other' ? 'This server knows you by another key.' : 'This is no longer here, or it is not shared with you.')}
       const operations = get ? views : actions
       if (!Object.hasOwn(operations, name)) {reject(404, 'Unknown request.')}
       const path = resolve(query.get('path'), user)

@@ -8,7 +8,7 @@ import { openService } from './service.mjs'
 
 const built = pathToFileURL(resolve(process.argv[2] ?? 'dist') + '/')
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)).toString())
-const service = openService({ installer: openInstaller(new URL('uduzgak-server.exe', built), version) })
+const service = await openService({ installer: openInstaller(new URL('uduzgak-server.exe', built), version) })
 const { HOST = '127.0.0.1' } = process.env
 const port = Number(process.env.PORT || 4173)
 const types = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml' }

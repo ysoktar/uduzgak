@@ -44,6 +44,7 @@ export function statusPage({ app, address, files, owner, lost, link, own, proble
 <form method="post" action="own"><label>Address<input name="address" placeholder="files.example.com" value="${escape(own?.address ?? '')}" required autocomplete="off"></label>
 <label>Token<input name="token" type="password" required autocomplete="off"></label><button>Use this address</button></form>
 ${own ? '<form method="post" action="own"><button>Go back to the free address</button></form>' : ''}</details>
+${owner && link ? `<h2>After a forgotten password</h2><p>If you have a new account key because you forgot your password, <a href="${escape(link)}" target="_blank" rel="noreferrer">connect this server again</a>. Your files and folders stay as they are.</p>` : ''}
 <h2>Remove it</h2><p><a href="remove">Remove this server from the computer…</a></p>`
   const trouble = problem ? `<p class="problem" role="alert">${problems[problem]}</p>` : ''
   if (lost) {

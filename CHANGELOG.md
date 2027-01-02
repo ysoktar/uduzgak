@@ -2,6 +2,16 @@
 
 The version is in `package.json`, on the account page, and in what a server prints. The middle number goes up when something new arrives, the last one for fixes.
 
+## 0.11.0
+
+- **Nobody has to trust the website with who they are.** Your browser makes a key of your own. The website gets neither your password nor your key, and cannot sign in to servers as you.
+- New accounts get a recovery code. It is the way back in after a forgotten password.
+- Someone you add by username sees the folder in their app and adds it with one click.
+- Personal links let one person in, once, for a week.
+- “People” says when it is not confirmed who someone is, or when they have a new key, and has a code to compare.
+- The app checks that a server belongs to whom it should before it sends anything there.
+- All accounts start anew. Connect your server again with the key it shows, and share your folders again. Your files stay where they are.
+
 ## 0.10.0
 
 - Next to the name of a list, chat, note, document or People file you see who else has it open.

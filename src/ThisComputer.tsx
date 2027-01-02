@@ -5,7 +5,7 @@ import { chooseFolder, forgetFolder, localPlace } from './local'
 import { Notice } from './ui'
 import { useWorkspace } from './workspace'
 
-/** The first page after creating an account. */
+/** The second page after creating an account. */
 export function FolderStep({ me, done }: { me: string; done: () => void }) {
   const [error, setError] = useState<string>()
   return <main className="sign-in">

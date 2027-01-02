@@ -3,6 +3,7 @@ import { ApiError, ownerOf } from './api'
 import type { Node, Place } from './api'
 import type { Described } from './folder'
 import { localPlace } from './local'
+import type { Invitation } from './connections'
 import type { LocalFolder } from './local'
 import { hrefOf } from './paths'
 
@@ -15,6 +16,8 @@ export interface Workspace {
   servers: Array<Place>
   /** Your folder on this computer. */
   folder: LocalFolder
+  /** Folders that others shared with you, and that you have not answered yet. */
+  invitations: Array<Invitation>
   /** Your first server, which addresses leave out. Empty when you have none. */
   home: string
   /** The server that keeps new items of the root folder. */

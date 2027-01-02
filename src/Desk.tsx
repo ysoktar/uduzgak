@@ -66,7 +66,7 @@ function PathHeading({ root, node, renaming, setRenaming }: { root: Node; node: 
   </h1>
 }
 
-export function Desk({ me, name: called, embed, enter }: { me: string; name: string; embed: boolean; enter: (account: Account) => void }) {
+export function Desk({ me, name: called, embed, enter, signedOut }: { me: string; name: string; embed: boolean; enter: (account: Account) => void; signedOut: () => void }) {
   const { data, error, reload } = useLive(() => loadRoot(me), 4, 'tree')
   const root = data?.node
   const home = data?.home ?? ''
@@ -116,7 +116,7 @@ export function Desk({ me, name: called, embed, enter }: { me: string; name: str
   const ready = root !== undefined
   const join = useEffectEvent((link: string) => perform(async () => {
     open('', home)
-    const { id, server } = await connectTo(me, link)
+    const { id, server } = await connectTo(me, decodeURIComponent(link))
     open(server + '/' + id, home)
   }))
   useEffect(() => {
@@ -126,10 +126,10 @@ export function Desk({ me, name: called, embed, enter }: { me: string; name: str
   }, [ready, hash])
   const workspace = useMemo<Workspace | null>(() => {
     if (!data) {return null}
-    const { node: node_, servers, folder } = data
+    const { node: node_, servers, folder, invitations } = data
     // Everything starts on this computer, unless you chose a server for new items.
     const target = servers.some(({ id }) => id === stored) ? stored : servers.find(({ id }) => id === localPlace)?.id ?? home
-    return { me, embed, root: node_, servers, folder, home, target, setTarget, refresh: reload, perform, notify, rename: setRenaming }
+    return { me, embed, root: node_, servers, folder, invitations, home, target, setTarget, refresh: reload, perform, notify, rename: setRenaming }
   },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- same as above
     [me, embed, data, stored, perform, notify])
@@ -142,7 +142,7 @@ export function Desk({ me, name: called, embed, enter }: { me: string; name: str
         document.querySelector<HTMLElement>('#content')?.focus()
       }}>Skip to content</a>
       <Sidebar name={called} path={path} open={sidebar} close={() => setSidebarAt(undefined)} signOut={() => {
-        changeAccount('account/logout', {}).then(enter, (error_: unknown) => setToast({ id: Date.now(), text: messageOf(error_), alert: true }))
+        changeAccount('account/logout', {}).then(signedOut, (error_: unknown) => setToast({ id: Date.now(), text: messageOf(error_), alert: true }))
       }} />
       <main id="content" tabIndex={-1}>
         <header className="top">

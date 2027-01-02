@@ -1,8 +1,12 @@
 // Digits and letters that are hard to confuse when someone reads an ID out loud.
 const alphabet = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 
+export function lettersOf(bytes) {
+  return Array.from(bytes, byte => alphabet[byte % 32]).join('')
+}
+
 function randomLetters(count) {
-  return Array.from(crypto.getRandomValues(new Uint8Array(count)), byte => alphabet[byte % 32]).join('')
+  return lettersOf(crypto.getRandomValues(new Uint8Array(count)))
 }
 
 function correct(text) {
@@ -25,10 +29,24 @@ export function newId() {
   return letters.slice(0, 4) + '-' + letters.slice(4)
 }
 
-/** Accepts an ID the way people type it, or an invite link that ends in one. */
+/** Accepts an ID the way people type it. */
 export function readId(text) {
-  const last = typeof text === 'string' ? text.trim().split('=').at(-1) : ''
-  const letters = correct(last)
+  const letters = typeof text === 'string' ? correct(text) : ''
   return /^[0-9A-HJKMNP-TV-Z]{8}$/.test(letters)
     ? letters.slice(0, 4) + '-' + letters.slice(4) : undefined
+}
+
+/** A folder ID, or a link with one. "from" is the code of the owner, and "once" lets one person in. */
+export function readInvite(text) {
+  const [, link] = /#(join=.*)$/.exec(text.trim()) ?? []
+  const parts = new URLSearchParams(link ?? '')
+  return { id: readId(link ? parts.get('join') : text), from: parts.get('from') ?? undefined, once: parts.get('once') ?? undefined }
+}
+
+export function writeInvite({ id, from, once }) {
+  return '#join=' + id + '&from=' + from + (once ? '&once=' + once : '')
+}
+
+export function validUsername(text) {
+  return typeof text === 'string' && /^[a-z0-9][a-z0-9._-]{2,31}$/.test(text) && !text.endsWith('.')
 }

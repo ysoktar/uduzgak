@@ -7,6 +7,7 @@ import type { TaskEdit } from '../shared/task-list.mjs'
 import type { Node, Payload } from './api'
 import { checkFree, describe, folderAt, kindAt, list, moveAt, readAt, writeAt } from './folder'
 import type { Folder } from './folder'
+import { store } from './store'
 
 /**
  * Your files, in an ordinary folder on this computer that you picked. They need no server.
@@ -35,26 +36,6 @@ declare global {
 
 const folderName = 'uduzgak'
 
-function openStore(): Promise<IDBDatabase> {
-  return new Promise((resolve, refuse) => {
-    const request = indexedDB.open('uduzgak', 1)
-    request.addEventListener('upgradeneeded', () => request.result.createObjectStore('folders'))
-    request.addEventListener('success', () => resolve(request.result))
-    request.addEventListener('error', () => refuse(request.error ?? new Error('No storage')))
-  })
-}
-
-async function store<Result>(mode: IDBTransactionMode, use: (folders: IDBObjectStore) => IDBRequest<Result>): Promise<Result> {
-  const db = await openStore()
-  try {
-    return await new Promise((resolve, refuse) => {
-      const request = use(db.transaction('folders', mode).objectStore('folders'))
-      request.addEventListener('success', () => resolve(request.result))
-      request.addEventListener('error', () => refuse(request.error ?? new Error('No storage')))
-    })
-  } finally {db.close()}
-}
-
 /** Remembered in a place the page can read at once, so it opens without the account service. */
 function key(me: string) {return 'uduzgak.local.' + me}
 export function usesFolder(me: string) {return localStorage.getItem(key(me)) !== null}
@@ -63,7 +44,7 @@ let person = ''
 let folder: Folder | undefined
 
 export async function forgetFolder(me: string) {
-  await store('readwrite', folders => folders.delete(me))
+  await store('folders', 'readwrite', folders => folders.delete(me))
   localStorage.removeItem(key(me))
   folder = undefined
   copies = []
@@ -72,7 +53,7 @@ export async function forgetFolder(me: string) {
 async function keep(me: string, next: Folder) {
   copies = []
   copiesAt = 0
-  await store('readwrite', folders => folders.put(next, me))
+  await store('folders', 'readwrite', folders => folders.put(next, me))
   localStorage.setItem(key(me), next.name)
   person = me
   folder = next
@@ -124,7 +105,7 @@ export async function findFolder(me: string): Promise<LocalFolder> {
     folder = undefined
     copies = []
     copiesAt = 0
-    if (usesFolder(me)) {folder = await store<unknown>('readonly', folders => folders.get(me)).then(kept => isFolderHandle(kept) ? kept : undefined).catch(() => undefined)}
+    if (usesFolder(me)) {folder = await store<unknown>('folders', 'readonly', folders => folders.get(me)).then(kept => isFolderHandle(kept) ? kept : undefined).catch(() => undefined)}
   }
   if (!folder) {return { state: window.showDirectoryPicker ? 'none' : 'unsupported' }}
   const { name } = folder

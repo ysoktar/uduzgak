@@ -332,6 +332,11 @@ dialog.side { width: min(28rem, 100vw); height: 100dvh; max-height: none; margin
 .settings li > span:not(.person) { padding-inline: 0.6rem; color: var(--quiet); }
 .person { display: grid; flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .person.file { display: flex; align-items: center; gap: 0.6rem; }
+/* What is known about a person, and the code to compare with them. */
+.member { flex-wrap: wrap; }
+.compare { flex-basis: 100%; display: grid; gap: 0.75rem; justify-items: start; padding-bottom: 0.75rem; }
+.compare p { max-width: 34rem; color: var(--quiet); text-wrap: pretty; }
+.people h3 { margin-top: 1.5rem; font-size: 1rem; }
 .settings select, .add-person select { width: auto; max-width: 15rem; }
 .invite, .settings li { overflow-wrap: anywhere; }
 .invite { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-block: 0.75rem; }

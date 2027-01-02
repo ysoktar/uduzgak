@@ -31,9 +31,10 @@ const server = await startServer({
 })
 print('uduzgak server ' + version + ' runs on ' + (address || 'port ' + port))
 const { host } = server
-if (host.claimed) {print('It belongs to ' + host.claimed.owner + '.')}
-else {
-  print('\nIt needs an owner. Open ' + app + ', choose New and then Server, and paste this key:\n\n  ' + host.code +
-    '\n\nOr open this link, which has the key in it:\n\n  ' + setupLink(app, host.code, address) + '\n\nKeep both to yourself until it is connected.\n')
+const link = '  ' + host.code + '\n\nOr open this link, which has the key in it:\n\n  ' + setupLink(app, host.code, address || host.claimed?.address) + '\n'
+if (host.claimed) {
+  print('It belongs to ' + host.claimed.owner + '.\n\nOnly if ' + host.claimed.owner + ' forgot the password and has a new account key, connect it again with this key:\n\n' + link)
+} else {
+  print('\nIt needs an owner. Open ' + app + ', choose New and then Server, and paste this key:\n\n' + link + '\nKeep both to yourself until it is connected.\n')
 }
 for (const signal of ['SIGINT', 'SIGTERM']) {process.once(signal, () => server.close())}

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { change, ownerOf, serverOf } from './api'
+import { change, myCode, ownerCodeOf, ownerOf, serverOf } from './api'
 import type { Node, Problem } from './api'
-import { wake } from './connections'
+import { acceptOwner, wake } from './connections'
 import { useWorkspace } from './workspace'
 
 export const problemNames: Record<Problem, string> = {
-  setup: 'Not set up', offline: 'Offline', missing: 'Not shared', closed: 'No access', password: 'Password', outdated: 'Update',
+  setup: 'Not set up', offline: 'Offline', missing: 'Not shared', closed: 'No access', password: 'Password', outdated: 'Update', key: 'Key', stranger: 'Wrong server',
 }
 
 /** A folder you connected to, and what it takes to open it. */
@@ -37,6 +37,32 @@ export function ClosedFolder({ node, problem }: { node: Node; problem: Problem }
     return <div className="closed-folder">
       <h2>This folder is not shared right now</h2>
       <p>It comes back by itself if {from} shares it again. Until then you can leave it here, or remove it in the menu above.</p>
+    </div>
+  }
+  if (problem === 'key') {
+    return <div className="closed-folder">
+      <h2>This server knows you by another key</h2>
+      <p>That happens after you created your account anew. Ask {from} to open the People file of this folder and accept your new key. Tell them your code yourself, so they can compare it:</p>
+      <output className="folder-id" aria-label="Your code">{myCode()}</output>
+    </div>
+  }
+  if (problem === 'stranger') {
+    const server = serverOf(node.path)
+    const code = ownerCodeOf(server)
+    return <div className="closed-folder">
+      <h2>This server does not prove that it belongs to {from}</h2>
+      <p>So the app sent nothing to it. If {from} has a new account or a new server, that is normal. Otherwise someone may be pretending.</p>
+      {code && node.id && <>
+        <p>Ask {from} whether this is the code on their Account page:</p>
+        <output className="folder-id" aria-label={'Code of the owner'}>{code}</output>
+        <button type="button" onClick={() => {void perform(() => Promise.resolve(acceptOwner(me, node.id ?? '', server)))}}>Yes, it is their code</button>
+      </>}
+    </div>
+  }
+  if (problem === 'outdated') {
+    return <div className="closed-folder">
+      <h2>The server of this folder needs an update</h2>
+      <p>Ask {from} to open the file of their server, which says how. Nothing is lost, and the folder opens here by itself afterwards.</p>
     </div>
   }
   return <div className="closed-folder">

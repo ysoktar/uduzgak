@@ -194,7 +194,7 @@ async function copyAll(root: Node, servers: Array<{ id: string }>, failed: Array
   const own = new Set(servers.map(({ id }) => id))
   // Whatever is at the top of a server, also when it shows inside a folder of this computer.
   const children = flatten(root).filter(({ path }) => path.split('/').length === 2)
-  const answering = new Set(children.filter(node => node.kind === 'server' && node.problem !== 'offline').map(node => node.path.split('/')[0]))
+  const answering = new Set(children.filter(node => node.kind === 'server' && !node.problem).map(node => node.path.split('/')[0]))
   for (const copy of knownCopies()) {await follow(folder, copy, children)}
   const here = structuredClone(knownCopies())
   const kept: Array<Copy> = []

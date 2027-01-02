@@ -6,6 +6,7 @@ import { reject } from '../server/http.mjs'
 
 const maxServers = 20
 const maxFolders = 1000
+const maxInvitations = 50
 
 const internal = new BlockList()
 for (const [network, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
@@ -49,19 +50,22 @@ function readAddress(value) {
   return url.origin
 }
 
-/** Which server has which folder. It holds no names, passwords or people, because the servers know those. */
+/** Which server has which folder, and invitations that wait for someone. It holds no names or passwords, because the servers know those. */
 export function openDirectory(db) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS servers (
-      id TEXT PRIMARY KEY, address TEXT NOT NULL, owner TEXT NOT NULL REFERENCES users(username)
+      id TEXT PRIMARY KEY, address TEXT NOT NULL, owner TEXT NOT NULL REFERENCES users(username), key TEXT, told INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS folders (
       id TEXT PRIMARY KEY, server TEXT NOT NULL REFERENCES servers(id) ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS invitations (
+      person TEXT NOT NULL REFERENCES users(username), folder TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE, PRIMARY KEY (person, folder)
+    );
     CREATE INDEX IF NOT EXISTS server_owner ON servers(owner);
     CREATE INDEX IF NOT EXISTS folder_server ON folders(server);
   `)
-  const serverRow = db.prepare('SELECT id,address,owner FROM servers WHERE id=?')
+  const serverRow = db.prepare('SELECT id,address,owner,key,told FROM servers WHERE id=?')
   const folderRow = db.prepare('SELECT folders.id,server,address FROM folders JOIN servers ON servers.id=server WHERE folders.id=?')
 
   function owned(id, user) {
@@ -81,20 +85,22 @@ export function openDirectory(db) {
   }
 
   return {
-    addServer(address, user) {
+    addServer(address, user, key = null) {
       if (db.prepare('SELECT count(*) AS n FROM servers WHERE owner=?').get(user).n >= maxServers) {reject(409, 'An account can have up to ' + maxServers + ' servers.')}
-      return insert('INSERT OR IGNORE INTO servers VALUES (?,?,?)', address, user)
+      return insert('INSERT OR IGNORE INTO servers (id,address,owner,key) VALUES (?,?,?,?)', address, user, key)
     },
     readAddress,
-    hasServer: id => Boolean(serverRow.get(id)),
     embedded: () => db.prepare("SELECT id FROM servers WHERE address='/servers/' || id").all().map(row => row.id),
-    setAddress(id, address, user) {
-      owned(id, user)
-      db.prepare('UPDATE servers SET address=? WHERE id=?').run(address, id)
+    setAddress(id, address, user, key = undefined) {
+      const before = owned(id, user)
+      db.prepare('UPDATE servers SET address=?, key=? WHERE id=?').run(address, key ?? before.key, id)
     },
-    /** For a server that proved which one it is. */
-    moveServer(id, address) {
-      if (!db.prepare('UPDATE servers SET address=? WHERE id=?').run(address, id).changes) {reject(404, 'This server is no longer connected to an account.')}
+    /** For a server that proves with its key which one it is. An older message cannot be sent again. */
+    moveServer(said) {
+      const server = said && serverRow.get(said.server)
+      if (said && !server) {reject(404, 'This server is no longer connected to an account.')}
+      if (!server || !server.key || server.key !== said.key || !(said.at > server.told)) {reject(401, 'That is not from a server.')}
+      db.prepare('UPDATE servers SET address=?, told=? WHERE id=?').run(readAddress(said.address), said.at, server.id)
     },
     /** Its files stay on the disk. */
     removeServer(id, user) {
@@ -116,7 +122,21 @@ export function openDirectory(db) {
       return {
         servers: db.prepare('SELECT id,address FROM servers WHERE owner=? ORDER BY rowid').all(user),
         folders: folders.flatMap(id => folderRow.get(id) ?? []),
+        invitations: db.prepare(`SELECT folders.id,server,address,owner FROM invitations JOIN folders ON folders.id=folder JOIN servers ON servers.id=server
+          WHERE person=? ORDER BY invitations.rowid`).all(user),
       }
+    },
+    /** Tells someone that they can open a folder now. Who it is from follows from the folder. */
+    invite(folder, person, user) {
+      owned(folderRow.get(readId(folder) ?? '')?.server, user)
+      if (db.prepare('SELECT count(*) AS n FROM invitations WHERE person=?').get(person).n >= maxInvitations) {return}
+      db.prepare('INSERT OR IGNORE INTO invitations VALUES (?,?)').run(person, folder)
+    },
+    /** Nobody else has to know whether it was accepted, so nothing else is kept. */
+    endInvitation: (folder, person) => db.prepare('DELETE FROM invitations WHERE person=? AND folder=?').run(person, folder),
+    takeBack(folder, person, user) {
+      owned(folderRow.get(readId(folder) ?? '')?.server, user)
+      this.endInvitation(folder, person)
     },
     async reachable(id, user) {return answers(owned(id, user).address)},
   }

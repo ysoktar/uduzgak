@@ -65,10 +65,10 @@ export async function openProgram({ base, app, version, port = 4180, prepare, tu
   /** Tells the accounts where this server is now, so the app finds it. */
   async function report() {
     const now = address
-    while (!closing && now && now === address && server.host.claimed?.token) {
+    while (!closing && now && now === address && server.host.claimed) {
       try {
         const response = await fetch(app + '/api/address', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: server.host.claimed.token, address: now }),
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ statement: server.host.signAddress(now) }),
         })
         if (response.ok) {return}
         if (response.status === 401 || response.status === 404) {
@@ -89,6 +89,7 @@ export async function openProgram({ base, app, version, port = 4180, prepare, tu
       opened(found) {
         address = found
         problem = undefined
+        server.host.setAddress(found)
         void report()
       },
       closed() {
@@ -114,7 +115,7 @@ export async function openProgram({ base, app, version, port = 4180, prepare, tu
     if (closing) {return}
     connect()
     updates = openUpdates({
-      ...update, app, version, log, publicKey: () => server.host.publicKey, lastUsed: () => server.lastUsed, skipped: () => readSettings(at.skipped)?.version,
+      ...update, app, version, log, publicKey: () => server.host.updateKey, lastUsed: () => server.lastUsed, skipped: () => readSettings(at.skipped)?.version,
     })
   }
 
