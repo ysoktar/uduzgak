@@ -13,9 +13,11 @@ import { Icon } from './icons'
 import { ItemMenu, mayRename, RenameField } from './items'
 import { localPlace } from './local'
 import { useChanges } from './live'
+import { usePresence } from './presence'
 import { ListView } from './ListView'
 import { MyTasksView } from './MyTasksView'
 import { hrefOf, pathOf, useHash } from './paths'
+import { Others } from './Others'
 import { PeopleView } from './PeopleView'
 import { ServerView } from './ServerView'
 import { SetupView } from './SetupView'
@@ -78,6 +80,7 @@ export function Desk({ me, name: called, embed, enter }: { me: string; name: str
   const moved = root && !findNode(root, path) ? findMoved(root, path) : undefined
   const node = root && (findNode(root, moved ?? path) ?? findClosed(root, path))
   useChanges(page || !node?.path || node.problem || node.copy ? home : node.path)
+  usePresence(page ? undefined : node)
   // Opening another item closes the sidebar on small screens.
   const [sidebarAt, setSidebarAt] = useState<string>()
   const sidebar = sidebarAt === path
@@ -145,6 +148,7 @@ export function Desk({ me, name: called, embed, enter }: { me: string; name: str
         <header className="top">
           <button type="button" className="quiet square sidebar-toggle" aria-label="Files" aria-expanded={sidebar} onClick={() => setSidebarAt(path)}><Icon name="sidebar" /></button>
           {page ? <h1 className="path">{page}</h1> : node ? <PathHeading root={root} node={node} renaming={renaming === path} setRenaming={next => setRenaming(next ? path : undefined)} /> : <h1 className="path">Not found</h1>}
+          <Others />
           {!page && node && node !== root && <ItemMenu node={node} rename={() => setRenaming(path)} />}
         </header>
         {error && <Notice alert>{error}</Notice>}

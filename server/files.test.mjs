@@ -185,7 +185,7 @@ it('tells a page at once what changed, and only where the person has access', as
   const { revision } = await ada.json('text', plan)
   await ada.call('text', plan, { content: 'New', revision })
   const first = await waiting
-  expect(first).toEqual({ count: count + 2, changed: 'file' })
+  expect(first).toEqual({ count: count + 2, changed: 'file', here: [] })
   await ada.call('chat', 'ada/Robot/Talk.chat', { message: 'Hi' })
   await ada.call('create', 'ada/Robot/More.md', {})
   expect((await wait(first.count)).changed).toBe('tree')
@@ -197,6 +197,34 @@ it('tells a page at once what changed, and only where the person has access', as
   const nothing = wait(closed.count)
   await ada.call('text', plan, { content: 'Newer', revision: (await ada.json('text', plan)).revision })
   expect(await Promise.race([nothing, settle().then(() => 'silence')])).toBe('silence')
+})
+
+it('shows who has a text open, only to people who may open it', async () => {
+  await share('bob', 'view')
+  const plan = 'ada/Robot/Plan.md'
+  const { count, here } = await ada.json('changes', plan)
+  expect(here).toEqual([])
+  const waiting = ada.json('changes?since=' + count, plan)
+  expect(await bob.status('here', plan, { page: 'one' })).toBe(200)
+  expect(await waiting).toEqual({ count: count + 1, changed: 'here', here: [{ name: 'bob' }] })
+  for (let at = 0; at < 5; at++) {await bob.call('here', plan, { page: 'one', at, end: at, revision: 'r' })}
+  const next = await ada.json('changes?since=' + count, plan)
+  expect(next).toMatchObject({ changed: 'here', here: [{ name: 'bob', at: 4, end: 4, revision: 'r' }] })
+  for (const wrong of [{}, { page: '../x' }, { page: 'one', at: -1, end: 0, revision: 'r' }, { page: 'one', at: 0, end: 0 }, { page: 'one', spot: 5 }]) {
+    expect(await bob.status('here', plan, wrong)).toBe(400)
+  }
+  expect(await bob.status('here', 'ada/Robot', { page: 'one' })).toBe(404)
+  await bob.call('here', 'ada/Robot/Tasks.list', { page: 'one', spot: 'a task' })
+  expect((await ada.json('changes', 'ada/Robot/Tasks.list')).here).toEqual([{ name: 'bob', spot: 'a task' }])
+  // Nobody needs to hear about themselves.
+  expect((await bob.json('changes', plan)).here).toEqual([])
+  await share('bob', null)
+  expect((await ada.json('changes', plan)).here).toEqual([])
+  expect(await bob.status('here', plan, { page: 'one' })).toBe(404)
+  await ada.call('here', plan, { page: 'two' })
+  expect((await bob.json('changes', plan)).here).toEqual([])
+  await ada.call('here', plan, { page: 'two', gone: true })
+  expect((await ada.json('changes', plan)).here).toEqual([])
 })
 
 it('edits a list through its text file', async () => {

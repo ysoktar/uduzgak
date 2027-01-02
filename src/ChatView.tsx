@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { change, download, read, upload } from './api'
 import type { Message, Node } from './api'
+import { offerSpot, spotMoved, useNamesAt } from './presence'
 import { isImage, Preview } from './FileView'
 import { fileSize, sentAt } from './format'
 import { useLive } from './hooks'
@@ -37,6 +38,9 @@ function join(known: History, page: History): History {
   return { messages: [...known.messages.filter(post => post.id < first), ...page.messages], more: known.more }
 }
 
+/** Someone who stops for this long is not typing any more. */
+const typingFor = 4000
+
 export function ChatView({ node }: { node: Node }) {
   const { me, perform } = useWorkspace()
   const history = useRef<History>({ messages: [], more: false })
@@ -53,6 +57,15 @@ export function ChatView({ node }: { node: Node }) {
   const editable = node.access === 'edit'
   const posts = data?.messages ?? []
   const ready = data !== undefined
+  const typedAt = useRef(0)
+  const typing = useNamesAt('typing')
+  useEffect(() => offerSpot(() => Date.now() - typedAt.current < typingFor ? { spot: 'typing' } : {}), [])
+  useEffect(() => {
+    typedAt.current = text ? Date.now() : 0
+    spotMoved()
+    const timer = setTimeout(spotMoved, typingFor)
+    return () => clearTimeout(timer)
+  }, [text])
 
   // New messages and images that finish loading keep the end in view, unless someone scrolled up.
   useEffect(() => {
@@ -116,6 +129,7 @@ export function ChatView({ node }: { node: Node }) {
         <ol>{posts.map((post, index) => <Post key={post.id} post={post} previous={posts[index - 1]} chat={node.path} />)}</ol>
       </div>
     </div>
+    <p className="typing">{typing.length > 0 && typing.join(', ') + (typing.length === 1 ? ' is typing…' : ' are typing…')}</p>
     {editable ? <form className="composer box" onSubmit={event => {
       event.preventDefault()
       void send()

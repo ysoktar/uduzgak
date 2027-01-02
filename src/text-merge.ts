@@ -145,8 +145,8 @@ export function invert(edit: Edit, text: string): Edit {
   })
 }
 
-/** Where new text goes after the other edit. "first" decides when both add something at the same place. */
-function placeAfter(other: Edit, at: number, first: boolean) {
+/** Where a place is after the edit. "first" keeps it in front of what is added right there. */
+export function placeAfter(other: Edit, at: number, first: boolean) {
   let shift = 0
   for (const { at: start, remove, insert } of other) {
     if (start > at || (start === at && first)) {break}

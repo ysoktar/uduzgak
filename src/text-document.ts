@@ -1,29 +1,46 @@
 import { change, isUnreachable, read, readText } from './api'
+import type { Here } from './api'
 import { messageOf } from './hooks'
-import { applyEdit, clash, diff, invert, rebase } from './text-merge'
+import { applyEdit, clash, diff, invert, placeAfter, rebase } from './text-merge'
 import type { Edit } from './text-merge'
 
 export interface TextState {
   text?: string
   status: 'saved' | 'saving' | 'conflict' | 'failed'
   error?: string
+  /** Where the others are in the text on screen. */
+  cursors: Array<Cursor>
 }
+
+/** From "at" to "end" is selected. "moves" counts how often the person moved it. */
+export interface Cursor { name: string; at: number; end: number; moves: number }
 
 /** An edit that takes one of your own back, or brings it again. */
 interface Step { edit: Edit; time: number }
 
 const maxSteps = 500
+/** So many older versions of the text, for the cursors of people who are a little behind. */
+const maxPast = 50
 /** A large text takes longer to send, so it goes less often. */
 const delayOf = (text: string) => 250 + text.length / 1000
 /** Fields only know this kind of line ending. */
 const tidy = ({ content, revision }: { content: string; revision: string }) => ({ content: content.replaceAll('\r\n', '\n'), revision })
+
+/** Where the cursor of someone else goes. What is added right in front of it is theirs, unless it is "mine". A selection keeps its words. */
+function follow(edit: Edit, { at, end }: { at: number; end: number }, mine: boolean) {
+  if (at === end) {
+    const place = placeAfter(edit, at, mine)
+    return { at: place, end: place }
+  }
+  return { at: placeAfter(edit, at, at > end), end: placeAfter(edit, end, end > at) }
+}
 
 /**
  * One open text file: what is on screen, and the last version the server confirmed.
  * When several people type, each puts the changes of the others into their own text.
  */
 export function openTextDocument(path: string) {
-  let state: TextState = { status: 'saved' }
+  let state: TextState = { status: 'saved', cursors: [] }
   let saved = { content: '', revision: '' }
   let saving = false
   let unreachable = false
@@ -33,6 +50,13 @@ export function openTextDocument(path: string) {
   let calm: ReturnType<typeof setTimeout> | undefined
   let undoable: Array<Step> = []
   let redoable: Array<Step> = []
+  /** What led from each version to the next one. */
+  let past: Array<{ revision: string; edit: Edit; mine: boolean }> = []
+  let others: Array<Here> = []
+  const placed = new Map<string, string>()
+  /** Your own cursor on screen. */
+  let own: { at: number; end: number } | undefined
+  const moved = new Set<() => void>()
   const listeners = new Set<() => void>()
   const fields = new Set<(edit: Edit, own: boolean) => void>()
 
@@ -42,11 +66,53 @@ export function openTextDocument(path: string) {
   }
   const changed = () => state.text !== undefined && state.text !== saved.content
 
+  function cursorsAfter(edit: Edit, mine: boolean) {
+    return state.cursors.map(cursor => ({ ...cursor, ...follow(edit, cursor, mine) }))
+  }
+
   /** Changes the text on screen, without a person typing it. */
-  function put(edit: Edit, own = false) {
+  function put(edit: Edit, mine = false) {
     if (!edit.length) {return}
-    for (const field of fields) {field(edit, own)}
-    set({ text: applyEdit(state.text ?? '', edit) })
+    const cursors = cursorsAfter(edit, mine)
+    for (const field of fields) {field(edit, mine)}
+    set({ text: applyEdit(state.text ?? '', edit), cursors })
+  }
+
+  /** Keeps what the server has now. */
+  function advance(next: typeof saved, mine: boolean) {
+    past = [...past.slice(-maxPast), { revision: saved.revision, edit: diff(saved.content, next.content), mine }]
+    saved = next
+  }
+
+  /** Puts the cursors of the others where they are in the text on screen. One from a version that is not here yet waits. */
+  function place() {
+    const known = new Map(state.cursors.map(cursor => [cursor.name, cursor]))
+    const mine = diff(saved.content, state.text ?? '')
+    const cursors = others.flatMap((other): Array<Cursor> => {
+      const before = known.get(other.name)
+      const { name, at, end, revision } = other
+      if (at === undefined || end === undefined) {
+        placed.delete(name)
+        return []
+      }
+      const key = JSON.stringify(other)
+      if (before && placed.get(name) === key) {return [before]}
+      const start = past.findLastIndex(version => version.revision === revision)
+      if (start === -1 && revision !== saved.revision) {return before ? [before] : []}
+      const since = revision === saved.revision ? [] : past.slice(start)
+      let now = { at, end }
+      for (const version of since) {now = follow(version.edit, now, version.mine)}
+      now = follow(mine, now, true)
+      const last = state.text?.length ?? 0
+      placed.set(name, key)
+      return [{ name, at: Math.min(now.at, last), end: Math.min(now.end, last), moves: (before?.moves ?? 0) + 1 }]
+    })
+    if (JSON.stringify(cursors) !== JSON.stringify(state.cursors)) {set({ cursors })}
+  }
+
+  function point(at?: number, end = at) {
+    own = at === undefined || end === undefined ? undefined : { at, end }
+    for (const listener of moved) {listener()}
   }
 
   /** Says "Saved" only once someone stops, so it does not flicker while they type. */
@@ -70,6 +136,7 @@ export function openTextDocument(path: string) {
     if (state.text === undefined) {
       saved = theirs
       set({ text: theirs.content })
+      place()
       return true
     }
     const mine = diff(saved.content, state.text)
@@ -79,8 +146,9 @@ export function openTextDocument(path: string) {
     const incoming = rebase(others, mine, false)
     undoable = shift(undoable, incoming)
     redoable = shift(redoable, incoming)
-    saved = theirs
+    advance(theirs, false)
     put(incoming)
+    place()
     return true
   }
 
@@ -97,7 +165,11 @@ export function openTextDocument(path: string) {
     set({ status: 'saving' })
     try {
       const answer = await change('text', path, { content, revision: saved.revision })
-      if (answer.content === undefined) {saved = { content, revision: answer.revision }}
+      if (answer.content === undefined) {
+        advance({ content, revision: answer.revision }, true)
+        place()
+        for (const listener of moved) {listener()}
+      }
       else if (!composing && !merge(tidy({ content: answer.content, revision: answer.revision }))) {
         set({ status: 'conflict', error: undefined })
         return
@@ -163,9 +235,28 @@ export function openTextDocument(path: string) {
         if (state.error && state.status !== 'failed') {set({ error: undefined })}
       } catch (error) {set({ error: messageOf(error) })}
     },
+    /** Shows where the others are. */
+    point: (next: Array<Here>) => {
+      others = next
+      place()
+    },
+    /** You moved your cursor, or left the field. */
+    select: point,
+    /** Your cursor in the version the server has, which is the one the others know. */
+    cursor: () => {
+      if (!own || !saved.revision) {return {}}
+      const back = invert(diff(saved.content, state.text ?? ''), saved.content)
+      return { at: placeAfter(back, own.at, false), end: placeAfter(back, own.end, false), revision: saved.revision }
+    },
+    /** Calls back when your cursor moved, or the others can see more of what you typed. */
+    onCursor: (listener: () => void) => {
+      moved.add(listener)
+      return () => {moved.delete(listener)}
+    },
     type: (text: string) => {
       const edit = diff(text, state.text ?? '')
       if (!edit.length) {return}
+      set({ cursors: cursorsAfter(invert(edit, text), true) })
       undoable = [...undoable.slice(-maxSteps), { edit, time: Date.now() }]
       redoable = []
       typed(text)
@@ -179,7 +270,7 @@ export function openTextDocument(path: string) {
     resolve: async (keep: 'mine' | 'theirs') => {
       try {
         const document = tidy(await readText(path))
-        saved = document
+        advance(document, false)
         unreachable = false
         if (keep === 'theirs') {
           put(diff(state.text ?? '', document.content))

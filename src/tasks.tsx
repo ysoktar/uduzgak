@@ -27,17 +27,22 @@ export interface TaskViewProps {
   subtasksOf: (task: Task) => Array<Task>
 }
 
+/** Everyone has their own color. */
+export function colorOf(name: string) {
+  const hue = Array.from(name).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 360, 7)
+  const style: CSSProperties & Record<'--hue', number> = { '--hue': hue }
+  return style
+}
+
 /** Two letters and a color, so a few people fit where one name would. */
 export function Badge({ name }: { name: string }) {
   const parts = name.split(/[._-]+/).filter(Boolean)
   const letters = parts.length > 1 ? parts[0][0] + parts[1][0] : name.slice(0, 2)
-  const hue = Array.from(name).reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 360, 7)
-  const style: CSSProperties & Record<'--hue', number> = { '--hue': hue }
-  return <span className="badge" aria-hidden="true" style={style}>{letters}</span>
+  return <span className="badge" aria-hidden="true" style={colorOf(name)}>{letters}</span>
 }
 
 /** One person has their name next to the badge. Several have only badges, and their names show when you point at them. */
-function Badges({ names }: { names: Array<string> }) {
+export function Badges({ names }: { names: Array<string> }) {
   const shown = names.length > 4 ? names.slice(0, 3) : names
   return <span className="badges" title={names.map(name => '@' + name).join(', ')}>
     {shown.map(name => <Badge key={name} name={name} />)}
@@ -71,6 +76,8 @@ export function Tags({ task, progress, section }: { task: Task; progress?: strin
 
 export function dragSource(task: Task, editable: boolean) {
   return {
+    // Tells the others which task you are at.
+    'data-task': task.id,
     draggable: editable,
     onDragStart(event: DragEvent) {
       event.dataTransfer.setData(dragType, task.id)

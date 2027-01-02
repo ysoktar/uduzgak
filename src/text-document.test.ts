@@ -114,3 +114,33 @@ it('asks only when both changed the same place while the server was away', async
   expect(server.content).toBe('Theirs. Start. Yours.\n')
   expect(ada.state().status).toBe('saved')
 })
+
+it('keeps the cursors of others at their words', async () => {
+  const [ada, bob] = await Promise.all([open(), open()])
+  const where = () => ada.state().cursors.map(({ name, at, end }) => name + ':' + textOf(ada).slice(at, end))
+  ada.type('Start and go on.\n')
+  // Not saved yet, so it is in front of the place that the others know.
+  bob.select(0, 5)
+  ada.point([{ name: 'bob', ...bob.cursor() }])
+  expect(where()).toEqual(['bob:Start'])
+  ada.type('Now: Start and go on.\n')
+  expect(where()).toEqual(['bob:Start'])
+  await vi.advanceTimersByTimeAsync(1000)
+  // Bob is a version behind.
+  bob.select(5)
+  ada.point([{ name: 'bob', ...bob.cursor() }])
+  expect(ada.state().cursors).toMatchObject([{ at: 10, end: 10, moves: 2 }])
+  void bob.load()
+  await vi.advanceTimersByTimeAsync(1000)
+  bob.type('Now: Start here and go on.\n')
+  bob.select(15)
+  await vi.advanceTimersByTimeAsync(1000)
+  // Ada hears of his cursor before she has the text it is in.
+  ada.point([{ name: 'bob', ...bob.cursor() }])
+  void ada.load()
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(ada.state().cursors).toMatchObject([{ at: 15 }])
+  expect(textOf(ada).slice(0, 15)).toBe('Now: Start here')
+  ada.point([{ name: 'bob' }])
+  expect(ada.state().cursors).toEqual([])
+})

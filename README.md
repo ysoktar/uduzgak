@@ -254,6 +254,7 @@ Back up `accounts.sqlite` and `pass-key.pem`. Servers recognize people by that k
 - Nobody can read passwords, because only a hash of each is kept. But the account service tells every server who someone is, so whoever runs it could pose as anyone. People have to trust them.
 - While the account service is down, nobody can sign in. Pages that are open keep working for a few minutes.
 - While its server is off, a folder can only be read, from the copy on your computer.
+- Everyone who may open a file sees who else has it open, and where they are in it. Nothing about that is stored.
 - What others do on a server shows at once, also while you type in the same text. Changes that someone makes on the disk, with another editor, take a few seconds.
 - When two people changed the same place while the server was off, the second one chooses which text to keep.
 - A file can be 20 MB, and a call six people.

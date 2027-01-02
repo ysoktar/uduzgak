@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { maxNote, maxTitle } from '../shared/task-list.mjs'
-import type { Task } from '../shared/task-list.mjs'
+import type { List, Task } from '../shared/task-list.mjs'
 import { read } from './api'
 import type { Node } from './api'
 import { Calendar } from './Calendar'
+import { OthersAt } from './Others'
+import { offerSpot, spotMoved } from './presence'
 import { createEdits, readNames } from './edits'
 import { useLive, useStored } from './hooks'
 import { Icon } from './icons'
@@ -22,7 +24,7 @@ function Board({ tasks, sections, editable, edit, open, names, keyOf, subtasksOf
     return <section key={status} aria-label={name} {...(editable ? dropTarget(id => {void edit({ id, changes: { status } })}) : {})}>
       <h2>{name} <span className="count">{cards.length}</span></h2>
       <ul>{cards.map(task => <li key={keyOf(task)} {...dragSource(task, editable)}>
-        <button type="button" className="card" onClick={() => open(task)}>{task.title}<Tags task={task} progress={progressOf(subtasksOf(task))} section={sections.find(({ id }) => id === task.section)?.name} /></button>
+        <button type="button" className="card" onClick={() => open(task)}>{task.title}<OthersAt spot={task.id} /><Tags task={task} progress={progressOf(subtasksOf(task))} section={sections.find(({ id }) => id === task.section)?.name} /></button>
       </li>)}</ul>
       {editable && <QuickAdd label={'Add to ' + name} names={names} add={task => edit({ add: { ...task, status } })}>Add task</QuickAdd>}
     </section>
@@ -66,7 +68,7 @@ export function TaskDialog({ task, parent, names, sections, editable, edit, open
     // The next time it tries again.
     if (!await edit({ id: task.id, changes })) {saved.current = before}
   }
-  return <Dialog title={parent ? 'Subtask' : 'Task'} close={close} side>
+  return <Dialog title={<>{parent ? 'Subtask' : 'Task'}<OthersAt spot={task.id} /></>} close={close} side task={task.id}>
     {parent && <p className="part-of">Part of <button type="button" className="link" onClick={() => open(parent)}>{parent.title}</button></p>}
     <form ref={form} onBlur={() => {void save()}} onSubmit={event => {
       event.preventDefault()
@@ -130,8 +132,27 @@ function inContext(tasks: Array<Task>, found: Array<Task>) {
   return tasks.filter(({ id }) => shown.has(id))
 }
 
+/** The others see which task you are at: the one that has the focus, in the list or in its panel. */
+function useTaskSpot(list?: List) {
+  useEffect(() => {
+    const controller = new AbortController()
+    for (const event of ['focusin', 'focusout'] as const) {document.addEventListener(event, spotMoved, { signal: controller.signal })}
+    const withdraw = offerSpot(() => {
+      const spot = document.activeElement?.closest<HTMLElement>('[data-task]')?.dataset.task
+      return spot ? { spot } : {}
+    })
+    return () => {
+      controller.abort()
+      withdraw()
+    }
+  }, [])
+  // A new title also changes the ID.
+  useEffect(spotMoved, [list])
+}
+
 export function ListView({ node }: { node: Node }) {
   const { data: list, error, set } = useLive(() => read('list', node.path), 3)
+  useTaskSpot(list)
   const [stored, setView] = useStored('uduzgak.view.' + node.path)
   const view = views.find(({ id }) => id === stored)?.id ?? 'list'
   const [filter, setFilter] = useState('')
