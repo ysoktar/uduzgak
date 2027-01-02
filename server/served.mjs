@@ -27,12 +27,12 @@ export function openServed(disk, owner, id) {
 
   function load(name) {
     try {
-      const { folders } = JSON.parse(disk.read([owner, name]).toString())
+      const { id: server, folders } = JSON.parse(disk.read([owner, name]).toString())
       if (!Array.isArray(folders) || !folders.every(entry => typeof entry?.id === 'string' && typeof entry.name === 'string' &&
         entry.name.split('/').every(validName))) {
         throw new Error('Expected a list of folders, each with an id and a name')
       }
-      return { name, folders }
+      return { name, folders, id: server }
     } catch (error) {
       process.stderr.write('Nothing is served until fixed: ' + name + ' (' + error.message + ')\n')
       return { name, folders: [], invalid: true }
@@ -70,8 +70,9 @@ export function openServed(disk, owner, id) {
   return {
     entryOf, change,
     create(name) {
-      // A file from before the server was connected again has IDs that no longer lead anywhere.
       const before = fileName()
+      if (before && current().id === id) {return}
+      // A file from before the server was connected anew has IDs that no longer lead anywhere.
       if (before) {disk.trash([owner, before])}
       disk.create([owner, name + '.server'], JSON.stringify({ id, folders: [] }, null, 2) + '\n')
       scanned = -Infinity
@@ -84,7 +85,7 @@ export function openServed(disk, owner, id) {
     find(folder) {
       return current().folders.find(entry => entry.id === folder && entry.off !== true)
     },
-    /** "settings" holds the password line and access of a folder that comes from another server. */
+    /** "settings" holds the password line, its access and the personal links of a folder that comes from another server. */
     offer(name, folder, settings = {}) {
       const other = current().folders.find(entry => entry.id === folder && entry.name !== name)
       // Someone renamed the folder on the disk, and now says which one it is.
@@ -95,9 +96,9 @@ export function openServed(disk, owner, id) {
       else if (entryOf(name)) {change(name, { ...settings, id: folder, off: undefined })}
       else {save([...current().folders, { id: folder, name, ...settings }])}
     },
-    /** Without its password, so a folder that takes this name later cannot be joined by surprise. */
+    /** Without its password and links, so a folder that takes this name later cannot be joined by surprise. */
     withdraw(name) {
-      if (entryOf(name)) {change(name, { off: true, password: undefined, gives: undefined })}
+      if (entryOf(name)) {change(name, { off: true, password: undefined, gives: undefined, links: undefined })}
     },
     /** Forgets a folder and those inside it, and returns them for "restore". */
     remove(name) {

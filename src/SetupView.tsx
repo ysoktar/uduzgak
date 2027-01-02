@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { change, changeAccount } from './api'
+import { change } from './api'
 import type { Node } from './api'
-import { connectServer, forgetPlaces } from './connections'
+import { connectServer, startHere } from './connections'
 import { portableName, splitName } from '../shared/file-kinds.mjs'
 import { messageOf } from './hooks'
 import { readAddress, writeAddress } from './local'
@@ -17,8 +17,7 @@ function Embed() {
       event.preventDefault()
       const name = String(new FormData(event.currentTarget).get('name'))
       void perform(async () => {
-        await changeAccount('server-add', { local: true, name })
-        forgetPlaces()
+        await startHere(name)
         location.hash = '#/'
       }).then(done => {if (done) {notify('Your files are kept on this computer.')}})
     }}>
@@ -29,7 +28,7 @@ function Embed() {
 }
 
 /** People paste "files.example.com" as often as the whole address. */
-function originOf(text: string) {
+export function originOf(text: string) {
   const typed = text.trim()
   try {return new URL(/^https?:\/\//i.test(typed) ? typed : 'https://' + typed).origin}
   catch {return typed}
@@ -47,7 +46,7 @@ function Connect({ file, stored, link }: { file?: Node; stored: string; link: UR
     setBusy(true)
     setProblem(undefined)
     try {
-      const id = await connectServer(me, { name, address, key: String(data.get('key')) })
+      const id = await connectServer({ name, address, key: String(data.get('key')) })
       // The server has its own from now on.
       await perform(async () => {if (file) {await change('delete', file.path, {})}})
       open(id + '/' + name + '.server', home || id)

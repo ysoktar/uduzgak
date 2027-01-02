@@ -9,7 +9,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import manifest from '../package.json' with { type: 'json' }
 import { openInstaller } from '../accounts/installer.mjs'
-import { startService } from '../test/server.mjs'
+import { writeClaim } from '../shared/keys.mjs'
+import { greet, startService } from '../test/server.mjs'
 import { findRunning } from './program.mjs'
 import { folder, program } from './windows.mjs'
 
@@ -56,11 +57,10 @@ try {
   }
   await until('the address leads to the server', answers)
 
-  const { id, token } = await (await ada.account('server-add', { address })).json()
-  const { pass } = await (await ada.account('pass?server=' + id)).json()
-  const claimed = await fetch(address + '/api/claim', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pass }, body: JSON.stringify({ code: link.get('setup'), name: 'Home', token }),
-  })
+  const greeting = await greet(address)
+  const { id } = await (await ada.account('server-add', { address, key: greeting.key })).json()
+  const { pass, body } = await writeClaim(ada.identity, { address, greeting, id, code: link.get('setup'), name: 'Home' })
+  const claimed = await fetch(address + '/api/claim', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pass }, body: JSON.stringify(body) })
   assert.equal(claimed.status, 200)
   await until('it belongs to the account', async () => (await page()).includes('belongs to ada'))
 

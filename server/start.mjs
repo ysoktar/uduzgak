@@ -4,7 +4,8 @@ import { openHost } from './host.mjs'
 
 const wait = time => new Promise(resolve => {setTimeout(resolve, time)})
 
-async function accountKey(app, waiting) {
+/** With it the program for Windows checks new versions of itself. Nothing else depends on it. */
+async function websiteKey(app, waiting) {
   for (;;) {
     try {
       const response = await fetch(app + '/api/key')
@@ -15,9 +16,9 @@ async function accountKey(app, waiting) {
   }
 }
 
-/** Starts listening. Once a server has an owner it knows the key of the accounts, and starts without them. */
+/** Starts listening. Once a server has an owner, it starts without the website. */
 export async function startServer({ app, files, settings, hostname, port, waiting }) {
-  const host = openHost({ app, key: existsSync(settings) ? undefined : await accountKey(app, waiting), directory: files, settings })
+  const host = openHost({ app, updateKey: readSettings(settings)?.deed ? undefined : await websiteKey(app, waiting), directory: files, settings })
   let lastUsed = 0
   const server = createServer((req, res) => {
     // Anyone may ask whether it is there, and it asks itself.

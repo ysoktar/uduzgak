@@ -1,9 +1,9 @@
 import { useId, useRef, useState } from 'react'
 import type { DragEvent, MouseEvent } from 'react'
 import { freeName, kindOf, peopleFile, portableFolderName, portableName, splitName } from '../shared/file-kinds.mjs'
-import { ApiError, change, changeAccount, download, ownerOf, serverOf, upload } from './api'
+import { ApiError, change, download, ownerOf, serverOf, upload } from './api'
 import type { Node } from './api'
-import { connect, connectTo, disconnect, forgetPlaces, moveToServer, parseConnected, saveConnected, share, shareFromHere } from './connections'
+import { connect, connectTo, disconnect, moveToServer, parseConnected, saveConnected, share, shareFromHere, startHere } from './connections'
 import { Icon, KindIcon } from './icons'
 import { creatable, fileName, kindNames } from './kinds'
 import type { CreatableKind, NewKind } from './kinds'
@@ -286,10 +286,7 @@ export function useCreate(folder: Node) {
       if (kind === 'people') {void createPeople(folder, workspace)}
       else if (kind === 'server' && (workspace.folder.state !== 'ready' || !workspace.servers.some(({ id }) => id === localPlace) ||
         workspace.root.children?.some(child => child.kind === 'server' && isLocal(child)))) {location.hash = '#setup'}
-      else if (kind === 'embed') {void workspace.perform(async () => {
-        await changeAccount('server-add', { local: true, name: 'My files' })
-        forgetPlaces()
-      })}
+      else if (kind === 'embed') {void workspace.perform(() => startHere('My files'))}
       else if (kind !== 'connect' && kind !== 'server' && !folder.path && [localPlace, ''].includes(workspace.target) && workspace.folder.state !== 'ready') {
         // The first file needs a place. Browsers only ask for one right after a click.
         let chosen = false
@@ -389,13 +386,14 @@ export function ItemMenu({ node, rename }: { node: Node; rename: () => void }) {
 
   if (id && isConnected(node, workspace)) {
     return <Menu rightClick label={'Actions for ' + node.name}>
-      <button type="button" onClick={() => {void perform(async () => {
-        disconnect(me, id)
+      <button type="button" onClick={() => {
+        const removed = disconnect(me, id)
         if (isOpen(node.path, home)) {open('', home)}
-      }).then(() => notify('Removed “' + node.name + '” from your root folder. You can connect to it again.', async () => {
-        connect(me, [{ id, name: node.name, owner: ownerOf(node.path) }])
-        return {}
-      }))}}>Remove from my root folder</button>
+        void perform(() => Promise.resolve()).then(() => notify('Removed “' + node.name + '” from your root folder. You can connect to it again.', async () => {
+          connect(me, removed)
+          return {}
+        }))
+      }}>Remove from my root folder</button>
     </Menu>
   }
   if (node.kind === 'folders') {

@@ -9,7 +9,7 @@ export default defineConfig({
     apply: (_, { command }) => command === 'serve' && !process.env.VITEST,
     async configureServer(server) {
       const { openService } = await import('./accounts/service.mjs')
-      const service = openService()
+      const service = await openService()
       server.httpServer?.once('close', () => service.close())
       server.middlewares.use((req, res, next) => {
         if (!service.handle(req, res)) {next()}

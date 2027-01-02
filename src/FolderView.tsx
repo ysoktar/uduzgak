@@ -5,6 +5,7 @@ import type { Node } from './api'
 import { changedAt, fileSize } from './format'
 import { Icon, KindIcon } from './icons'
 import { createPeople, dragSource, dropTarget, ItemMenu, KindButtons, mayRename, NewItem, RenameField, renameOnSecondClick, uploadAll, useCreate } from './items'
+import { Invitations } from './Invitations'
 import { kindNames } from './kinds'
 import type { NewKind } from './kinds'
 import { hrefOf } from './paths'
@@ -78,7 +79,7 @@ export function FolderView({ node }: { node: Node }) {
       {people && <a className="button" href={hrefOf(people.path, home)}><Icon name="people" />People</a>}
       {mayShare && <button type="button" onClick={() => {void createPeople(node, workspace)}}><Icon name="people" />Share</button>}
     </div>
-    {node.name === '/' && <FolderNotice />}
+    {node.name === '/' && <><FolderNotice /><Invitations /></>}
     {empty && !field && editable && <Empty folder={node} choose={choose} />}
     {children.length === 0 && !editable && <p className="empty">Nothing here is shared with you.</p>}
     {(children.length > 0 || field) && <table className="files">

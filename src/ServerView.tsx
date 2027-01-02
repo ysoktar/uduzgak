@@ -1,13 +1,13 @@
 import { useId, useState } from 'react'
-import { peopleFile } from '../shared/file-kinds.mjs'
-import { ApiError, change, changeAccount, ownerOf, read, readAccount, serverOf } from './api'
+import { peopleFile, splitName } from '../shared/file-kinds.mjs'
+import { ApiError, change, changeAccount, moveServer, ownerOf, read, readAccount, serverOf } from './api'
 import type { Node } from './api'
-import { forgetPlaces, share, shareFromHere, wake } from './connections'
+import { connectServer, forgetPlaces, share, shareFromHere, wake } from './connections'
 import { useLive } from './hooks'
 import { KindIcon } from './icons'
 import { hrefOf } from './paths'
 import { Name, Notice } from './ui'
-import { installer, SetupView } from './SetupView'
+import { installer, originOf, SetupView } from './SetupView'
 import { flatten, isLocal, open, placeIn, useWorkspace } from './workspace'
 
 /** Every folder that can go through a server: those on it, and those only on this computer. */
@@ -96,7 +96,7 @@ function Address({ id, address }: { id: string; address: string }) {
     <form className="add-person" onSubmit={event => {
       event.preventDefault()
       void perform(async () => {
-        await changeAccount('server-address', { id, address: text })
+        await moveServer(id, originOf(text))
         wake(id)
         setState('')
       })
@@ -115,18 +115,37 @@ function Address({ id, address }: { id: string; address: string }) {
   </>
 }
 
+/** For an owner with a new key, and for a server that lost its settings. */
+function Reconnect({ address, name }: { address: string; name: string }) {
+  const { perform, notify } = useWorkspace()
+  return <section aria-labelledby="again-title">
+    <h2 id="again-title">Connect it again</h2>
+    <p>This server does not know your key. That is normal if you created your account anew. Start the server again and enter the key it shows, and everything on it is yours as before.</p>
+    <form className="add-person" onSubmit={event => {
+      event.preventDefault()
+      const key = String(new FormData(event.currentTarget).get('key'))
+      void perform(() => connectServer({ name, address, key })).then(done => {if (done) {notify('Connected it again.')}})
+    }}>
+      <input name="key" aria-label="Key of the server" placeholder="Key of the server" required autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+      <button type="submit" className="primary">Connect</button>
+    </form>
+  </section>
+}
+
 export function ServerView({ node }: { node: Node }) {
   const { servers, target, setTarget, home, folder, perform, notify } = useWorkspace()
   const [removing, setRemoving] = useState(false)
   const id = serverOf(node.path)
   const address = servers.find(server => server.id === id)?.address ?? ''
   const offline = node.problem === 'offline'
+  const answers = !node.problem
   if (isLocal(node)) {return <SetupView hash="" file={node} />}
   return <div className="people">
     {offline && <Notice alert>This server does not answer, so {folder.state === 'ready' ? 'you see the copies on this computer and cannot change them.' : 'its files and folders are not here right now.'} Check that it is running and that the address below is right.</Notice>}
     {node.problem === 'outdated' && <Notice>This server needs an update to work with the app. On Windows it updates itself, or <a href={installer} download>download it again</a> and open it. With Docker, in its folder <strong>file-server</strong>, run <code>git pull</code> and <code>docker compose up -d --build</code>. Your files stay as they are.</Notice>}
-    {!offline && <Folders server={id} />}
-    {servers.length > 1 && !offline && <section aria-labelledby="new-title">
+    {node.problem === 'key' && <Reconnect address={address} name={splitName(node.name).stem} />}
+    {answers && <Folders server={id} />}
+    {servers.length > 1 && answers && <section aria-labelledby="new-title">
       <h2 id="new-title">New items</h2>
       <label className="check"><input type="checkbox" checked={target === id} disabled={target === id} onChange={() => setTarget(id)} />Keep what I create in the root folder on this server</label>
     </section>}

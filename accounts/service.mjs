@@ -5,11 +5,13 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { openHost } from '../server/host.mjs'
 import { localRequest, readJson, reject, respond, sendJson } from '../server/http.mjs'
-import { readServer, signInstaller, signPass, signServer } from '../server/passes.mjs'
+import { parseKey, readSigned, signInstaller } from '../server/passes.mjs'
 import { createLimiter } from '../server/passwords.mjs'
 import { openAccounts } from './accounts.mjs'
+import { readId } from '../shared/ids.mjs'
+import { demoPassword, demoUsers } from '../shared/demo-users.mjs'
+import { createKey, fromPassword, openKey, readGreeting, writeClaim } from '../shared/keys.mjs'
 import { serverVersion } from '../shared/version.mjs'
-import { demoUsers } from '../shared/demo-users.mjs'
 import { addDemoFiles } from './demo.mjs'
 import { openDirectory } from './directory.mjs'
 
@@ -21,7 +23,7 @@ function loadKey(path) {
 }
 
 /** Raise this after changing a table or the demo files. */
-const dataVersion = 3
+const dataVersion = 4
 
 /**
  * uduzgak has no real users yet, so another version of the accounts is deleted instead of converted.
@@ -36,12 +38,13 @@ function openDatabase(path) {
 }
 
 /**
- * The account service: who people are, and which server has which folder.
+ * The account service: usernames with their public keys, and which server has which folder.
+ * It can sign as nobody, so servers and people do not have to trust what it says.
  *
  * On your own computer it can also run servers inside itself, below /servers/<id>, so trying uduzgak
- * takes one command. Those are ordinary servers that know people only by their passes.
+ * takes one command. Those are ordinary servers that know people only by their keys.
  */
-export function openService({
+export async function openService({
   directory = process.env.UDUZGAK_DIR || join(homedir(), '.uduzgak'),
   /** "public" lets everyone use the demo users, and puts their files back every day. Otherwise only this computer can. */
   demo = process.env.UDUZGAK_DEMO === 'public' ? 'public' : process.env.UDUZGAK_DEMO !== '0',
@@ -53,22 +56,23 @@ export function openService({
   const db = openDatabase(join(directory, 'accounts.sqlite'))
   const accounts = openAccounts(db, { demo, embed })
   const places = openDirectory(db)
+  /** Signs new versions of the program for Windows, and nothing else. */
   const privateKey = loadKey(join(directory, 'pass-key.pem'))
-  const publicKey = createPublicKey(privateKey)
-  const key = publicKey.export({ type: 'spki', format: 'pem' })
+  const updateKey = createPublicKey(privateKey).export({ type: 'spki', format: 'pem' })
   const limitChecks = createLimiter(10)
+  const limitInvitations = createLimiter(30)
 
   function openEmbedded(id) {
     const place = join(directory, 'servers', id)
-    return openHost({ directory: join(place, 'files'), settings: join(place, 'settings', 'server.json'), key })
+    return openHost({ directory: join(place, 'files'), settings: join(place, 'settings', 'server.json'), updateKey })
   }
   const embedded = new Map(places.embedded().map(id => [id, openEmbedded(id)]))
 
-  function addEmbedded(user, name) {
+  /** Like any other server it waits for its owner, who needs the code it returns. */
+  function addEmbedded(user) {
     const id = places.addServer('', user)
     places.setAddress(id, '/servers/' + id, user)
     const host = openEmbedded(id)
-    host.claim({ server: id, user, name })
     embedded.set(id, host)
     return { id, host }
   }
@@ -79,43 +83,47 @@ export function openService({
     embedded.delete(id)
   }
 
-  function startDemo() {
-    accounts.setDemoFolders(addDemoFiles((username, name) => {
-      const { id, host } = addEmbedded(username, name)
+  async function openDemoKey({ username }) {
+    return openKey(accounts.lockedKey(username), await fromPassword(username, demoPassword))
+  }
+
+  async function startDemo() {
+    const people = new Map((await Promise.all(demoUsers.map(openDemoKey))).map(identity => [identity.username, identity]))
+    accounts.setDemoFolders(await addDemoFiles(async (username, name) => {
+      const { id, host } = addEmbedded(username)
+      const address = '/servers/' + id
+      const greeting = await readGreeting(host.greet('demo'), { nonce: 'demo', address })
+      const { pass, body } = await writeClaim(people.get(username), { address, greeting, id, code: host.code, name })
+      host.claim(pass, body)
+      for (const { key, username: other } of people.values()) {if (other !== username) {host.keys.set(other, { key, via: 'code' })}}
       return { ...host.files, addFolderId: () => places.addFolder(id, username) }
     }))
   }
 
   /** Deletes what visitors wrote, and nothing of anyone else. */
-  function restartDemo() {
+  async function restartDemo() {
     for (const { username } of demoUsers) {
       for (const { id } of places.places([], username).servers) {
         removeEmbedded(id, username)
         rmSync(join(directory, 'servers', id), { recursive: true, force: true })
       }
     }
-    startDemo()
+    await startDemo()
   }
 
   const open = demo === 'public'
   if (demo && !accounts.hasDemoUsers()) {
-    accounts.addDemoUsers()
-    startDemo()
-  } else if (open) {restartDemo()}
-  const daily = open ? setInterval(restartDemo, 24 * 60 * 60_000).unref() : undefined
+    for (const { username, name } of demoUsers) {accounts.addDemoUser((await createKey(await fromPassword(username, demoPassword))).account, name)}
+    await startDemo()
+  } else if (open) {await restartDemo()}
+  const daily = open ? setInterval(() => {
+    restartDemo().catch((/** @type {unknown} */ error) => process.stderr.write('The demo could not start again: ' + String(error) + '\n'))
+  }, 24 * 60 * 60_000).unref() : undefined
   db.exec('PRAGMA user_version=' + dataVersion)
 
   const views = {
     places: ({ query, user }) => places.places((query.get('folders') ?? '').split(',').slice(0, 200), user),
-    pass({ query, user }) {
-      const server = query.get('server')
-      if (!places.hasServer(server)) {reject(404, 'This server is no longer connected to an account.')}
-      return { pass: signPass(privateKey, { user, server }) }
-    },
-    user({ query }) {
-      const name = query.get('name')
-      return { username: accounts.findUser(name) ?? reject(404, 'No account is called “' + name + '”. Ask them for their exact username.') }
-    },
+    people: ({ query }) => ({ people: accounts.people((query.get('names') ?? '').split(',').slice(0, 200)) }),
     async reachable({ query, user }) {
       limitChecks(user)
       return { reachable: await places.reachable(query.get('server'), user) }
@@ -124,15 +132,17 @@ export function openService({
   const actions = {
     'server-add'({ req, user, input }) {
       if (!input.local) {
-        const id = places.addServer(places.readAddress(input.address), user)
-        return { id, token: signServer(privateKey, id) }
+        if (!parseKey(input.key)) {reject(400, 'That is not a server.')}
+        return { id: places.addServer(places.readAddress(input.address), user, input.key) }
       }
       if (!embed || !localRequest(req)) {reject(403, 'Files can only be kept here on the computer that runs uduzgak.')}
-      return { id: addEmbedded(user, typeof input.name === 'string' ? input.name : 'My files').id }
+      const { id, host } = addEmbedded(user)
+      return { id, code: host.code }
     },
     'server-address'({ user, input }) {
       if (embedded.has(input.id)) {reject(409, 'This server runs together with the app, so its address is fixed.')}
-      places.setAddress(input.id, places.readAddress(input.address), user)
+      if (input.key !== undefined && !parseKey(input.key)) {reject(400, 'That is not a server.')}
+      places.setAddress(input.id, places.readAddress(input.address), user, input.key)
       return {}
     },
     'server-remove'({ user, input }) {
@@ -140,6 +150,20 @@ export function openService({
       return {}
     },
     'folder-add': ({ user, input }) => ({ id: places.addFolder(input.server, user) }),
+    invite({ user, input }) {
+      limitInvitations(user)
+      const [{ username }] = accounts.people([input.person]).concat({})
+      if (username) {places.invite(input.folder, username, user)}
+      return {}
+    },
+    'invite-back'({ user, input }) {
+      if (typeof input.person === 'string') {places.takeBack(input.folder, input.person, user)}
+      return {}
+    },
+    'invite-end'({ user, input }) {
+      places.endInvitation(readId(input.folder) ?? '', user)
+      return {}
+    },
     'folder-move'({ user, input }) {
       places.moveFolder(input.id, input.server, user)
       return {}
@@ -171,13 +195,12 @@ export function openService({
         if (id || more.length || (action && name !== 'account')) {reject(404, 'Unknown request.')}
         if (!['GET', 'POST'].includes(req.method)) {reject(405, 'Unknown request.')}
         if (name === 'account') {return accounts.handle(req, res, action)}
-        // Servers fetch this once, to recognize the passes signed here.
-        if (name === 'key') {return sendJson(res, { key })}
+        // Servers fetch this once, to recognize new versions of the program for Windows.
+        if (name === 'key') {return sendJson(res, { key: updateKey })}
         if (name === 'installer' && installer) {return sendJson(res, { installer: signInstaller(privateKey, { ...installer, needs: serverVersion }) })}
         // A server at home gets a new address now and then, also while its owner is away.
         if (name === 'address' && req.method === 'POST') {
-          const { token, address } = await readJson(req, 4096)
-          places.moveServer(readServer(publicKey, token) ?? reject(401, 'That is not from a server.'), places.readAddress(address))
+          places.moveServer(readSigned('address', (await readJson(req, 4096)).statement))
           return sendJson(res, {})
         }
         const user = accounts.identify(req)

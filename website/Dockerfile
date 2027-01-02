@@ -14,6 +14,7 @@ COPY package.json ./
 COPY shared ./shared
 COPY server ./server
 COPY accounts ./accounts
+COPY --from=build /app/node_modules/@noble ./node_modules/@noble
 COPY --from=build /app/dist ./dist
 ENV HOST=0.0.0.0 PORT=4173 UDUZGAK_DIR=/accounts UDUZGAK_DEMO=public
 RUN mkdir /accounts && chown node:node /accounts

@@ -3,7 +3,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { startService } from '../test/server.mjs'
+import { write, writeClaim } from '../shared/keys.mjs'
+import { greet, startService } from '../test/server.mjs'
 import { findRunning, openProgram, quitRunning, skipUpdate } from './program.mjs'
 import { isNewer, takeOver } from './update.mjs'
 
@@ -32,14 +33,16 @@ async function restart() {
   await open()
   await new Promise(resolve => {setTimeout(resolve, 200)})
 }
+const report = async statement => (await service.send('address', { body: { statement } })).status
 /** What the app does with the link on the page. */
 async function claim() {
   const link = new URLSearchParams((await page()).replaceAll('&#38;', '&').match(/#(setup=[^"]+)/)[1])
-  const { id, token } = await (await ada.account('server-add', { address: link.get('address') })).json()
-  const { pass } = await (await ada.account('pass?server=' + id)).json()
-  const response = await fetch('http://127.0.0.1:' + tunnels[0].port + '/api/claim', {
-    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pass }, body: JSON.stringify({ code: link.get('setup'), name: 'Home', token }),
-  })
+  const address = link.get('address')
+  const local = 'http://127.0.0.1:' + tunnels[0].port
+  const greeting = await greet(local)
+  const { id } = await (await ada.account('server-add', { address, key: greeting.key })).json()
+  const { pass, body } = await writeClaim(ada.identity, { address, greeting, id, code: link.get('setup'), name: 'Home' })
+  const response = await fetch(local + '/api/claim', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pass }, body: JSON.stringify(body) })
   expect(response.status).toBe(200)
   return id
 }
@@ -107,10 +110,10 @@ it('only answers to its secret address, and quits for a newer one', async () => 
 })
 
 it('refuses an address from anyone but the server', async () => {
-  expect((await service.send('address', { body: { token: 'made.up', address: 'https://evil.example.com' } })).status).toBe(401)
-  const { id } = await (await ada.account('server-add', { address: 'https://one.example.com' })).json()
-  const { pass } = await (await ada.account('pass?server=' + id)).json()
-  expect((await service.send('address', { body: { token: pass, address: 'https://evil.example.com' } })).status).toBe(401)
+  tunnels[0].opened('https://one.example.com')
+  const server = await claim()
+  const move = { server, address: 'https://evil.example.com', at: Date.now() + 1000 }
+  for (const statement of ['made.up', undefined, await write(ada.identity, 'address', move)]) {expect(await report(statement)).toBe(401)}
   expect(await address()).toBe('https://one.example.com')
 })
 

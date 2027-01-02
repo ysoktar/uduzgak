@@ -1,9 +1,13 @@
 import type { Message } from '../shared/chat-log.mjs'
 import type { FileKind } from '../shared/file-kinds.mjs'
 import type { List, TaskEdit } from '../shared/task-list.mjs'
+import { codeOf, readGreeting, write, writeClaim, writePass } from '../shared/keys.mjs'
+import type { Greeting, Identity, Lock } from '../shared/keys.mjs'
+import { serverVersion } from '../shared/version.mjs'
 import { answerFromCopy, answerLocally, localPlace } from './local'
 
 export type { Message }
+export { codeOf }
 
 export type Access = 'none' | 'view' | 'edit'
 
@@ -28,12 +32,19 @@ export interface Node {
   sharedWith?: number
 }
 
-/** "setup" is a server file that no server uses yet. */
-export type Problem = 'setup' | 'offline' | 'missing' | 'closed' | 'password' | 'outdated'
+/**
+ * "setup" is a server file that no server uses yet. "key" means that the server knows you by another key,
+ * and "stranger" that it does not belong to the person whose folder this is, as far as their key tells.
+ */
+export type Problem = 'setup' | 'offline' | 'missing' | 'closed' | 'password' | 'outdated' | 'key' | 'stranger'
 
 /** "embed" is true on the computer that runs the app, which can keep files without a separate server. */
 export interface Account {
   username: string | null
+  /** Your public key, as the website has it. */
+  key?: string
+  /** Your secret key, behind a lock. Only comes when you sign in. */
+  locked?: string
   /** Optional, and only visible to the person themselves. */
   name?: string | null
   email?: string | null
@@ -44,12 +55,22 @@ export interface Account {
   demo: boolean | 'public'
 }
 
-export interface Invite { id: string; password: boolean; gives: Access }
+/** Lets one person in. What makes it work is only in the link itself. */
+export interface PersonalLink { id: string; gives: Access; until: number }
+
+export interface Invite { id: string; password: boolean; gives: Access; links: Array<PersonalLink> }
 
 /** The name is its place in the root folder of the server. */
 export interface Served { name: string; id: string; password: boolean; missing: boolean }
 
-export interface Member { username: string; access: Access; here: boolean }
+export interface Member {
+  username: string
+  access: Access
+  here: boolean
+  /** The key the server knows them by, and how it learned that. "name" means only from the website. Only the owner sees both. */
+  key?: string
+  via?: 'link' | 'password' | 'code' | 'name'
+}
 
 export interface People {
   owner: string
@@ -63,7 +84,7 @@ export interface People {
 
 export interface Attendee { id: number; author: string; audio: boolean; video: boolean; sdp?: string }
 
-interface Connection { id: string; state: 'open' | 'missing' | 'closed' | 'password'; node?: Node; /** Its ID when it is inside other folders, whose names are not told. */ place?: string }
+interface Connection { id: string; state: 'open' | 'missing' | 'closed' | 'password' | 'key'; node?: Node; /** Its ID when it is inside other folders, whose names are not told. */ place?: string }
 
 /** Someone else who has the file open. Their cursor is in the version of the text that "revision" names. In other files "spot" says where they are. */
 export interface Here { name: string; at?: number; end?: number; revision?: string; spot?: string }
@@ -84,7 +105,7 @@ interface Answers {
   people: People
 }
 
-export interface Settings { id?: string; password?: string; gives?: Access }
+export interface Settings { id?: string; password?: string; gives?: Access; links?: Array<object>; keys?: object }
 
 interface Changes {
   create: { body: { folder?: boolean; content?: string }; answer: object }
@@ -96,35 +117,42 @@ interface Changes {
   here: { body: Omit<Here, 'name'> & { page: string; gone?: true }; answer: object }
   list: { body: TaskEdit; answer: Answers['list'] }
   chat: { body: { message: string }; answer: Message }
-  people: { body: { leave: true } | { access: Access | null; person?: string; item?: string }; answer: People }
+  people: { body: { leave: true } | { access?: Access | null; person?: string; item?: string; key?: string; /** You asked them whether it is theirs. */ sure?: true }; answer: People }
   share: { body: Settings | { off: true }; answer: { needsId?: true } }
   handover: { body: object; answer: Settings }
   password: { body: { password: string | null; gives?: Access }; answer: People }
-  join: { body: { folder: string; password: string }; answer: object }
-  claim: { body: { code: string; name: string; token?: string }; answer: object }
+  link: { body: { gives: Access } | { cancel: string }; answer: { once?: string; people: People } }
+  join: { body: { folder: string; password: string } | { folder: string; once: string }; answer: object }
 }
 
 export interface Place { id: string; address: string }
 
-/** What the account service answers. */
+export interface FolderPlace { id: string; server: string; address: string }
+
+/** What the account service answers. It may be wrong about whose a key or a server is, so those are checked here. */
 interface AccountAnswers {
   account: Account
-  places: { servers: Array<Place>; folders: Array<{ id: string; server: string; address: string }> }
-  pass: { pass: string }
-  user: { username: string }
+  places: { servers: Array<Place>; folders: Array<FolderPlace>; invitations: Array<FolderPlace & { owner: string }> }
+  people: { people: Array<{ username: string; key: string }> }
   reachable: { reachable: boolean }
 }
 
 interface AccountChanges {
-  'account/login': { body: { username: string; password: string }; answer: Account }
-  'account/register': { body: { username: string; password: string; name: string; email: string }; answer: Account }
+  'account/login': { body: { username: string; proof: string }; answer: Account }
+  'account/register': { body: Lock & { username: string; key: string; recovery: Lock; name: string; email: string }; answer: Account }
+  'account/recover': { body: { username: string; proof: string; lock?: Lock }; answer: Account }
+  'account/unlock': { body: { current: string }; answer: Account }
+  'account/recovery': { body: { current: string; lock: Lock }; answer: Account }
   'account/profile': { body: { name: string; email: string }; answer: Account }
-  'account/password': { body: { current: string; password: string }; answer: Account }
+  'account/password': { body: { current: string; lock: Lock }; answer: Account }
   'account/logout': { body: object; answer: Account }
-  'server-add': { body: { address: string } | { local: true; name: string }; answer: { id: string; token?: string } }
-  'server-address': { body: Place; answer: object }
+  'server-add': { body: { address: string; key: string } | { local: true }; answer: { id: string; code?: string } }
+  'server-address': { body: Place & { key?: string }; answer: object }
   'server-remove': { body: { id: string }; answer: object }
   'folder-add': { body: { server: string }; answer: { id: string } }
+  invite: { body: { folder: string; person: string }; answer: object }
+  'invite-back': { body: { folder: string; person: string }; answer: object }
+  'invite-end': { body: { folder: string }; answer: object }
   'folder-move': { body: { id: string; server: string }; answer: object }
 }
 
@@ -141,26 +169,48 @@ export class ApiError extends Error {
   }
 }
 
-let account = ''
+let me: Identity | undefined
 let onSignedOut = () => {}
-/** Where servers are and whose they are, as far as this page has heard. */
-const servers = new Map<string, { address: string; owner: string }>()
+
+interface Known {
+  address: string
+  owner: string
+  /** The codes of who may own it. Without any, this is the first time and everyone may. */
+  codes?: Array<string>
+}
+const servers = new Map<string, Known>()
+/** Who a server turned out to belong to, by their key. */
+const owners = new Map<string, string>()
 /** Servers that did not answer lately. Until they do, the copies on this computer are shown. */
 const silent = new Set<string>()
 const passes = new Map<string, { answer: Promise<string>; until: number }>()
 
 /** Requests name the account this tab shows, so another tab cannot switch it unnoticed. */
-export function setAccount(username: string, signedOut: () => void) {
-  account = username
+export function setIdentity(identity: Identity | undefined, signedOut: () => void) {
+  me = identity
   onSignedOut = signedOut
   servers.clear()
+  owners.clear()
   passes.clear()
   silent.clear()
 }
 
-export function setServer(id: string, address: string, owner: string) {
-  servers.set(id, { address, owner })
+function self() {
+  if (!me) {throw new ApiError(401, 'You are signed out.')}
+  return me
 }
+
+/** The short form of your key, which others can compare. */
+export function myCode() {return codeOf(self().key)}
+
+export function setServer(id: string, known: Known) {
+  const before = servers.get(id)
+  if (before && (before.address !== known.address || String(before.codes) !== String(known.codes))) {passes.delete(id)}
+  servers.set(id, { ...known, owner: known.owner || (before?.owner ?? '') })
+}
+
+/** The code of whoever owns a server, once it has proved that. */
+export function ownerCodeOf(server: string) {return owners.get(server)}
 
 export function setSilent(server: string, off: boolean) {
   if (off) {silent.add(server)}
@@ -177,7 +227,7 @@ export function serverOf(path: string) {
 
 /** Whose root folder an item is in. */
 export function ownerOf(path: string) {
-  return servers.get(serverOf(path))?.owner ?? account
+  return servers.get(serverOf(path))?.owner ?? me?.username ?? ''
 }
 
 export interface Payload { body: BodyInit; type?: string; name?: string; keepalive?: boolean }
@@ -201,7 +251,7 @@ async function request(url: URL, headers: Record<string, string>, payload?: Payl
 
 async function askAccounts(operation: string, body?: AccountChanges[keyof AccountChanges]['body']) {
   try {
-    return await request(new URL('/api/' + operation, location.href), { 'X-Uduzgak': '1', 'X-Account': account }, body && { body: JSON.stringify(body) })
+    return await request(new URL('/api/' + operation, location.href), { 'X-Uduzgak': '1', 'X-Account': me?.username ?? '' }, body && { body: JSON.stringify(body) })
   } catch (error) {
     if (error instanceof ApiError && error.status === 401 && !operation.startsWith('account')) {onSignedOut()}
     throw error
@@ -216,15 +266,61 @@ export async function changeAccount<Name extends keyof AccountChanges>(operation
   return answerOf(await askAccounts(operation, body))
 }
 
-/** Proves to one server who you are. It cannot use the pass anywhere else. */
+const wrongOwner = 421
+const outdated = 426
+
+/** Why a server cannot be used, when it did answer. */
+export function problemOf(error: unknown): Problem {
+  const status = error instanceof ApiError ? error.status : 0
+  return status === wrongOwner ? 'stranger' : status === outdated ? 'outdated' : status === 403 ? 'key' : 'offline'
+}
+
+/** Asks a server to prove that it has its key, at the address we use. */
+export async function greet(address: string): Promise<Greeting> {
+  const nonce = crypto.randomUUID()
+  const answer: { uduzgak: number; greeting?: string; deed?: string } = await answerOf(await request(new URL(address + '/api/hello?nonce=' + nonce, location.href), {}, undefined, AbortSignal.timeout(6000)))
+  if (!answer.greeting || answer.uduzgak < serverVersion) {throw new ApiError(outdated, 'This server needs an update to work with the app.')}
+  const greeting = await readGreeting({ greeting: answer.greeting, deed: answer.deed }, { nonce, address })
+  return greeting ?? strange()
+}
+
+function strange(): never {
+  throw new ApiError(wrongOwner, 'This is not the right server. Nothing was sent to it.')
+}
+
+/** First the server proves whose it is. Only then it gets to know who you are, in a way that no other server can use. */
+async function meetServer(server: string) {
+  const { address, codes } = servers.get(server) ?? strange()
+  const { id, owner, ownerKey, now } = await greet(address)
+  if (!ownerKey || !owner || id !== server) {return strange()}
+  const code = codeOf(ownerKey)
+  owners.set(server, code)
+  if (codes && !codes.includes(code)) {return strange()}
+  servers.set(server, { address, codes, owner })
+  return writePass(self(), address, now)
+}
+
 function passFor(server: string) {
   const known = passes.get(server)
   if (known && known.until > Date.now()) {return known.answer}
-  const answer = readAccount('pass', { server }).then(({ pass }) => pass)
+  const answer = meetServer(server)
   // The server accepts it for twice as long, so a request never leaves with one about to expire.
   passes.set(server, { answer, until: Date.now() + 5 * 60_000 })
   answer.catch(() => passes.delete(server))
   return answer
+}
+
+/** Makes you the owner of a server, with the code that it shows. */
+export async function claimServer(address: string, server: { greeting: Greeting; id: string; code: string; name: string }) {
+  const { pass, body } = await writeClaim(self(), { address, ...server })
+  await request(new URL(address + '/api/claim', location.href), { Authorization: 'Bearer ' + pass }, { body: JSON.stringify(body) })
+}
+
+/** Tells your server that it has another address from now on. It believes only you. */
+export async function moveServer(server: string, address: string) {
+  const statement = await write(self(), 'address', { server, address, at: Date.now() })
+  await request(new URL(address + '/api/address', location.href), {}, { body: JSON.stringify({ statement }) })
+  await changeAccount('server-address', { id: server, address })
 }
 
 /** A server knows its folders as "<owner>/…". */

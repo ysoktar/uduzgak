@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { changeAccount, readAccount } from './api'
+import { newKey } from '../shared/ids.mjs'
+import { changeAccount, myCode, readAccount } from './api'
 import type { Account } from './api'
 import { useLive } from './hooks'
+import { changePassword, renewRecovery } from './identity'
+import { RecoveryCode } from './RecoveryCode'
 import { Notice } from './ui'
 import { useWorkspace } from './workspace'
 
@@ -16,31 +19,54 @@ function Profile({ account, enter }: { account: Account; enter: (account: Accoun
   }}>
     <label>Name<input name="name" key={account.name} defaultValue={account.name ?? ''} maxLength={80} autoComplete="name" placeholder="Optional" /></label>
     <label>Email<input name="email" key={account.email} type="email" defaultValue={account.email ?? ''} maxLength={254} autoComplete="email" placeholder="Optional" /></label>
-    <p className="hint">Nobody else can see these, and nothing is sent to the address yet. Later you can reset your password with it.</p>
+    <p className="hint">Nobody else can see these, and nothing is sent to the address yet.</p>
     <div className="toolbar"><button type="submit" className="primary">Save</button></div>
   </form>
 }
 
-function Password() {
+/** Both need the current password, because only it opens the lock around your key. */
+function Secrets() {
   const { me, perform, notify } = useWorkspace()
-  const [changing, setChanging] = useState(false)
-  if (!changing) {return <div className="toolbar"><button type="button" onClick={() => setChanging(true)}>Change password…</button></div>}
+  const [changing, setChanging] = useState<'password' | 'code'>()
+  const [busy, setBusy] = useState(false)
+  const [code, setCode] = useState<string>()
+  if (code) {
+    return <>
+      <p>This is your new recovery code. The one before no longer works.</p>
+      <RecoveryCode me={me} code={code} />
+      <div className="toolbar"><button type="button" className="primary" onClick={() => setCode(undefined)}>I have kept it</button></div>
+    </>
+  }
+  if (!changing) {
+    return <>
+      <p>Your password opens your key on a new device. If you forget it, only the recovery code helps.</p>
+      <div className="toolbar">
+        <button type="button" onClick={() => setChanging('password')}>Change password…</button>
+        <button type="button" onClick={() => setChanging('code')}>New recovery code…</button>
+      </div>
+    </>
+  }
   return <form className="account-form" onSubmit={event => {
     event.preventDefault()
     const data = new FormData(event.currentTarget)
-    void perform(() => changeAccount('account/password', { current: String(data.get('current')), password: String(data.get('password')) })).then(done => {
+    const current = String(data.get('current'))
+    const next = newKey()
+    setBusy(true)
+    void perform(() => changing === 'password' ? changePassword(me, current, String(data.get('password'))) : renewRecovery(me, current, next)).then(done => {
+      setBusy(false)
       if (!done) {return}
-      setChanging(false)
-      notify('Changed your password. Other devices are signed out.')
+      setChanging(undefined)
+      if (changing === 'code') {setCode(next)}
+      else {notify('Changed your password. Other devices are signed out.')}
     })
   }}>
     <input type="hidden" name="username" autoComplete="username" value={me} />
     <label>Current password<input name="current" type="password" required autoFocus maxLength={256} autoComplete="current-password" /></label>
-    <label>New password<input name="password" type="password" required minLength={12} maxLength={256} autoComplete="new-password" aria-describedby="new-password-hint" />
-      <small id="new-password-hint">At least 12 characters. This signs you out on your other devices.</small></label>
+    {changing === 'password' && <label>New password<input name="password" type="password" required minLength={12} maxLength={256} autoComplete="new-password" aria-describedby="new-password-hint" />
+      <small id="new-password-hint">At least 12 characters. This signs you out on your other devices.</small></label>}
     <div className="toolbar">
-      <button type="submit" className="primary">Change password</button>
-      <button type="button" onClick={() => setChanging(false)}>Cancel</button>
+      <button type="submit" className="primary" disabled={busy}>{busy ? 'One moment…' : changing === 'password' ? 'Change password' : 'Make a new code'}</button>
+      <button type="button" onClick={() => setChanging(undefined)}>Cancel</button>
     </div>
   </form>
 }
@@ -60,9 +86,14 @@ export function AccountView({ enter }: { enter: (account: Account) => void }) {
         enter(next)
       }} />
     </section>
+    <section aria-labelledby="code-title">
+      <h2 id="code-title">Your code</h2>
+      <p>It stands for your key, which proves to servers that you are you. When someone asks for your code, tell them this one yourself, not through someone else. It is not a secret.</p>
+      <div className="invite"><output className="folder-id" aria-label="Your code">{myCode()}</output></div>
+    </section>
     <section aria-labelledby="password-title">
       <h2 id="password-title">Password</h2>
-      {me.startsWith('demo-') ? <p>The demo users share one password.</p> : <Password />}
+      {me.startsWith('demo-') ? <p>The demo users share one password.</p> : <Secrets />}
     </section>
     <p className="hint">uduzgak {import.meta.env.VITE_VERSION}</p>
   </div>

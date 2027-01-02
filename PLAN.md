@@ -22,9 +22,10 @@ Your files start in a folder on your own computer. A server gets a copy of the f
 
 | Table | Contents |
 | --- | --- |
-| Users | ID, username, hashed password, optional email |
+| Users | Username, public key, the secret key behind a lock, optional name and email |
 | Servers | ID, address, owner |
 | Folders | ID, and which server has it |
+| Invitations | Which folder ID waits for whom, until they answer |
 
 We do not store files, folder names, folder passwords, or who has connected to what.
 
@@ -121,7 +122,7 @@ Afterwards:
 
 Every request passes these steps, on the server:
 
-1. **Who are you?** The app gets a short-lived, signed pass from the account service. It names one user and one server. The server checks the signature, and never sees the account password. A dishonest server cannot use the pass anywhere else.
+1. **Who are you?** The app signs a short-lived pass with your own key. It names you and the address of one server, so a dishonest server cannot use it anywhere else. The server compares the key with the one it remembers for your username.
 2. **Is the folder served?** It must be in a `.server` file.
 3. **What may you do?** `People.people` decides, as today. The app hides what you cannot do, but never decides it.
 
@@ -135,8 +136,8 @@ Also:
 What this does not protect against:
 
 - Whoever runs a server can read the files on it.
-- We could misuse the account service to act as someone, so people have to trust us with accounts. [A plan for that](#next-nobody-has-to-trust-the-website) is below.
-- If the account service is down, nobody can sign in or connect. Open sessions work until their pass runs out.
+- We deliver the app, so people have to trust us with that. [More on this](#next-nobody-has-to-trust-the-website) is below.
+- If the account service is down, nobody can sign in on a new device or connect to a new folder. Everything else works.
 - Only the person who runs a server can back it up. The setup has to say so.
 
 ## Setting up a server
@@ -188,7 +189,9 @@ Being on the same computer must not be enough to claim a server: other programs 
 
 ## Next: nobody has to trust the website
 
-**Not built yet.** Today the website says who someone is, and servers believe it. Whoever controls the website could therefore act as anyone. In this plan people prove it themselves, and the website cannot.
+Steps 1 to 3 below are built, and so is a test for each attack in step 4. What is left: email for a forgotten password, a key for releases, and an app to install.
+
+Before, the website said who someone is, and servers believed it. Whoever controlled the website could therefore act as anyone. Now people prove it themselves, and the website cannot.
 
 ### What changes for people
 
@@ -238,7 +241,7 @@ This is the one moment when someone could slip in a wrong key. So there are thre
 | --- | --- | --- |
 | **Personal link**, suggested first | Ada makes a link for Bob and sends it herself. It works once, for a week. Bob's browser shows it to the server together with his key. | None |
 | **Folder password** | Whoever knows it gets in, and the server remembers their key. | None, if the link came from Ada |
-| **Username** | Ada types `bob`. The server takes the key that the website names, and People shows “not confirmed”. | The first time. Comparing codes confirms it. |
+| **Username** | Ada types `bob`. The folder then waits in his app, and the website only knows that there is an invitation, not what the folder is called. The server takes the key that the website names, and People shows “not confirmed”. | The first time. Comparing codes confirms it. |
 
 - Links also contain the code of the **owner**, so the browser knows that it reached a server of Ada's and not of someone else. The owner signs which servers are theirs, so a folder can still move between them.
 - What follows `#` in a link is not sent to the website.
@@ -287,7 +290,7 @@ Releases get a key of their own, which is not on the website. It stays on the co
 
 ### What goes away
 
-- `pass-key.pem`, the key that can sign as anyone
+- The key that can sign as anyone. `pass-key.pem` is left for updates of the program for Windows, until step 5.
 - Passwords on their way to the website
 - The separate token with which a server reports a new address. It signs that with its own key.
 
@@ -298,7 +301,7 @@ Steps 1 to 4 come out together, because half of them protects nobody.
 1. **Keys.** Sign-up, sign-in, changing the password, the recovery code, and the email for a forgotten password.
 2. **Passes from the browser.** Servers remember keys and their own addresses, and have a key of their own.
 3. **Personal links**, “not confirmed” and “has a new key” in People.
-4. **Checks.** A test for each attack: a website that names a wrong key, sends people to a wrong server, or hands out an old lock, and a pass that is used twice, too late or elsewhere.
+4. **Checks.** A test for each attack: a website that names a wrong key, sends people to a wrong server, or hands out an old lock, a link that is used twice, and a pass that is used too late or elsewhere.
 5. **A key for releases**, before more people install the program for Windows.
 6. **An app to install.**
 

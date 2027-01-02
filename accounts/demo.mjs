@@ -34,12 +34,12 @@ function copy(disk, from, to) {
 }
 
 /** Sets up what is in demo/<username>/<server>/, and returns the folders each demo user is connected to. */
-export function addDemoFiles(addServer) {
+export async function addDemoFiles(addServer) {
   const servers = new Map()
   // The first server is the one new files go to, so "My files" comes before the others.
   for (const { place: [username, name] } of shared) {
     if (servers.has(username + '/' + name)) {continue}
-    const server = addServer(username, name)
+    const server = await addServer(username, name)
     copy(server.disk, new URL(username + '/' + encodeURIComponent(name) + '/', source), [username])
     servers.set(username + '/' + name, server)
   }

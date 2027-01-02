@@ -15,13 +15,15 @@ npm run journeys
 | Path | Contents |
 | --- | --- |
 | `shared/` | File types, IDs, the rules for where items can be, and the task list and chat formats, used by the servers and the browser |
-| `accounts/` | The account service: accounts, sessions, and the directory of servers and folders |
+| `shared/keys.mjs` | Everything with someone's secret key: locking it, signing passes, and checking the greeting of a server. Runs in the browser |
+| `accounts/` | The account service: public keys, locked keys, sessions, invitations, and the directory of servers and folders |
 | `accounts/demo/` | What the demo users start with, as real files. Raise `dataVersion` in `accounts/service.mjs` after changing them |
 | `website/` | Docker setup of the app and the accounts |
 | `file-server/` | Docker setup of the server add-on |
 | `server/` | The server people run themselves. It never imports from `accounts/`, and needs no packages |
 | `server/host.mjs` | Checks the pass of every request, and connects a new server to its owner |
-| `server/passes.mjs` | Signs and reads passes, which tell one server who someone is |
+| `server/passes.mjs` | Reads what people signed, and signs for the server |
+| `server/keys.mjs` | Whose key is whose, as this server learned it |
 | `server/served.mjs` | Which folders are shared. The only place that reads or writes the `.server` file |
 | `server/people.mjs` | Who may do what. The only place that reads or writes `People.people` |
 | `server/files.mjs` | Every request about files. Each one goes through `open` or `openPlace` |
@@ -45,7 +47,7 @@ npm run journeys
 - To add a file type, start with `shared/file-kinds.mjs`. The type checker shows the rest.
 - Delete before you add. Comments explain why, never what.
 
-- **The account service never sees files, folder names or folder passwords.** Those go straight between the app and the server.
+- **The account service never sees files, folder names, folder passwords, account passwords or secret keys.** What it says about keys and servers can be wrong, so the app and the servers check it. `server/trust.test.mjs` has a test for each way to cheat.
 - A path in the app starts with the ID of a server, and a path on a server with the username of its owner. `src/api.ts` translates.
 - There are no real users yet, so do not write code for old data. Raise `dataVersion` after changing a table: the accounts then start empty, with new demo users.
 - Raise the version in `package.json` with every change people notice, and say what changed in [CHANGELOG.md](CHANGELOG.md).

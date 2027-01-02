@@ -4,6 +4,7 @@ import type { Node } from './api'
 import { problemNames } from './ClosedFolder'
 import { useStored } from './hooks'
 import { Icon, KindIcon } from './icons'
+import { InvitationLink } from './Invitations'
 import { dragSource, dropTarget, ItemMenu, mayRename, NewItem, RenameField, useCreate } from './items'
 import { chooseFolder } from './local'
 import { hrefOf } from './paths'
@@ -112,6 +113,7 @@ export function Sidebar({ name, path, open, close, signOut }: { name: string; pa
           onKeyDown={event => {if (event.key === 'Escape') {setQuery('')}}} />
       </label>
       <a className="side-link" href="#tasks" aria-current={location.hash === '#tasks' ? 'page' : undefined}><Icon name="list" /><span>My tasks</span></a>
+      <InvitationLink />
       <nav aria-label="Files">
         {query.trim() ? <Results query={query.trim()} /> : <ul className="tree">
           <li>

@@ -98,6 +98,22 @@ async function create(page, type, name) {
   await page.getByLabel(/^Name of the new/).waitFor({ state: 'detached' })
 }
 
+const secret = 'a long enough password'
+
+/** Creates an account, and returns its recovery code. */
+async function signUp(page, username) {
+  await button(page, 'Create an account').click()
+  await page.getByLabel('Username').fill(username)
+  await page.getByLabel('Password').fill(secret)
+  await button(page, 'Create account').click()
+  const code = await page.getByLabel('Recovery code').textContent()
+  assert.ok(await button(page, 'Go on').isDisabled())
+  await page.getByLabel('I have kept it').check()
+  await button(page, 'Go on').click()
+  await button(page, 'Not now').click()
+  return code
+}
+
 /** Clicks right after some words in a text, and types there as fast as a person does. */
 async function typeAt(field, place, text) {
   await field.evaluate((element, after) => {
@@ -572,11 +588,7 @@ const journeys = {
     const id = await ada.getByLabel('Folder ID', { exact: true }).textContent()
     assert.equal(id, server.robot)
     const eve = await visit()
-    await button(eve, 'Create an account').click()
-    await eve.getByLabel('Username').fill('eve-new')
-    await eve.getByLabel('Password').fill('a long enough password')
-    await button(eve, 'Create account').click()
-    await button(eve, 'Not now').click()
+    await signUp(eve, 'eve-new')
     const main = eve.getByRole('main')
     await main.getByRole('button', { name: /^Connect to a folder/ }).last().click()
     await eve.keyboard.type('1234')
@@ -625,13 +637,82 @@ const journeys = {
     await second.getByRole('alert').getByText('No folder has the ID').waitFor()
   },
 
+  /** Being added by name, a link for one person, comparing codes, and a forgotten password. */
+  async trust({ user, server, visit }) {
+    const ada = await user('demo-ada', project + 'People.people')
+    await ada.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    const eve = await visit()
+    const code = await signUp(eve, 'eve-new')
+    const main = eve.getByRole('main')
+    await ada.getByLabel('Username to add').fill('eve-new')
+    await button(ada, 'Add').click()
+    await main.getByText('demo-ada shares the folder Robot project with you.').waitFor()
+    await eve.getByRole('link', { name: 'New for you' }).waitFor()
+    await button(main, 'Add Robot project').click()
+    await main.getByRole('link', { name: 'Tasks.list' }).waitFor()
+    await eve.getByRole('link', { name: 'New for you' }).waitFor({ state: 'detached' })
+
+    await eve.goto(server.url + '#account')
+    const own = await eve.getByRole('status', { name: 'Your code' }).textContent()
+    const row = ada.getByRole('listitem').filter({ hasText: 'eve-new' })
+    await row.getByText('Not confirmed').waitFor()
+    await button(row, 'Confirm… eve-new').click()
+    assert.equal(await ada.getByLabel('Code of eve-new').textContent(), own)
+    await button(row, 'It is the same').click()
+    await row.getByText('Not confirmed').waitFor({ state: 'detached' })
+
+    // The link works for the first person who opens it, and brings them straight to the folder.
+    await ada.getByLabel('What the link gives').selectOption('view')
+    await button(ada, 'Copy a personal link').click()
+    await ada.getByText('Not used yet').waitFor()
+    const link = await ada.evaluate(() => navigator.clipboard.readText())
+    const fay = await visit()
+    await fay.goto(link)
+    await signUp(fay, 'fay-new')
+    await fay.getByRole('main').getByRole('link', { name: 'Tasks.list' }).waitFor()
+    await ada.getByLabel('Access for fay-new').waitFor()
+    await ada.getByText('Not used yet').waitFor({ state: 'detached' })
+    const gus = await visit()
+    await gus.goto(link)
+    await signUp(gus, 'gus-new')
+    await gus.getByRole('alert').getByText('used already').waitFor()
+
+    // The recovery code brings the same key back, so nobody has to do anything.
+    await button(eve, 'Sign out').click()
+    await button(eve, 'I forgot my password').click()
+    await eve.getByLabel('Username').fill('eve-new')
+    await eve.getByLabel('Recovery code').fill('11111-11111-11111-11111-11111')
+    await eve.getByLabel('New password').fill('something else entirely')
+    await button(eve, 'Set the new password').click()
+    await eve.getByRole('alert').getByText('Wrong username or recovery code.').waitFor()
+    await eve.getByLabel('Recovery code').fill(code.toLowerCase().replaceAll('-', ' '))
+    await button(eve, 'Set the new password').click()
+    await eve.goto(server.url + '#account')
+    assert.equal(await eve.getByRole('status', { name: 'Your code' }).textContent(), own)
+    await eve.goto(server.url + '#/')
+    await main.getByRole('link', { name: 'Robot project' }).click()
+    await main.getByRole('link', { name: 'Tasks.list' }).waitFor()
+
+    // A server of someone else in the place of the right one gets nothing.
+    await eve.evaluate(() => {
+      const name = 'uduzgak.folders.eve-new'
+      localStorage.setItem(name, localStorage.getItem(name).replace(/"key": "[^"]+"/, '"key": "11111-11111-11111-11111-11111"'))
+    })
+    await eve.reload()
+    await main.getByText('does not prove that it belongs to demo-ada').waitFor()
+    await ada.goto(server.url + '#account')
+    assert.equal(await main.getByLabel('Code of the owner').textContent(), await ada.getByRole('status', { name: 'Your code' }).textContent())
+    await button(main, 'Yes, it is their code').click()
+    await main.getByRole('link', { name: 'Tasks.list' }).waitFor()
+  },
+
   /** A server of its own: set up by its link, chosen for a folder, turned off and on again. */
   async servers({ user, server, port }) {
     const ada = await user('demo-ada')
     const main = ada.getByRole('main')
     const bob = await user('demo-bob', '#join=' + server.robot)
     await bob.getByRole('heading', { level: 1, name: /Robot project/ }).waitFor()
-    const lab = await server.add('lab', port + 50)
+    let lab = await server.add('lab', port + 50)
     await ada.goto(await lab.prints(/http\S+#setup=\S+/))
     await main.getByText('Only continue if you started it yourself').waitFor()
     await main.getByLabel('Name', { exact: true }).fill('Attic')
@@ -679,12 +760,25 @@ const journeys = {
     await bob.getByRole('checkbox', { name: 'Written by Bob' }).waitFor()
     await bob.getByRole('main').getByRole('link', { name: 'Robot project' }).click()
     await bob.getByText('does not answer').waitFor()
-    await server.add('lab', port + 50)
+    lab = await server.add('lab', port + 50)
     await button(bob, 'Try again').click()
     await bob.getByRole('main').getByRole('link', { name: 'Tasks.list' }).waitFor()
 
     await ada.getByText('Saved', { exact: true }).waitFor()
     assert.equal(readFileSync(files('On the lab server.note'), 'utf8'), 'Typed while it was off')
+
+    // A server that lost its settings is the same one again, once its owner enters the key it shows.
+    await lab.stop()
+    rmSync(join(server.directory, 'lab', 'settings', 'server.json'))
+    lab = await server.add('lab', port + 50)
+    const key = (await lab.prints(/([\dA-Z]{5}-){4}[\dA-Z]{5}/)).trim()
+    await ada.goto(server.url + '#/')
+    await main.getByRole('link', { name: 'Attic.server' }).click()
+    await main.getByLabel('Key of the server').fill(key)
+    await button(main, 'Connect').click()
+    await main.getByText('Folders this server shares').waitFor()
+    await button(main, 'Stop sharing /Robot project').waitFor()
+    await bob.getByRole('main').getByRole('link', { name: 'Tasks.list' }).waitFor()
 
     // Sharing a new folder on the lab server through the server file.
     await ada.goto(server.url + '#/')
@@ -769,8 +863,10 @@ const journeys = {
     await page.getByLabel('Password').fill('a long enough password')
     await page.getByLabel('Name (optional)').fill('Eva E')
     await button(page, 'Create account').click()
+    await page.getByLabel('I have kept it').check()
+    await button(page, 'Go on').click()
 
-    // The first step is a folder. Skipping it leaves a clear way back.
+    // The next step is a folder. Skipping it leaves a clear way back.
     await button(page, 'Not now').click()
     await button(main, 'Choose a folder').waitFor()
     await button(page, 'Choose your folder').click()
@@ -929,11 +1025,7 @@ const journeys = {
   /** Signing up and out, and a page that works at 320 pixels with the keyboard. */
   async account({ user, server, visit }) {
     const page = await visit({ viewport: { width: 320, height: 640 } })
-    await button(page, 'Create an account').click()
-    await page.getByLabel('Username').fill('new-person')
-    await page.getByLabel('Password').fill('a long enough password')
-    await button(page, 'Create account').click()
-    await button(page, 'Not now').click()
+    await signUp(page, 'new-person')
     await page.getByRole('main').getByRole('button', { name: /^Keep files here/ }).last().click()
     await page.getByRole('main').getByRole('button', { name: /^Keep files here/ }).waitFor({ state: 'detached' })
     await page.getByRole('main').getByRole('button', { name: /^Task list/ }).last().waitFor()

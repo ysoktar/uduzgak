@@ -97,16 +97,31 @@ Nobody else can open anything in your root folder until you share a folder. It c
 - Only the owner can change these files. Deleting one stops the sharing it describes.
 - A file with a mistake in it shares nothing.
 
+There are three ways to let someone in, all under “People”:
+
+- **Add their username.** The folder waits in their app until they accept it.
+- **Send them a personal link.** It works for the first person who opens it, once, and for a week.
+- **Set a password**, for a group. Give everyone the ID or the link, and the password.
+
 What happens when someone connects depends on the folder:
 
 | They are | Result |
 | --- | --- |
 | On the list with `edit` or `view` | It opens |
+| Not on the list, with a personal link from you | They get in, and are added with the access you chose for it |
 | Not on the list, and the folder has a password | They enter it once, and are added with the access you chose for it |
-| Not on the list, and there is no password | They cannot open it until you add them |
+| Not on the list, with neither | They cannot open it until you add them |
 | Set to `none` | They cannot open it, even with the password |
 
 Someone you remove from a folder with a password is set to `none`, so they cannot come straight back. Removing them again forgets them.
+
+#### Who is who
+
+Everyone has a key of their own, made in their browser. Servers remember whose key it is, so nobody else can use that name there, not even whoever runs the website. The server learns the key when someone first comes in.
+
+- With a personal link it is certain, because the link came from you.
+- With a username, the website names the key. With a password, people choose their name themselves. So both show “Not confirmed”. To be sure, choose “Confirm…” and ask the person for the code on their Account page.
+- “Has a new key” means that someone made their account anew, or that somebody pretends to be them. They stay out until you have asked them and accept it.
 
 ### Several servers
 
@@ -220,7 +235,7 @@ cd website
 docker compose up -d --build
 ```
 
-Backing up and moving work the same way too, with `docker compose build website` on the new computer. The backup has everyone's password hashes and the key that signs people in to servers, so keep it private.
+Backing up and moving work the same way too, with `docker compose build website` on the new computer. The backup has everyone's locked keys and email addresses, so keep it private.
 
 Both can run on one computer. They still only meet over the internet, so either can move away later.
 
@@ -246,18 +261,18 @@ uduzgak.example.com {
 | `UDUZGAK_DEMO` | `0` turns off the demo users and “Keep files here”. `public` lets everyone use the demo users, without uploads, and puts their files back every day. The Docker setup does that for now | On |
 | `PORT` | Port for `npm start` | `4173` |
 
-Back up `accounts.sqlite` and `pass-key.pem`. Servers recognize people by that key, so they refuse everyone if it is lost.
+Back up `accounts.sqlite`, which has everyone's locked keys, and `pass-key.pem`, which signs new versions of the program for Windows.
 
 ## Limits
 
 - Whoever runs a server can open every file on it, also those that `People.people` keeps from others. Only put files on a server of someone you trust. If you run one, turn on disk encryption, such as BitLocker, so that a stolen computer does not give the files away.
-- Nobody can read passwords, because only a hash of each is kept. But the account service tells every server who someone is, so whoever runs it could pose as anyone. People have to trust them.
-- While the account service is down, nobody can sign in. Pages that are open keep working for a few minutes.
+- The website never gets your password, and has your key only behind a lock that the password opens. So whoever runs it cannot sign in to servers as you. Two things are left to trust: it delivers the app itself, so a dishonest one could send a changed app. And it could try to guess weak passwords.
+- While the website is down, nobody can sign in on a new device. Where you are signed in, servers keep working.
 - While its server is off, a folder can only be read, from the copy on your computer.
 - Everyone who may open a file sees who else has it open, and where they are in it. Nothing about that is stored.
 - What others do on a server shows at once, also while you type in the same text. Changes that someone makes on the disk, with another editor, take a few seconds.
 - When two people changed the same place while the server was off, the second one chooses which text to keep.
 - A file can be 20 MB, and a call six people.
-- There is no way to reset a forgotten password.
+- A forgotten password needs the recovery code from when the account was made. Without that, nobody can open the account again.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) explains the code.

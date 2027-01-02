@@ -28,6 +28,7 @@ Name some to run only those: `npm run journeys -- share tasks`. They build the a
 | `mine` | “My tasks”: whose tasks it shows, changing and adding them there, in the right list |
 | `text` | Two people typing in one text, their cursors, undo, autosave, changes made on disk, no HTML from Markdown |
 | `chat` | Messages, attachments, view-only access, a video call |
+| `trust` | Invitations by username, personal links, comparing codes, the recovery code, a server of someone else |
 | `connect` | Folder IDs and links, passwords, being removed, `Connected.folders` on a second device |
 | `servers` | A server of its own: the link it prints, moving a folder to it, offline and back, unsaved text |
 | `local` | Choosing a folder, files without a server, a server connected with its key, sharing folders at any depth, copies, server off, no internet |

@@ -118,6 +118,17 @@ export function createPeople(disk, served, owner) {
   return {
     access, rulesOf, invalidate,
 
+    /** What the People files say about someone, wherever they are. */
+    levelsOf(user) {
+      return [...current().values()].flatMap(found => found.people?.get(user) ?? [])
+    },
+
+    /** Everyone that the People files in a folder name. */
+    namesIn(folder) {
+      const inside = folder.join('/')
+      return new Set([...current()].filter(([place]) => (place + '/').startsWith(inside + '/')).flatMap(([, found]) => [...found.people?.keys() ?? []]))
+    },
+
     describe(folder, user) {
       const found = rulesOf(folder)
       const owns = owner === user
