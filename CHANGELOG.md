@@ -2,6 +2,11 @@
 
 The version is in `package.json`, on the account page, and in what a server prints. The middle number goes up when something new arrives, the last one for fixes.
 
+## 0.12.0
+
+- The main color is purple, in light and dark.
+- The logo is only the `/`, without a box around it.
+
 ## 0.11.0
 
 - **Nobody has to trust the website with who they are.** Your browser makes a key of your own. The website gets neither your password nor your key, and cannot sign in to servers as you.
